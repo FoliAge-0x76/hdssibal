@@ -1,0 +1,388 @@
+/* =============================================================================
+   全局样式与主题变量
+
+   - 所有颜色一律走 CSS 变量，主题切换不重绘组件树（NFR-V.3）
+   - 默认跟随系统 prefers-color-scheme；用户主动选择过才写 data-theme（NFR-V.2）
+   - 使用 light-dark() 表达双主题，避免同一套调色板写两遍
+   ============================================================================= */
+
+:root {
+  /* 未显式指定 data-theme 时跟随系统；同时让表单控件与滚动条跟随主题 */
+  color-scheme: light dark;
+
+  /* 调色板：light-dark(浅色值, 深色值) */
+  --bg: light-dark(#f6f7fb, #0b0d17);
+  --bg-elevated: light-dark(#ffffff, #141728);
+  --surface: light-dark(#eef0f7, #1b1f35);
+  --border: light-dark(#dfe2ee, #2b3050);
+  --text: light-dark(#16182b, #e8eaf6);
+  --text-muted: light-dark(#5b6076, #a3a8c7);
+  --accent: light-dark(#0e7490, #22d3ee);
+  --accent-alt: light-dark(#7c3aed, #a855f7);
+  --accent-soft: light-dark(#e0f2fe, #14384a);
+  --accent-contrast: light-dark(#ffffff, #04121a);
+  --glow-color: light-dark(transparent, rgb(34 211 238 / 22%));
+
+  --radius: 10px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --maxw: 1120px;
+  --font:
+    system-ui, -apple-system, 'Segoe UI', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei',
+    sans-serif;
+}
+
+/* 用户主动选择过主题时，覆盖上面的系统跟随 */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--accent);
+}
+
+/* 全站键盘可达，焦点样式清晰（NFR-A.1） */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ---------------------------------------------------------------- 布局骨架 */
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.wrap {
+  width: 100%;
+  max-width: var(--maxw);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2rem);
+}
+
+/* ------------------------------------------------------------------- 页头 */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 84%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 64px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+
+.brand__mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-alt));
+  color: var(--accent-contrast);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.brand__name {
+  white-space: nowrap;
+}
+
+.site-nav {
+  display: flex;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+
+/* 触控目标 ≥ 44×44（NFR-C.3） */
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.85rem;
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
+.site-nav a:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.site-nav a.router-link-active {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+/* ------------------------------------------------------------------- 主体 */
+
+.site-main {
+  flex: 1;
+  padding-block: clamp(2rem, 6vw, 4rem);
+}
+
+.hero {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 46rem;
+  margin-bottom: clamp(2rem, 5vw, 3rem);
+}
+
+.hero__eyebrow {
+  margin: 0;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.hero__title {
+  margin: 0;
+  font-size: clamp(2rem, 6vw, 3.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.hero__title em {
+  background: linear-gradient(120deg, var(--accent), var(--accent-alt));
+  background-clip: text;
+  color: transparent;
+  font-style: normal;
+}
+
+.hero__lead {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 1.05rem;
+}
+
+/* --------------------------------------------------------------- 卡片区块 */
+
+.panel {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  box-shadow: 0 0 32px var(--glow-color);
+}
+
+.panel + .panel {
+  margin-top: 1rem;
+}
+
+.panel--muted {
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.panel--center {
+  max-width: 34rem;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.panel__title {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+.panel__text {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.6rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.state-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.state-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text-muted);
+}
+
+/* ------------------------------------------------------------------- 文章 */
+
+.article {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.article__header {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 46rem;
+  margin-bottom: 1.5rem;
+}
+
+.article__title {
+  margin: 0;
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  line-height: 1.2;
+}
+
+.not-found__code {
+  margin: 0;
+  color: var(--accent);
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 1.25rem;
+  padding-inline: 1.25rem;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* ------------------------------------------------------------------- 页脚 */
+
+.site-footer {
+  padding-block: 1.75rem 2rem;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.site-footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.site-footer__copyright {
+  margin: 0;
+}
+
+.site-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+}
+
+.site-footer__links a {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.site-footer__links a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* 明显标注「尚未定稿」，避免被误当成正式条款 */
+.site-footer__todo {
+  color: var(--text-muted);
+  opacity: 0.75;
+}
+
+.site-footer__disclaimer {
+  margin: 0.75rem 0 0;
+  opacity: 0.8;
+}
+
+/* ------------------------------------------------------------------- 动效 */
+
+/* 动效克制，且尊重系统设置（NFR-V.5） */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

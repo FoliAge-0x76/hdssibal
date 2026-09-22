@@ -1,0 +1,343 @@
+# 开发环境准备与协作指南
+
+> **适用对象**：参与本项目的开发者
+> **平台**：Windows 10 / 11（本文全部命令均为 PowerShell）
+> **预计耗时**：从空白机器起约 30–60 分钟；工具已装齐则 10 分钟以内
+>
+> 本文档只讲「怎么把环境跑起来、怎么一起改代码」。
+> 业务规则见 [`REQUIREMENTS.md`](./REQUIREMENTS.md)；GitHub OAuth 与部署流水线的人工配置见其第 10 章。
+
+---
+
+## 1. 项目速览
+
+一句话：**音游谱面投稿与公众评分比赛的在线会场**，静态前端 + BaaS 后端，零自建服务器。
+
+| 层次 | 选定技术 | 说明 |
+|---|---|---|
+| 前端 | Vue 3 + Vite + TypeScript | 单页应用（SPA） |
+| 状态 | Pinia | 会话、用户、活动状态 |
+| 路由 | Vue Router | 含登录守卫 |
+| 样式 | 原生 CSS + CSS 变量 | 深色音游风，支持深浅色切换 |
+| 后端 | Supabase | Auth + Postgres + Storage + Edge Functions |
+| 数据 | PostgreSQL + 行级安全（RLS） | **权限最终由数据库判定** |
+| 文档渲染 | markdown-it | 活动规则等富文本 |
+| 托管 | Cloudflare Pages | 推送到 `main` 即自动构建部署 |
+| 邮件 | Resend | 事务性邮件，FR-8 阶段才需要 |
+
+**架构红线（改代码时必须守住）**
+
+1. **前端只持有公开密钥**（`VITE_SUPABASE_ANON_KEY`）。任何服务端密钥绝不进入前端产物。
+2. **权限判定写在数据库 RLS 里**，前端隐藏按钮只是体验优化，不构成权限。
+3. **谱面文件不经过平台**，平台只承载封面图，谱面走选手自备的外链。
+4. **投稿流程零网络探测**，外链只做「域名白名单」静态校验。
+
+---
+
+## 2. 开始之前：账号与权限
+
+| 类别 | 项目 | 必需 | 从哪获取 | 用途 |
+|---|---|:--:|---|---|
+| 账号 | GitHub | ✅ | github.com | 登录站点 + 提交代码 |
+| 账号 | Supabase | ✅ | supabase.com（免费档，邮箱注册即用） | 数据库 / 认证 / 存储 |
+| 权限 | 仓库写权限 | ✅ | 找维护人邀请加入 | 推送分支 |
+| 权限 | Supabase 项目成员 | ⬜ 视分工 | 找维护人邀请 | 改表结构与 RLS |
+| 账号 | Cloudflare | ⬜ 部署相关才需要 | dash.cloudflare.com | 静态托管 |
+| 账号 | Resend | ⬜ FR-8 前无需 | resend.com | 事务性邮件 |
+
+> **不要自行新建 Supabase 项目**。开发统一共用同一个开发用项目；自建项目会导致表结构与 RLS 策略分叉，且没有种子数据。
+
+> 本节这些账号与权限都在浏览器里完成，与操作系统无关；**需要装到本机的东西见第 3 章**。
+> 拿到仓库写权限之后，才能做第 3.5 节的 `git clone`。
+
+---
+
+## 3. 工具链（Windows）
+
+**下面假设你的机器上什么都没装**，从零开始装齐即可。全程只用 Windows 自带的 PowerShell。
+
+| 工具 | 版本要求 | 必需 | 用来做什么 |
+|---|---|:--:|---|
+| Git | 2.40 或更新 | ✅ | 拉代码、提交、推送 |
+| Node.js | **26.x** | ✅ | 跑 `dev` / `build` / `typecheck` |
+| npm | 随 Node 自动装好 | ✅ | 安装项目依赖（**不要混用 pnpm / yarn**） |
+| VS Code | 近版 | 推荐 | 编辑器，配合第 3.4 节的插件 |
+
+**先自查，再决定装什么**：按 `Win + X` → 「终端」或「Windows PowerShell」，逐条执行：
+
+```powershell
+node -v        # 期望 v26.x
+npm -v         # 有版本号即可
+git --version  # 期望 2.40 以上
+```
+
+哪条报「无法将…项识别为 cmdlet、函数…」或版本不满足，就按对应小节装哪一个。
+
+三条都通过 → 确认第 3.1 节的 Git 身份已配置，再从第 3.4 节继续（VS Code 已装好就直接到第 3.5 节）。
+
+### 3.1 安装 Git
+
+```powershell
+winget install --id Git.Git -e
+```
+
+> `winget` 本身报「无法识别」？说明系统缺「应用安装程序」——去 Microsoft Store 搜「应用安装程序」装上，或直接从 [git-scm.com/download/win](https://git-scm.com/download/win) 下载安装包。
+
+装完**关掉并重开 PowerShell**，再执行 `git --version` 确认。
+
+首次使用 Git 需要登记身份（只做一次，`--global` 对全机生效）：
+
+```powershell
+git config --global user.name "你的名字"
+git config --global user.email "你的邮箱"
+git config --global core.autocrlf true    # Windows 建议开启，避免换行符差异把整份文件标成已修改
+```
+
+### 3.2 安装 Node 26
+
+两条路，**选一条即可**。
+
+**方式一：nvm-windows（推荐）** —— 以后能跟着 `.nvmrc` 自由切换 Node 版本
+
+1. 到 [nvm-windows Releases](https://github.com/coreybutler/nvm-windows/releases) 下载 `nvm-setup.exe` 并安装（会弹 UAC，点「是」；中途询问 Node 的安装位置，保持默认即可）；
+2. **以管理员身份**重开 PowerShell（开始菜单搜 PowerShell → 右键 → 以管理员身份运行）；
+3. 执行：
+
+```powershell
+nvm install 26
+nvm use 26
+```
+
+> `nvm use` 需要管理员权限，否则会报符号链接相关的错误。装完后**关掉并重开**普通 PowerShell 窗口再验证。
+
+**方式二：官方安装包** —— 更省事，但没有版本切换能力
+
+```powershell
+winget install --id OpenJS.NodeJS --exact --accept-source-agreements --accept-package-agreements
+```
+
+> 或到 [nodejs.org/en/download](https://nodejs.org/en/download) 下载 Windows Installer（`.msi`）。
+
+两种方式装完都要**关掉并重开 PowerShell**，再验证 `node -v` 输出 `v26.x`、`npm -v` 有输出。
+
+> **为什么是 26**：`.nvmrc` = `26`，`package.json` 的 `engines` = `>=26`。注意 Vite 自身只要求 20.19+ 或 22.12+，**26 是本团队统一的版本**，不是 Vite 的下限。要再升版本请同时改这两处。
+> 用了方式一的话，此后在仓库目录里执行 `nvm use` 就会自动切到 `.nvmrc` 指定的版本。
+
+### 3.3 两个常见的坑（可选处理）
+
+- **`npm install` 长时间没进度**：换成国内镜像源，再重试。
+  ```powershell
+  npm config set registry https://registry.npmmirror.com
+  ```
+- **PowerShell 报「无法加载文件 …\npm.ps1，因为在此系统上禁止运行脚本」**：放宽当前用户的脚本策略，之后重开终端。
+  ```powershell
+  Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+  ```
+
+### 3.4 安装 VS Code 与插件
+
+```powershell
+winget install --id Microsoft.VisualStudioCode -e
+```
+
+> 或到 [code.visualstudio.com](https://code.visualstudio.com/) 下载安装包。安装时建议勾选「将『通过 Code 打开』操作添加到 Windows 资源管理器目录上下文菜单」，方便右键打开仓库。
+
+装齐以下插件可避免大部分「在我机器上是好的」问题：
+
+| 插件 | 作用 |
+|---|---|
+| Vue - Official（原 Volar） | `.vue` 单文件组件支持（Volar 2.x 已内置 TS 插件） |
+| ESLint | 代码规范（配置补齐后生效） |
+| Prettier | 统一格式 |
+| EditorConfig for VS Code | 统一缩进与换行符 |
+| DotENV | `.env*` 文件语法高亮，避免变量名看错 |
+
+> 仓库已提交 `.vscode/extensions.json`：用 VS Code 打开仓库时会提示「安装推荐插件」，按提示点即可一次装齐。
+> 该文件同时把 Vetur 与已废弃的 Volar 1.x TypeScript 插件列入了 `unwantedRecommendations`——**这两个不要装**，它们与 Volar 2.x 同时启用会导致 `.vue` 的类型解析错乱。
+
+### 3.5 环境初始化
+
+确认已拿到仓库写权限（见第 2 章），然后在 PowerShell 里：
+
+```powershell
+git clone <仓库地址>
+cd hdssibal
+nvm use          # 可选：只有装了 nvm-windows 才执行，用于切到 .nvmrc 指定的 Node 版本
+npm install
+```
+
+首次 clone 私有仓库时，会弹出浏览器让你登录 GitHub 授权（凭据由 Git for Windows 自带的凭据管理器保存，只需一次）。
+
+**预期结果**：无报错，生成 `node_modules/`。
+
+> **首次请用 `npm install` 并把更新后的 `package-lock.json` 一并提交**：`package.json` 里还有依赖未写入锁文件，此时 `npm ci` 会报「锁文件与 `package.json` 不一致」而失败。
+> 锁文件同步之后统一用 `npm ci`——它严格按锁文件还原，不会顺手升级依赖。
+
+---
+
+## 4. 环境变量
+
+变量清单的**唯一事实来源**是仓库根的 [`.env.example`](../.env.example)，本文档只解释每个变量的含义。
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+然后编辑 `.env.local`：
+
+| 变量 | 从哪复制 | 必需 |
+|---|---|:--:|
+| `VITE_SUPABASE_URL` | Supabase → Project Settings → API → Project URL | ✅ |
+| `VITE_SUPABASE_ANON_KEY` | Supabase → Project Settings → API → anon public | ✅ |
+
+### 4.1 三个必踩的坑
+
+1. **漏了 `VITE_` 前缀** → 变量在代码里读到 `undefined`。Vite 只会注入带该前缀的变量。
+2. **只认 `.env.local`** → `.env.example` 是模板、不会生效；真实值必须写进 `.env.local`（该文件已被 `.gitignore` 忽略）。
+3. **改完变量没重启** → 环境变量是**构建时注入**的，改完必须重启 dev server 才生效。
+
+### 4.2 密钥红线 🔴
+
+| 密钥 | 能放哪 | 绝对不能放哪 |
+|---|---|---|
+| `VITE_SUPABASE_ANON_KEY` | 前端环境变量、仓库、客户端代码 | — |
+| `SUPABASE_SERVICE_ROLE_KEY` | **仅** Supabase Edge Function 的 Secrets | 前端环境变量、`.env.local`、任何带 `VITE_` 前缀的变量 |
+| `RESEND_API_KEY` | **仅** Supabase Edge Function 的 Secrets | 同上 |
+
+> `service_role` key 会**绕过所有 RLS 策略**。一旦它进入前端产物或被加上 `VITE_` 前缀，等同于把数据库的写权限完全公开。这类问题在代码评审时属于**必须打回**的级别。
+
+---
+
+## 5. 常用命令
+
+```powershell
+npm run dev        # 本地开发服务器，固定 http://localhost:5173
+npm run build      # 生产构建，产物在 dist/
+npm run preview    # 本地预览构建产物
+npm run typecheck  # 类型检查（vue-tsc）
+```
+
+> `dev` 端口被占用时会**直接报错而不是自动换端口**（`vite.config.ts` 里设了 `strictPort: true`）。
+> 这是刻意的：端口一变，Supabase 的重定向白名单就对不上了，不如当场失败。
+
+### 5.1 验收清单
+
+新环境下逐项确认：
+
+- [ ] `node -v` 输出 `v26.x`
+- [ ] `npm install` 无报错
+- [ ] `npm run dev` 无报错，浏览器能打开 `http://localhost:5173`
+- [ ] 主页能看到标题与页脚，深浅色跟随系统
+- [ ] 点右上角主题按钮能切换，**刷新后选择被记住**
+- [ ] 直接访问 `http://localhost:5173/about` 能正常显示（验证路由）
+- [ ] 随便输一个不存在的路径，能看到 404 页而不是白屏
+- [ ] `npm run typecheck` 无报错
+- [ ] `npm run build` 成功产出 `dist/`
+- [ ] ⏳ GitHub 登录 —— **尚未实现，见第 8 节**
+
+### 5.2 登录与 SPA 回退（涉及外部平台配置）
+
+- **重定向白名单**：本地地址必须加入 Supabase → Authentication → URL Configuration（`http://localhost:5173`）。换了端口就要同步改，否则登录会停在回调页或报 302。
+- **SPA 回退**：`public/_redirects` 里写了 `/* /index.html 200`，用于让 Cloudflare Pages 把未知路径回退到 `index.html`。**删掉它会导致所有深层链接失效**（直接访问 `/about` 或在 `/about` 刷新得到 404）；新增路由不需要改它。
+
+---
+
+## 6. 协作规范
+
+### 6.1 分支与提交
+
+| 事项 | 约定 |
+|---|---|
+| 主干分支 | `main`（受保护，只接受 PR 合入） |
+| 分支命名 | `feat/<简述>`、`fix/<简述>`、`docs/<简述>`、`chore/<简述>` |
+| 提交信息 | 建议 `type(scope): 描述`，例如 `feat(submit): 增加外链白名单就地校验` |
+| 提交粒度 | 一次提交只做一件事，便于 review 与回滚 |
+
+### 6.2 PR 流程
+
+1. 从最新 `main` 切分支；
+2. 本地跑通第 5.1 节验收清单；
+3. 推送并开 PR，说明**改了什么、为什么改、怎么验证**；
+4. 至少 1 名协作者 review 后合入 `main`；
+5. 合入 `main` 会自动触发 Cloudflare Pages 构建部署。
+
+**PR 自查项**
+
+- [ ] 本地 `npm run typecheck` 与 `npm run build` 均通过
+- [ ] 是否新增/修改了依赖？→ 同步更新本文档与 `package-lock.json`
+- [ ] 是否新增/修改了环境变量？→ 同步更新 `.env.example`
+- [ ] 是否改动了表结构或 RLS 策略？→ 必须走迁移脚本（见 6.3）
+- [ ] 是否引入了服务端密钥到前端？→ 禁止
+- [ ] 是否改动了对协作者有影响的行为？→ 同步更新本文档
+
+### 6.3 数据库变更（**易错项**）
+
+- 表结构与 RLS 策略**一律用迁移脚本管理**，禁止在控制台手工改线上表；
+- 每条 RLS 策略都要同时想清 `USING`（能读哪些行）与 `WITH CHECK`（能写成什么样）两侧；
+- 角色判定统一查询 `profiles.role`，**不信任前端传来的任何角色字段**；
+- 改完策略后，用**三种身份**各回归一轮：匿名 / 普通登录用户 / 管理员，逐项确认越权读写被拒。
+
+### 6.4 代码约定
+
+- **语言**：TypeScript，避免 `any`；数据模型与 RLS 相关的类型应显式声明。
+- **文案**：中文硬编码，**不引入 i18n**；文案要口语化，避免把技术黑话暴露给选手。
+- **样式**：颜色全部走 CSS 变量，不得在组件里写死色值，以保证主题切换不重绘组件树。
+- **动效**：只用于状态反馈与悬停，且尊重 `prefers-reduced-motion`。
+- **图片**：必须有 `alt`，装饰图用 `alt=""`。
+- **外链渲染**：统一带 `target="_blank"` 与 `rel="noopener noreferrer nofollow"`。
+- **用户输入**：按纯文本或净化后的 Markdown 渲染，杜绝 HTML 注入。
+- **文件命名**：组件用 `PascalCase.vue`，工具函数用 `camelCase.ts`。
+- **不提交**：`dist/`、`node_modules/`、`.env.local`（均已在 `.gitignore` 中）。
+
+---
+
+## 7. 常见问题排查
+
+| 现象 | 可能原因 | 处理 |
+|---|---|---|
+| `node` / `npm` / `git` 报「无法将…项识别为 cmdlet、函数…」 | 还没装，或装完没重开终端 | 关掉并重开 PowerShell；仍不行按第 3 章对应小节安装 |
+| 刚装完 Node，`node -v` 还是旧版本或找不到 | 旧终端仍用旧 PATH；或 PATH 里有多个 Node | 重开终端；用 `where.exe node` 看实际命中的是哪一个 |
+| `winget` 命令无法识别 | 系统缺「应用安装程序」 | Microsoft Store 装「应用安装程序」，或改用各节给出的官网安装包 |
+| `nvm use` 报符号链接 / 权限错误 | nvm-windows 需要管理员权限 | 以管理员身份运行 PowerShell 再执行 |
+| PowerShell 报「无法加载文件 …\npm.ps1，因为在此系统上禁止运行脚本」 | 脚本执行策略受限 | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`，然后重开终端 |
+| `npm install` 长时间无进度或超时 | 默认源在国内较慢 | `npm config set registry https://registry.npmmirror.com` 后重试 |
+| `git clone` 提示认证失败 / 403 | 未登录 GitHub，或没有仓库写权限 | 重开会触发浏览器授权；权限问题见第 2 章找维护人邀请 |
+| `git status` 显示大批文件被修改但你没动过 | 换行符差异（`core.autocrlf` 未开） | `git config --global core.autocrlf true`，然后 `git checkout .` 丢掉这批假改动 |
+| `npm run dev` 报 Node 版本错误 | Node 版本不满足要求 | `nvm use`，或按第 3.2 节确认版本 |
+| `npm ci` 报锁文件与 `package.json` 不一致 | 有人改了依赖但没提交锁文件 | 临时改用 `npm install`，然后补交 `package-lock.json` |
+| 端口 5173 被占用，`npm run dev` 直接报错 | `strictPort` 生效 | 关掉占用端口的进程；必须换端口时改 `vite.config.ts`，**并同步更新重定向白名单** |
+| 页面能开但登录失败 / 停在回调 | 重定向白名单缺本地地址 | 加入 `http://localhost:5173` |
+| 环境变量读到 `undefined` | 变量名少了 `VITE_` 前缀 | 改名后**重启** dev server |
+| 改了 `.env.local` 不生效 | 环境变量是构建时注入 | 重启 dev server |
+| 主题切换后刷新又变回去 | `localStorage` 不可用（隐私模式等） | 属预期降级，会回落到跟随系统 |
+| 直接访问 `/about` 或在该页刷新得到 404 | SPA 回退规则缺失 | 确认 `public/_redirects` 存在，内容为 `/* /index.html 200` |
+| 构建通过但线上白屏 | 路由模式与托管平台回退规则不匹配 | 同上 |
+| 权限校验在本地「没生效」 | 本地连的是开发项目，或改动未写成迁移脚本 | 核对项目地址与迁移状态 |
+| PowerShell 里命令输出中文乱码 | 控制台编码不是 UTF-8 | 在 `$PROFILE` 里加 `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8` |
+
+---
+
+## 8. 当前进度与待补项（**开工前请先看这节**）
+
+项目处于 **M0 基建**阶段。脚手架已就位，`npm run dev`、`npm run build`、`npm run typecheck` 均可运行；仍有下列部分尚未补齐：
+
+| 待补项 | 影响 |
+|---|---|
+| Supabase 客户端接入（`src/lib/supabase.ts`） | 前端还连不上后端 |
+| GitHub 登录与登出 | 第 5.1 节的登录验收项无法通过 |
+| 数据表结构与 RLS 策略 | 后续业务功能全部依赖它 |
+| 活动 / 作品 / 评分等页面与路由 | 目前只有主页、投稿须知、404 三个页面 |
+| `markdown-it` 的实际使用 | 依赖已装但还没有渲染活动规则的组件 |
+| ESLint / Prettier 配置 | 插件已在推荐列表，但配置文件还没有，第 6.4 节的约定暂无强制抓手 |
+| CI 工作流 | 没有自动跑 `typecheck` 与 `build` 的流水线 |
+
+> 本节列的是「**已知的、有意的缺口**」。每补齐一项就删掉对应行。
+> 具体待办与验收标准见仓库根的 [`TODO.md`](../TODO.md)，里程碑见 [`REQUIREMENTS.md`](./REQUIREMENTS.md) 第 13 章。
+
+---
+
+## 9. 本文档的更新责任
+
+- 任何改动**依赖、环境变量、外部服务配置、协作流程**的 PR，**必须在同一个 PR 内更新本文档**。
+- 每次有新协作者加入，请让他照本文档从零做一遍；**卡住的每一步都当场改文档**。
+- 定期复核：迁移脚本与 RLS 有变更时，同步检查第 6.3 节是否仍然准确。

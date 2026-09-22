@@ -1,0 +1,33 @@
+import { createRouter, createWebHistory } from 'vue-router'
+
+/**
+ * 路由表。
+ *
+ * 当前只保留 M0 阶段能跑通的页面；活动页、作品页、后台等路由
+ * 待对应里程碑实现后再补，避免留下点进去就 404 的死链接。
+ *
+ * 需要登录的路由后续在此处补 meta.requiresAuth 与全局守卫。
+ */
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    {
+      path: '/',
+      name: 'home',
+      component: () => import('@/views/HomeView.vue'),
+    },
+    {
+      path: '/about',
+      name: 'about',
+      component: () => import('@/views/AboutView.vue'),
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('@/views/NotFoundView.vue'),
+    },
+  ],
+  scrollBehavior: () => ({ top: 0 }),
+})
+
+export default router

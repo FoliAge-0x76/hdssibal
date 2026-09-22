@@ -1,0 +1,4 @@
+# Cloudflare Pages 的 SPA 回退规则。
+# 没有它，直接访问 /about 或在 /about 刷新会返回 404。
+# 语法：来源路径  目标  状态码
+/*  /index.html  200
