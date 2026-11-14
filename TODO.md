@@ -12,7 +12,7 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 
 - [x] `git --version`、`node -v`（`v24.x`）、`npm -v` 三条均有输出
 - [x] 在仓库根执行一次 `npm install`，把 `@supabase/supabase-js` 写入锁文件
-- [ ] 把更新后的 `package-lock.json` 一并提交
+- [x] 把更新后的 `package-lock.json` 一并提交
 
 ### 关于 `npm install` 与 `npm ci`
 
@@ -38,19 +38,21 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 
 ### 2.1 客户端接入
 
-- [ ] 新建 `src/lib/supabase.ts`，用 `createClient` 读取 `VITE_SUPABASE_URL` 与 `VITE_SUPABASE_ANON_KEY`
-- [ ] 缺少变量时抛出**带明确提示**的错误，而不是静默得到 `undefined`
+- [x] 新建 `src/lib/supabase.ts`，用 `createClient` 读取 `VITE_SUPABASE_URL` 与 `VITE_SUPABASE_ANON_KEY`
+- [x] 缺少变量时抛出**带明确提示**的错误，而不是静默得到 `undefined`（占位值同样按未配置处理）
 - [x] 环境变量类型已在 `src/env.d.ts` 中声明
 
 ### 2.2 登录闭环
 
-- [ ] 新建 `src/stores/session.ts`（Pinia）：保存 session、监听 `onAuthStateChange`、提供 `signInWithGitHub` 与 `signOut`
-- [ ] 在页头加入「使用 GitHub 登录 / 退出」按钮与用户头像
+- [x] 新建 `src/stores/session.ts`（Pinia）：保存 session、监听 `onAuthStateChange`、提供 `signInWithGitHub` 与 `signOut`
+- [x] 在页头加入「使用 GitHub 登录 / 退出」按钮与用户头像（未配置时按钮置灰并提示原因）
 - [ ] Supabase 侧把 `http://localhost:5173` 加入重定向白名单（Authentication → URL Configuration）
 - [ ] GitHub OAuth App 的回调地址填 Supabase 给出的地址（**不是**本站地址，见 REQUIREMENTS 10.2）
 - [ ] 去掉 `docs/DEVELOPMENT.md` §5.1 验收清单里登录项的 ⏳ 标记
 
 **验收**：能完成一次 GitHub 授权并回到站内；**刷新页面后仍保持登录态**；退出后回到未登录态。
+
+**当前状态**：代码已就绪，本地已确认「未配置时提示明确、不白屏」以及登录跳转 URL 正确（`/auth/v1/authorize?provider=github&redirect_to=http://localhost:5173/`）。剩下的是外部平台配置与真实项目的端到端联调。
 
 **红线**：前端只允许出现 `VITE_SUPABASE_ANON_KEY`。`service_role` key 会绕过全部 RLS，一律不得进入前端产物或带 `VITE_` 前缀。
 

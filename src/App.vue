@@ -2,8 +2,10 @@
 import { RouterLink, RouterView } from 'vue-router'
 
 import { useTheme } from '@/composables/useTheme'
+import { useSessionStore } from '@/stores/session'
 
 const { theme, toggleTheme } = useTheme()
+const session = useSessionStore()
 
 const year = new Date().getFullYear()
 </script>
@@ -22,6 +24,38 @@ const year = new Date().getFullYear()
           <RouterLink to="/about">投稿须知</RouterLink>
         </nav>
 
+        <div class="account">
+          <template v-if="session.user">
+            <img
+              v-if="session.avatarUrl"
+              class="account__avatar"
+              :src="session.avatarUrl"
+              alt=""
+              width="28"
+              height="28"
+            />
+            <span class="account__name">{{ session.displayName }}</span>
+            <button
+              class="account__button"
+              type="button"
+              :disabled="session.pending"
+              @click="session.signOut()"
+            >
+              退出
+            </button>
+          </template>
+          <button
+            v-else
+            class="account__button account__button--primary"
+            type="button"
+            :disabled="!session.configured || session.initializing || session.pending"
+            :title="session.configured ? '' : '后端尚未配置'"
+            @click="session.signInWithGitHub()"
+          >
+            {{ session.initializing ? '检查登录…' : '使用 GitHub 登录' }}
+          </button>
+        </div>
+
         <button
           class="theme-toggle"
           type="button"
@@ -35,6 +69,9 @@ const year = new Date().getFullYear()
 
     <main class="site-main">
       <div class="wrap">
+        <p v-if="session.error" class="notice notice--error" role="status">
+          {{ session.error }}
+        </p>
         <RouterView />
       </div>
     </main>

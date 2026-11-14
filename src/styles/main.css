@@ -22,6 +22,8 @@
   --accent-soft: light-dark(#e0f2fe, #14384a);
   --accent-contrast: light-dark(#ffffff, #04121a);
   --glow-color: light-dark(transparent, rgb(34 211 238 / 22%));
+  --danger: light-dark(#b91c1c, #fca5a5);
+  --danger-soft: light-dark(#fee2e2, #3f1d24);
 
   --radius: 10px;
   --radius-lg: 20px;
@@ -177,11 +179,103 @@ a {
   color: var(--text);
 }
 
+/* 登录状态区：未配置时按钮禁用，由顶部的提示条说明原因 */
+.account {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.account__avatar {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.account__name {
+  max-width: 9rem;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.account__button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.account__button--primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 600;
+}
+
+.account__button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@media (max-width: 720px) {
+  .site-header__inner {
+    flex-wrap: wrap;
+    padding-block: 0.4rem;
+  }
+
+  .site-nav {
+    margin-left: 0;
+  }
+
+  .account {
+    margin-left: auto;
+  }
+
+  .account__name {
+    max-width: 5.5rem;
+  }
+}
+
 /* ------------------------------------------------------------------- 主体 */
 
 .site-main {
   flex: 1;
   padding-block: clamp(2rem, 6vw, 4rem);
+}
+
+/* 顶部提示条：登录失败或后端未配置时说明原因，避免「点了没反应」 */
+.notice {
+  margin: 0 0 1.25rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.notice--error {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--text);
 }
 
 .hero {

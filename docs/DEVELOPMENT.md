@@ -235,11 +235,13 @@ npm run typecheck  # 类型检查（vue-tsc）
 - [ ] 随便输一个不存在的路径，能看到 404 页而不是白屏
 - [ ] `npm run typecheck` 无报错
 - [ ] `npm run build` 成功产出 `dist/`（现在会先跑类型检查，类型错误会挡住构建）
-- [ ] ⏳ GitHub 登录 —— **尚未实现，见第 8 节**
+- [ ] ⏳ GitHub 登录 —— **代码已就绪，需先填 `.env.local` 并完成 Supabase / GitHub 侧配置，见 5.2 与第 8 节**
 
 ### 5.2 登录与 SPA 回退（涉及外部平台配置）
 
 - **重定向白名单**：本地地址必须加入 Supabase → Authentication → URL Configuration（`http://localhost:5173`）。换了端口就要同步改，否则登录会停在回调页或报 302。
+- **回跳地址从哪来**：`src/stores/session.ts` 用 `window.location.origin + BASE_URL` 生成 `redirectTo`，所以换端口、换域名（含 Cloudflare 预览域名）都必须同步白名单。
+- **没配 `.env.local` 时**：页头登录按钮置灰，正文顶部显示「后端尚未配置」提示；静态页面仍可正常浏览，不会白屏。
 - **SPA 回退**：`public/_redirects` 里写了 `/* /index.html 200`，用于让 Cloudflare Pages 把未知路径回退到 `index.html`。**删掉它会导致所有深层链接失效**（直接访问 `/about` 或在 `/about` 刷新得到 404）；新增路由不需要改它。
 
 ---
@@ -309,6 +311,7 @@ npm run typecheck  # 类型检查（vue-tsc）
 | `npm ci` 报锁文件与 `package.json` 不一致 | 有人改了依赖但没提交锁文件 | 临时改用 `npm install`，然后补交 `package-lock.json` |
 | 端口 5173 被占用，`npm run dev` 直接报错 | `strictPort` 生效 | 关掉占用端口的进程；必须换端口时改 `vite.config.ts`，**并同步更新重定向白名单** |
 | 页面能开但登录失败 / 停在回调 | 重定向白名单缺本地地址 | 加入 `http://localhost:5173` |
+| 登录按钮是灰的，顶部提示「后端尚未配置」 | `.env.local` 缺失或仍是 `.env.example` 的占位值 | 填入真实 `VITE_SUPABASE_URL` 与 `VITE_SUPABASE_ANON_KEY` 后**重启** dev server |
 | 环境变量读到 `undefined` | 变量名少了 `VITE_` 前缀 | 改名后**重启** dev server |
 | 改了 `.env.local` 不生效 | 环境变量是构建时注入 | 重启 dev server |
 | 主题切换后刷新又变回去 | `localStorage` 不可用（隐私模式等） | 属预期降级，会回落到跟随系统 |
@@ -326,8 +329,7 @@ npm run typecheck  # 类型检查（vue-tsc）
 
 | 待补项 | 影响 |
 |---|---|
-| Supabase 客户端接入（`src/lib/supabase.ts`） | 前端还连不上后端 |
-| GitHub 登录与登出 | 第 5.1 节的登录验收项无法通过 |
+| 登录联调（填 `.env.local` + Supabase / GitHub OAuth 配置） | 第 5.1 节的登录验收项无法通过；客户端与登录代码已就绪 |
 | 数据表结构与 RLS 策略 | 后续业务功能全部依赖它 |
 | 活动 / 作品 / 评分等页面与路由 | 目前只有主页、投稿须知、404 三个页面 |
 | `markdown-it` 的实际使用 | 依赖已装但还没有渲染活动规则的组件 |

@@ -2,7 +2,7 @@
 
 在线谱面创作比赛会场：选手投稿作品、观众公开评分、实时排行榜，支持多届长期运营。
 
-> **项目状态：M0 基建中** —— 脚手架已就位，本地可运行；登录与业务功能尚未开放。
+> **项目状态：M0 基建中** —— 脚手架与 GitHub 登录代码已就位；填入 Supabase 项目信息（`.env.local`）后才能完成登录验收，业务功能尚未开放。
 > 里程碑见 [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) 第 13 章，当前缺口见 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) 第 8 节。
 
 ## 文档
