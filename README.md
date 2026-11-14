@@ -2,7 +2,7 @@
 
 在线谱面创作比赛会场：选手投稿作品、观众公开评分、实时排行榜，支持多届长期运营。
 
-> **项目状态：M0 基建中** —— 脚手架与 GitHub 登录代码已就位；填入 Supabase 项目信息（`.env.local`）后才能完成登录验收，业务功能尚未开放。
+> **项目状态：M0 基建中** —— 脚手架与 GitHub 登录代码已就位（后端已切到腾讯云 CloudBase）；填入 CloudBase 环境信息（`.env.local`）后才能完成登录验收，业务功能尚未开放。
 > 里程碑见 [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) 第 13 章，当前缺口见 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) 第 8 节。
 
 ## 文档
@@ -15,7 +15,7 @@
 
 ## 技术栈
 
-Vue 3 · Vite · TypeScript · Pinia · Vue Router · Supabase（Auth + PostgreSQL + RLS + Storage）· Cloudflare Pages
+Vue 3 · Vite · TypeScript · Pinia · Vue Router · 腾讯云 CloudBase（PG 模式：Auth + PostgreSQL + RLS + 云存储）· Cloudflare Pages
 
 ## 本地开发
 

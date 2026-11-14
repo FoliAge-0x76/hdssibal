@@ -1,0 +1,75 @@
+// 使用 app 入口 + 按需注册模块：整包引入会让首包从 ~470 KB 膨胀到 ~950 KB
+import cloudbase from '@cloudbase/js-sdk/app'
+import { registerAuth } from '@cloudbase/js-sdk/auth'
+
+// app 入口在部分版本会自动注册 auth，重复注册会打印 INVALID_OPERATION 警告
+if (!cloudbase.auth) {
+  registerAuth(cloudbase)
+}
+
+/**
+ * 后端未配置时抛出，让界面能给出「改哪个文件、改完要重启」这类可操作的提示，
+ * 而不是让调用方拿到一个 undefined 然后在下游报莫名其妙的错。
+ */
+export class CloudBaseConfigError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'CloudBaseConfigError'
+  }
+}
+
+// .env.example 里的占位值：忘记替换时同样按「未配置」处理，避免拿假环境去请求。
+const PLACEHOLDER_ENV_ID = 'your-env-id'
+const PLACEHOLDER_KEY = 'your-publishable-key'
+
+const envId = import.meta.env.VITE_CLOUDBASE_ENV_ID
+const region = import.meta.env.VITE_CLOUDBASE_REGION || 'ap-shanghai'
+const accessKey = import.meta.env.VITE_CLOUDBASE_PUBLISHABLE_KEY
+
+function detectConfigError(): CloudBaseConfigError | null {
+  const missing: string[] = []
+
+  if (!envId || envId === PLACEHOLDER_ENV_ID) {
+    missing.push('VITE_CLOUDBASE_ENV_ID')
+  }
+  if (!accessKey || accessKey === PLACEHOLDER_KEY) {
+    missing.push('VITE_CLOUDBASE_PUBLISHABLE_KEY')
+  }
+
+  if (missing.length === 0) return null
+
+  return new CloudBaseConfigError(
+    `后端尚未配置：请在 .env.local 中填写 ${missing.join(' 和 ')}（模板见 .env.example），改完需重启 dev server。`,
+  )
+}
+
+/** 模块加载时就算好，界面可以直接用它决定是否显示登录入口。 */
+export const cloudbaseConfigError = detectConfigError()
+
+export function isCloudBaseConfigured(): boolean {
+  return cloudbaseConfigError === null
+}
+
+let app: ReturnType<typeof cloudbase.init> | null = null
+
+/**
+ * 懒加载单例。缺配置时抛错而不是返回 undefined；
+ * 静态页面不依赖后端，因此不会因为没配环境变量就整站白屏。
+ */
+export function getCloudBase(): ReturnType<typeof cloudbase.init> {
+  if (cloudbaseConfigError) throw cloudbaseConfigError
+
+  if (!app) {
+    app = cloudbase.init({
+      env: envId,
+      region,
+      accessKey,
+      auth: {
+        // GitHub 授权回来后，从 URL 里还原会话
+        detectSessionInUrl: true,
+      },
+    })
+  }
+
+  return app
+}

@@ -19,7 +19,7 @@
 | 状态 | Pinia | 会话、用户、活动状态 |
 | 路由 | Vue Router | 含登录守卫 |
 | 样式 | 原生 CSS + CSS 变量 | 深色音游风，支持深浅色切换 |
-| 后端 | Supabase | Auth + Postgres + Storage + Edge Functions |
+| 后端 | 腾讯云 CloudBase（PG 模式，上海） | Auth + PostgreSQL + RLS + 云存储 + 云函数 |
 | 数据 | PostgreSQL + 行级安全（RLS） | **权限最终由数据库判定** |
 | 文档渲染 | markdown-it | 活动规则等富文本 |
 | 托管 | Cloudflare Pages | 推送到 `main` 即自动构建部署 |
@@ -27,11 +27,11 @@
 
 **架构红线（改代码时必须守住）**
 
-1. **前端只持有公开密钥**（`VITE_SUPABASE_ANON_KEY`）。任何服务端密钥绝不进入前端产物。
+1. **前端只持有公开密钥**（`VITE_CLOUDBASE_PUBLISHABLE_KEY`）。CloudBase API Key（service_role 等价物）绝不进入前端产物。
 2. **权限判定写在数据库 RLS 里**，前端隐藏按钮只是体验优化，不构成权限。
 3. **投稿三件套由平台托管**（`track.mp3` + `maidata.txt` + `bg.png`/`bg.jpg`），存于 Storage；路径与权限见 REQUIREMENTS 8.9、17.13。
 4. **三件套合计 ≤ 10 MB**，文件名固定；校验必须前端、后端、数据库三层都在，不能只靠前端。
-5. **文件访问必须走 storage 适配层**，不要在组件里直接 import Supabase Storage —— 后续要能无痛切到 Cloudflare R2（见 REQUIREMENTS 12.8）。
+5. **文件访问必须走 storage 适配层**，不要在组件里直接 import CloudBase 存储 SDK —— 后续要能无痛切到 Cloudflare R2（见 REQUIREMENTS 12.8）。
 
 ---
 
@@ -40,13 +40,14 @@
 | 类别 | 项目 | 必需 | 从哪获取 | 用途 |
 |---|---|:--:|---|---|
 | 账号 | GitHub | ✅ | github.com | 登录站点 + 提交代码 |
-| 账号 | Supabase | ✅ | supabase.com（免费档，邮箱注册即用） | 数据库 / 认证 / 存储 |
+| 账号 | 腾讯云 | ✅ | cloud.tencent.com（需实名认证） | 开通 CloudBase 环境、计费与备案 |
+| 环境 | CloudBase | ✅ | tcb.cloud.tencent.com | 数据库 / 认证 / 存储 |
 | 权限 | 仓库写权限 | ✅ | 找维护人邀请加入 | 推送分支 |
-| 权限 | Supabase 项目成员 | ⬜ 视分工 | 找维护人邀请 | 改表结构与 RLS |
+| 权限 | CloudBase 环境成员 | ⬜ 视分工 | 找维护人在腾讯云 CAM / 云开发控制台邀请 | 改表结构与 RLS |
 | 账号 | Cloudflare | ⬜ 部署相关才需要 | dash.cloudflare.com | 静态托管 |
 | 账号 | Resend | ⬜ FR-8 前无需 | resend.com | 事务性邮件 |
 
-> **不要自行新建 Supabase 项目**。开发统一共用同一个开发用项目；自建项目会导致表结构与 RLS 策略分叉，且没有种子数据。
+> **不要自行新建 CloudBase 环境**。开发统一共用同一个开发环境；自建环境会导致表结构与 RLS 策略分叉，且没有种子数据。个人可以先用免费体验版练手，但不要接入仓库配置。
 
 > 本节这些账号与权限都在浏览器里完成，与操作系统无关；**需要装到本机的东西见第 3 章**。
 > 拿到仓库写权限之后，才能做第 3.5 节的 `git clone`。
@@ -190,8 +191,9 @@ Copy-Item .env.example .env.local
 
 | 变量 | 从哪复制 | 必需 |
 |---|---|:--:|
-| `VITE_SUPABASE_URL` | Supabase → Project Settings → API → Project URL | ✅ |
-| `VITE_SUPABASE_ANON_KEY` | Supabase → Project Settings → API → anon public | ✅ |
+| `VITE_CLOUDBASE_ENV_ID` | 云开发控制台 → 环境 → 环境总览 | ✅ |
+| `VITE_CLOUDBASE_REGION` | 固定 `ap-shanghai`（新加坡环境填 `ap-singapore`） | ✅ |
+| `VITE_CLOUDBASE_PUBLISHABLE_KEY` | 云开发控制台 → 环境 → API Key 配置 | ✅ |
 
 ### 4.1 三个必踩的坑
 
@@ -203,9 +205,9 @@ Copy-Item .env.example .env.local
 
 | 密钥 | 能放哪 | 绝对不能放哪 |
 |---|---|---|
-| `VITE_SUPABASE_ANON_KEY` | 前端环境变量、仓库、客户端代码 | — |
-| `SUPABASE_SERVICE_ROLE_KEY` | **仅** Supabase Edge Function 的 Secrets | 前端环境变量、`.env.local`、任何带 `VITE_` 前缀的变量 |
-| `RESEND_API_KEY` | **仅** Supabase Edge Function 的 Secrets | 同上 |
+| `VITE_CLOUDBASE_PUBLISHABLE_KEY` | 前端环境变量、仓库、客户端代码 | — |
+| `CLOUDBASE_APIKEY`（service_role 等价） | **仅**云函数 / 云托管的环境变量 | 前端环境变量、`.env.local`、任何带 `VITE_` 前缀的变量 |
+| `RESEND_API_KEY` | **仅**云函数的环境变量 | 同上 |
 
 > `service_role` key 会**绕过所有 RLS 策略**。一旦它进入前端产物或被加上 `VITE_` 前缀，等同于把数据库的写权限完全公开。这类问题在代码评审时属于**必须打回**的级别。
 
@@ -221,7 +223,7 @@ npm run typecheck  # 类型检查（vue-tsc）
 ```
 
 > `dev` 端口被占用时会**直接报错而不是自动换端口**（`vite.config.ts` 里设了 `strictPort: true`）。
-> 这是刻意的：端口一变，Supabase 的重定向白名单就对不上了，不如当场失败。
+> 这是刻意的：端口一变，CloudBase 的安全域名与 OAuth 回调就对不上了，不如当场失败。
 
 ### 5.1 验收清单
 
@@ -236,11 +238,11 @@ npm run typecheck  # 类型检查（vue-tsc）
 - [ ] 随便输一个不存在的路径，能看到 404 页而不是白屏
 - [ ] `npm run typecheck` 无报错
 - [ ] `npm run build` 成功产出 `dist/`（现在会先跑类型检查，类型错误会挡住构建）
-- [ ] ⏳ GitHub 登录 —— **代码已就绪，需先填 `.env.local` 并完成 Supabase / GitHub 侧配置，见 5.2 与第 8 节**
+- [ ] ⏳ GitHub 登录 —— **代码已就绪，需先填 `.env.local` 并完成 CloudBase / GitHub 侧配置，见 5.2 与第 8 节**
 
 ### 5.2 登录与 SPA 回退（涉及外部平台配置）
 
-- **重定向白名单**：本地地址必须加入 Supabase → Authentication → URL Configuration（`http://localhost:5173`）。换了端口就要同步改，否则登录会停在回调页或报 302。
+- **安全域名**：本地地址必须加入 **CloudBase 控制台 → 环境 → 安全配置**（`http://localhost:5173`）。换了端口就要同步改，否则登录请求会被 CORS 拦截。
 - **回跳地址从哪来**：`src/stores/session.ts` 用 `window.location.origin + BASE_URL` 生成 `redirectTo`，所以换端口、换域名（含 Cloudflare 预览域名）都必须同步白名单。
 - **没配 `.env.local` 时**：页头登录按钮置灰，正文顶部显示「后端尚未配置」提示；静态页面仍可正常浏览，不会白屏。
 - **SPA 回退**：`public/_redirects` 里写了 `/* /index.html 200`，用于让 Cloudflare Pages 把未知路径回退到 `index.html`。**删掉它会导致所有深层链接失效**（直接访问 `/about` 或在 `/about` 刷新得到 404）；新增路由不需要改它。
@@ -312,7 +314,9 @@ npm run typecheck  # 类型检查（vue-tsc）
 | `npm ci` 报锁文件与 `package.json` 不一致 | 有人改了依赖但没提交锁文件 | 临时改用 `npm install`，然后补交 `package-lock.json` |
 | 端口 5173 被占用，`npm run dev` 直接报错 | `strictPort` 生效 | 关掉占用端口的进程；必须换端口时改 `vite.config.ts`，**并同步更新重定向白名单** |
 | 页面能开但登录失败 / 停在回调 | 重定向白名单缺本地地址 | 加入 `http://localhost:5173` |
-| 登录按钮是灰的，顶部提示「后端尚未配置」 | `.env.local` 缺失或仍是 `.env.example` 的占位值 | 填入真实 `VITE_SUPABASE_URL` 与 `VITE_SUPABASE_ANON_KEY` 后**重启** dev server |
+| 登录按钮是灰的，顶部提示「后端尚未配置」 | `.env.local` 缺失或仍是 `.env.example` 的占位值 | 填入真实 `VITE_CLOUDBASE_ENV_ID` 与 `VITE_CLOUDBASE_PUBLISHABLE_KEY` 后**重启** dev server |
+| 点登录报 CORS / 来源不合法 | `localhost:5173` 没加入 CloudBase 安全域名 | 云开发控制台 → 环境 → 安全配置 → 添加 `http://localhost:5173` |
+| 登录失败提示找不到 provider / 身份源 | OAuth 身份源的 Id 不是 `github`，或身份源未启用 | 控制台把身份源 Id 设为 `github` 并启用，或同步修改 `src/stores/session.ts` 里的 `provider` |
 | 投稿时提示「文件不合法」但说不出原因 | 校验只做了扩展名，没做文件名 / magic bytes / 编码 / 总容量 | 按 REQUIREMENTS 6.3 的校验清单逐项实现，错误提示必须指明文件与修正方式 |
 | 上传成功但作品页 404 / 图片裂开 | 对象路径与 `works` 表记录不一致，或 bucket 读权限没开 | 核对 `works/{work_id}/{固定文件名}` 约定；检查 `storage.objects` 的 RLS 与 bucket 可见性 |
 | 环境变量读到 `undefined` | 变量名少了 `VITE_` 前缀 | 改名后**重启** dev server |
@@ -332,7 +336,7 @@ npm run typecheck  # 类型检查（vue-tsc）
 
 | 待补项 | 影响 |
 |---|---|
-| 登录联调（填 `.env.local` + Supabase / GitHub OAuth 配置） | 第 5.1 节的登录验收项无法通过；客户端与登录代码已就绪 |
+| 登录联调（填 `.env.local` + CloudBase 环境 / 身份源 / 安全域名 + GitHub OAuth App） | 第 5.1 节的登录验收项无法通过；客户端与登录代码已就绪 |
 | 数据表结构与 RLS 策略 | 后续业务功能全部依赖它 |
 | Storage bucket（`works` / `covers`）与对象 RLS | 三件套上传、下载与下架删除都依赖它 |
 | Storage 容量/出网监控与 R2 切换预案 | 单届 600 MB、出网 7 GB 就可能触顶免费额度（见 REQUIREMENTS 11.4、12.8） |

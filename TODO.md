@@ -32,30 +32,32 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 
 ---
 
-## 2. Supabase 客户端接入 + GitHub 登录闭环
+## 2. CloudBase 客户端接入 + GitHub 登录闭环（v1.3 已切到腾讯云）
 
 这是让 M0 验收真正通过的最后一块。
 
 ### 2.1 客户端接入
 
-- [x] 新建 `src/lib/supabase.ts`，用 `createClient` 读取 `VITE_SUPABASE_URL` 与 `VITE_SUPABASE_ANON_KEY`
+- [x] 新建 `src/lib/cloudbase.ts`，用 `cloudbase.init` 读取 `VITE_CLOUDBASE_ENV_ID` / `VITE_CLOUDBASE_REGION` / `VITE_CLOUDBASE_PUBLISHABLE_KEY`
 - [x] 缺少变量时抛出**带明确提示**的错误，而不是静默得到 `undefined`（占位值同样按未配置处理）
 - [x] 环境变量类型已在 `src/env.d.ts` 中声明
+- [x] 只注册用到的 SDK 模块（app + auth），首包 gzip ≈ 131 KB
 
 ### 2.2 登录闭环
 
 - [x] 新建 `src/stores/session.ts`（Pinia）：保存 session、监听 `onAuthStateChange`、提供 `signInWithGitHub` 与 `signOut`
 - [x] 在页头加入「使用 GitHub 登录 / 退出」按钮与用户头像（未配置时按钮置灰并提示原因）
-- [ ] 从 **Settings → Integrations → Data API → Overview** 复制 API URL（去掉 `/rest/v1/`）作为 `VITE_SUPABASE_URL`；从 **Settings → API Keys** 复制 publishable key 作为 `VITE_SUPABASE_ANON_KEY`，写入 `.env.local`
-- [ ] Supabase 侧把 `http://localhost:5173` 加入重定向白名单（Authentication → URL Configuration）
-- [ ] GitHub OAuth App 的回调地址填 Supabase 给出的地址（**不是**本站地址，见 REQUIREMENTS 10.2）
+- [ ] 开通 CloudBase 环境（**上海 / PostgreSQL 模式**），记录环境 ID 并创建 Publishable Key，写入 `.env.local`
+- [ ] 添加 OAuth 2.0 身份源（Id = `github`），填 GitHub OAuth App 的 Client ID / Secret
+- [ ] GitHub OAuth App 的回调地址填 CloudBase 给出的地址（**不是**本站地址，见 REQUIREMENTS 10.2）
+- [ ] 把 `http://localhost:5173` 加入 CloudBase **安全域名**
 - [ ] 去掉 `docs/DEVELOPMENT.md` §5.1 验收清单里登录项的 ⏳ 标记
 
 **验收**：能完成一次 GitHub 授权并回到站内；**刷新页面后仍保持登录态**；退出后回到未登录态。
 
-**当前状态**：代码已就绪，本地已确认「未配置时提示明确、不白屏」以及登录跳转 URL 正确（`/auth/v1/authorize?provider=github&redirect_to=http://localhost:5173/`）。剩下的是外部平台配置与真实项目的端到端联调。
+**当前状态**：代码已就绪，本地已确认「未配置时提示明确、不白屏」；配置假环境时登录请求正确指向 `<envId>.api.tcloudbasegateway.com/auth/v1/provider/uri?provider_id=github&redirect_uri=http://localhost:5173/`。剩下的是真实环境与 GitHub OAuth 的端到端联调。
 
-**红线**：前端只允许出现 `VITE_SUPABASE_ANON_KEY`。`service_role` key 会绕过全部 RLS，一律不得进入前端产物或带 `VITE_` 前缀。
+**红线**：前端只允许出现 `VITE_CLOUDBASE_PUBLISHABLE_KEY`。CloudBase **API Key**（service_role 等价）会绕过全部 RLS，一律不得进入前端产物或带 `VITE_` 前缀。
 
 ---
 
@@ -64,8 +66,8 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 > **v1.2 需求变更（2026-11-14）**：投稿改为**平台托管三件套**（`track.mp3` + `maidata.txt` + `bg.png`/`bg.jpg`，合计 ≤ 10 MB），原「外链 + 域名白名单 + 提取码」方案作废。详见 REQUIREMENTS 17.1、17.3、17.12～17.16。
 
 - [ ] 数据表结构与 RLS 策略（含 `works` 的文件字段与 `total_bytes` 约束、三身份回归）
-- [ ] Storage：建 `works` / `covers` bucket，配置对象 RLS、10 MB 上限与 MIME 白名单
-- [ ] `src/lib/storage.ts` 适配层（upload / download / remove），隔离 Supabase Storage，便于切 R2
+- [ ] Storage：建 `works` / `covers` bucket，配置访问规则、10 MB 上限与 MIME 白名单（CloudBase 云存储）
+- [ ] `src/lib/storage.ts` 适配层（upload / download / remove），隔离 CloudBase 存储 SDK，便于切 R2
 - [ ] 活动 / 作品 / 评分页面与路由
 - [ ] 投稿页：三件套选择、文件名/类型/UTF-8/总容量校验、缩略图生成、失败回滚
 - [ ] 存储用量与出网监控 + R2 切换预案（阈值见 REQUIREMENTS 12.8）
