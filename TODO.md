@@ -46,6 +46,7 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 
 - [x] 新建 `src/stores/session.ts`（Pinia）：保存 session、监听 `onAuthStateChange`、提供 `signInWithGitHub` 与 `signOut`
 - [x] 在页头加入「使用 GitHub 登录 / 退出」按钮与用户头像（未配置时按钮置灰并提示原因）
+- [ ] 从 **Settings → Integrations → Data API → Overview** 复制 API URL（去掉 `/rest/v1/`）作为 `VITE_SUPABASE_URL`；从 **Settings → API Keys** 复制 publishable key 作为 `VITE_SUPABASE_ANON_KEY`，写入 `.env.local`
 - [ ] Supabase 侧把 `http://localhost:5173` 加入重定向白名单（Authentication → URL Configuration）
 - [ ] GitHub OAuth App 的回调地址填 Supabase 给出的地址（**不是**本站地址，见 REQUIREMENTS 10.2）
 - [ ] 去掉 `docs/DEVELOPMENT.md` §5.1 验收清单里登录项的 ⏳ 标记
@@ -60,7 +61,14 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 
 ## 3. 之后（详见 DEVELOPMENT §8）
 
-- [ ] 数据表结构与 RLS 策略（含 `link_domains` 种子清单与三身份回归）
+> **v1.2 需求变更（2026-11-14）**：投稿改为**平台托管三件套**（`track.mp3` + `maidata.txt` + `bg.png`/`bg.jpg`，合计 ≤ 10 MB），原「外链 + 域名白名单 + 提取码」方案作废。详见 REQUIREMENTS 17.1、17.3、17.12～17.16。
+
+- [ ] 数据表结构与 RLS 策略（含 `works` 的文件字段与 `total_bytes` 约束、三身份回归）
+- [ ] Storage：建 `works` / `covers` bucket，配置对象 RLS、10 MB 上限与 MIME 白名单
+- [ ] `src/lib/storage.ts` 适配层（upload / download / remove），隔离 Supabase Storage，便于切 R2
 - [ ] 活动 / 作品 / 评分页面与路由
+- [ ] 投稿页：三件套选择、文件名/类型/UTF-8/总容量校验、缩略图生成、失败回滚
+- [ ] 存储用量与出网监控 + R2 切换预案（阈值见 REQUIREMENTS 12.8）
+- [x] 按 v1.2 更新 Mermaid 图（E-R 图去掉 `link_domains`；投稿时序图与投稿表单图改为三件套）
 - [ ] ESLint + Prettier 配置
 - [ ] CI：自动跑 `typecheck` 与 `build`

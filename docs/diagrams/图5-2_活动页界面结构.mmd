@@ -1,0 +1,13 @@
+flowchart TB
+    subgraph PG["活动页 /events/:slug"]
+        direction TB
+        H["页头（品牌 · 导航 · 主题切换）"]
+        Head["活动头部：封面 · 标题 · 状态徽章 · 倒计时"]
+        Time["时间轴：报名开始 ① → 投稿开始 ② → 报名结束 ③ → 投稿截止 ④ → 评分截止 ⑤"]
+        Rules["规则说明（Markdown 渲染）"]
+        Action["操作区：登录引导 / 我要报名 / 我要投稿 / 编辑我的作品（按状态与权限显隐）"]
+        Wall["作品墙（移动 1–2 列，桌面 3–4 列）<br/>封面缩略图 · 标题 · 作者（头像 + 名称）· 平均分角标"]
+        Pager["分页 / 无限滚动（每页 24 件）"]
+        F["页脚"]
+        H --> Head --> Time --> Rules --> Action --> Wall --> Pager --> F
+    end

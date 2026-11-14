@@ -1,0 +1,12 @@
+flowchart TB
+    subgraph PG["排行榜 /events/:slug/leaderboard"]
+        direction TB
+        H["页头"]
+        Top["活动标题 · 返回活动页 · 榜单锁定状态"]
+        T["榜单表格：名次 · 封面 · 标题 · 作者 · 平均分（2 位小数）· 评分数"]
+        Badge["含作者评分角标 · 并列规则说明"]
+        Empty["暂无评分分组（不参与名次）"]
+        Export["导出 CSV（仅管理员可见）"]
+        F["页脚"]
+        H --> Top --> T --> Badge --> Empty --> Export --> F
+    end

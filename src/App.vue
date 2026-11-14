@@ -90,7 +90,7 @@ const year = new Date().getFullYear()
       </div>
       <div class="wrap">
         <p class="site-footer__disclaimer">
-          本平台仅提供投稿与作品展示，不代存谱面与音频文件，作品的版权责任由投稿者承担。
+          本平台代存投稿三件套（track.mp3 / maidata.txt / bg.*）并提供站内下载；作品版权责任由投稿者承担，侵权内容可投诉下架。
         </p>
       </div>
     </footer>

@@ -1,0 +1,31 @@
+sequenceDiagram
+    autonumber
+    actor P as 报名选手
+    participant SPA as 前端 SPA
+    participant ST as Supabase Storage
+    participant API as Supabase API
+    participant DB as PostgreSQL + RLS
+    participant EF as Edge Function
+
+    P->>SPA: 填写投稿表单（活动、标题、三件套、声明）
+    SPA->>SPA: 校验文件名 / 类型 / 文件头 / UTF-8 / 三件合计 ≤ 10 MB
+    SPA->>SPA: 由 bg 生成列表缩略图（≤ 150 KB）
+    alt 前端预校验通过
+        SPA->>API: 创建 works 草稿行（生成 UUID）
+        API->>DB: 校验报名状态与投稿时间窗（RLS）
+        DB-->>API: 草稿创建成功
+        API-->>SPA: 返回 work_id
+        SPA->>ST: 上传三件套到 works/{work_id}/{固定文件名}
+        ST-->>SPA: 返回对象路径与体积
+        SPA->>API: 校验实际体积并置为 published
+        API->>DB: 写入路径/体积/SHA-256，执行 CHECK 与唯一约束
+        Note over DB: total_bytes ≤ 10 MB、<br/>同届 track_sha256 唯一
+        DB-->>API: 写入成功
+        API-->>SPA: 返回作品记录
+        SPA->>EF: 触发投稿成功通知（异步）
+        EF-->>P: 发送确认邮件（失败可重试）
+        SPA-->>P: 跳转作品详情页，作品立即公开
+    else 预校验或后端校验失败
+        SPA-->>P: 就地标红，指出哪个文件违反了哪条规则
+        SPA->>ST: 清理本次已上传的对象
+    end

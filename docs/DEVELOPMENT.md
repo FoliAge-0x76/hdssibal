@@ -29,8 +29,9 @@
 
 1. **前端只持有公开密钥**（`VITE_SUPABASE_ANON_KEY`）。任何服务端密钥绝不进入前端产物。
 2. **权限判定写在数据库 RLS 里**，前端隐藏按钮只是体验优化，不构成权限。
-3. **谱面文件不经过平台**，平台只承载封面图，谱面走选手自备的外链。
-4. **投稿流程零网络探测**，外链只做「域名白名单」静态校验。
+3. **投稿三件套由平台托管**（`track.mp3` + `maidata.txt` + `bg.png`/`bg.jpg`），存于 Storage；路径与权限见 REQUIREMENTS 8.9、17.13。
+4. **三件套合计 ≤ 10 MB**，文件名固定；校验必须前端、后端、数据库三层都在，不能只靠前端。
+5. **文件访问必须走 storage 适配层**，不要在组件里直接 import Supabase Storage —— 后续要能无痛切到 Cloudflare R2（见 REQUIREMENTS 12.8）。
 
 ---
 
@@ -254,7 +255,7 @@ npm run typecheck  # 类型检查（vue-tsc）
 |---|---|
 | 主干分支 | `main`（受保护，只接受 PR 合入） |
 | 分支命名 | `feat/<简述>`、`fix/<简述>`、`docs/<简述>`、`chore/<简述>` |
-| 提交信息 | 建议 `type(scope): 描述`，例如 `feat(submit): 增加外链白名单就地校验` |
+| 提交信息 | 建议 `type(scope): 描述`，例如 `feat(submit): 增加三件套文件名与容量就地校验` |
 | 提交粒度 | 一次提交只做一件事，便于 review 与回滚 |
 
 ### 6.2 PR 流程
@@ -312,6 +313,8 @@ npm run typecheck  # 类型检查（vue-tsc）
 | 端口 5173 被占用，`npm run dev` 直接报错 | `strictPort` 生效 | 关掉占用端口的进程；必须换端口时改 `vite.config.ts`，**并同步更新重定向白名单** |
 | 页面能开但登录失败 / 停在回调 | 重定向白名单缺本地地址 | 加入 `http://localhost:5173` |
 | 登录按钮是灰的，顶部提示「后端尚未配置」 | `.env.local` 缺失或仍是 `.env.example` 的占位值 | 填入真实 `VITE_SUPABASE_URL` 与 `VITE_SUPABASE_ANON_KEY` 后**重启** dev server |
+| 投稿时提示「文件不合法」但说不出原因 | 校验只做了扩展名，没做文件名 / magic bytes / 编码 / 总容量 | 按 REQUIREMENTS 6.3 的校验清单逐项实现，错误提示必须指明文件与修正方式 |
+| 上传成功但作品页 404 / 图片裂开 | 对象路径与 `works` 表记录不一致，或 bucket 读权限没开 | 核对 `works/{work_id}/{固定文件名}` 约定；检查 `storage.objects` 的 RLS 与 bucket 可见性 |
 | 环境变量读到 `undefined` | 变量名少了 `VITE_` 前缀 | 改名后**重启** dev server |
 | 改了 `.env.local` 不生效 | 环境变量是构建时注入 | 重启 dev server |
 | 主题切换后刷新又变回去 | `localStorage` 不可用（隐私模式等） | 属预期降级，会回落到跟随系统 |
@@ -331,6 +334,8 @@ npm run typecheck  # 类型检查（vue-tsc）
 |---|---|
 | 登录联调（填 `.env.local` + Supabase / GitHub OAuth 配置） | 第 5.1 节的登录验收项无法通过；客户端与登录代码已就绪 |
 | 数据表结构与 RLS 策略 | 后续业务功能全部依赖它 |
+| Storage bucket（`works` / `covers`）与对象 RLS | 三件套上传、下载与下架删除都依赖它 |
+| Storage 容量/出网监控与 R2 切换预案 | 单届 600 MB、出网 7 GB 就可能触顶免费额度（见 REQUIREMENTS 11.4、12.8） |
 | 活动 / 作品 / 评分等页面与路由 | 目前只有主页、投稿须知、404 三个页面 |
 | `markdown-it` 的实际使用 | 依赖已装但还没有渲染活动规则的组件 |
 | ESLint / Prettier 配置 | 插件已在推荐列表，但配置文件还没有，第 6.4 节的约定暂无强制抓手 |

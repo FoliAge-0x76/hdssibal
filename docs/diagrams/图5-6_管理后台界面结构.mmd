@@ -1,0 +1,12 @@
+flowchart TB
+    subgraph PG["管理后台 /admin"]
+        direction TB
+        H["页头（管理员身份标识）"]
+        Nav["侧边导航：活动 · 作品 · 评论 · 报名 · 存储 · 角色 · 导出 · 审计"]
+        Main["主区：筛选条件 + 数据表格 + 行内操作"]
+        Dialog["操作弹窗：下架 / 删除必须填写原因"]
+        Confirm["危险操作二次确认：授予 / 撤销管理员"]
+        Audit["审计日志：操作者 · 时间 · 对象 · 原因"]
+        F["页脚"]
+        H --> Nav --> Main --> Dialog --> Confirm --> Audit --> F
+    end

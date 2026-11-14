@@ -1,0 +1,106 @@
+erDiagram
+    profiles ||--o{ works : "投稿"
+    profiles ||--o{ ratings : "给出"
+    profiles ||--o{ comments : "发表"
+    profiles ||--o{ notifications : "接收"
+    profiles ||--o{ audit_logs : "执行"
+    profiles ||--o{ registrations : "报名"
+    events ||--o{ registrations : "开放报名"
+    events ||--o{ works : "收录"
+    events ||--o{ ratings : "归属"
+    works ||--o{ ratings : "被评"
+    works ||--o{ comments : "拥有"
+    works ||--o{ notifications : "关联"
+
+    profiles {
+        uuid id PK
+        text github_login UK
+        text display_name
+        text avatar_url
+        enum role
+        bool notify_email
+        timestamptz created_at
+    }
+
+    events {
+        uuid id PK
+        text slug UK
+        text title
+        text summary
+        text cover_url
+        timestamptz signup_opens_at
+        timestamptz submit_opens_at
+        timestamptz signup_closes_at
+        timestamptz submit_closes_at
+        timestamptz rating_closes_at
+        uuid created_by FK
+    }
+
+    registrations {
+        uuid event_id PK
+        uuid user_id PK
+        timestamptz created_at
+    }
+
+    works {
+        uuid id PK
+        uuid event_id FK
+        uuid user_id FK
+        text title
+        text author_display
+        text track_path
+        int track_bytes
+        text track_sha256
+        text chart_path
+        int chart_bytes
+        text bg_path
+        int bg_bytes
+        enum bg_mime
+        text thumb_path
+        int total_bytes
+        text description
+        enum status
+        text terms_version
+        timestamptz created_at
+    }
+
+    ratings {
+        uuid id PK
+        uuid event_id FK
+        uuid work_id FK
+        uuid user_id FK
+        int score
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    comments {
+        uuid id PK
+        uuid work_id FK
+        uuid user_id FK
+        text body
+        bool hidden
+        timestamptz created_at
+    }
+
+    notifications {
+        uuid id PK
+        uuid user_id FK
+        enum type
+        uuid event_id FK
+        uuid work_id FK
+        enum status
+        timestamptz created_at
+        timestamptz sent_at
+    }
+
+    audit_logs {
+        uuid id PK
+        uuid actor_id FK
+        text action
+        text target_type
+        uuid target_id
+        text reason
+        timestamptz created_at
+    }
+

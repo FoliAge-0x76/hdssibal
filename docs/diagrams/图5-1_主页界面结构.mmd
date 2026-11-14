@@ -1,0 +1,11 @@
+flowchart TB
+    subgraph PG["主页 /"]
+        direction TB
+        H["页头：品牌 HD · 高清西八杯｜导航：主页 / 投稿须知｜主题切换"]
+        Hero["Hero 区：赛事名 + 一句话简介 + 进行中活动倒计时"]
+        Recent["最近的活动（最多 3 张卡片）<br/>封面 · 标题 · 状态徽章 · 时间窗 · 作品数 · 进入会场"]
+        Archive["往届赛果：最近 3 届入口"]
+        CTA["我要投稿 CTA（未登录点击 → GitHub 登录）"]
+        F["页脚：版权 · 投稿须知 · 隐私 / 投诉入口 · 免责声明"]
+        H --> Hero --> Recent --> Archive --> CTA --> F
+    end

@@ -1,0 +1,66 @@
+flowchart LR
+    Guest["访客"]
+    User["登录用户 / 报名选手"]
+    Admin["管理员"]
+    OAuth["GitHub OAuth"]
+    Mail["Resend"]
+
+    P1(("P1<br/>认证与会话"))
+    P2(("P2<br/>活动与报名"))
+    P3(("P3<br/>投稿与校验"))
+    P4(("P4<br/>作品展示"))
+    P5(("P5<br/>评分与榜单"))
+    P6(("P6<br/>后台管理与治理"))
+    P7(("P7<br/>通知与巡检"))
+
+    D1[("D1 profiles")]
+    D2[("D2 events")]
+    D3[("D3 registrations")]
+    D4[("D4 works")]
+    D5[("D5 ratings")]
+    D6[("D6 comments")]
+    D7[("D7 notifications")]
+    D8[("D8 audit_logs")]
+    D9[("D9 Storage 三件套 + 缩略图")]
+
+    User -->|"登录凭据"| P1
+    P1 <-->|"授权与用户资料"| OAuth
+    P1 -->|"会话、用户档案"| User
+    P1 <--> D1
+
+    User -->|"报名请求"| P2
+    P2 -->|"活动信息、报名状态"| User
+    P2 <--> D2
+    P2 <--> D3
+
+    User -->|"投稿表单、三件套文件"| P3
+    P3 -->|"校验结果、作品记录"| User
+    P3 <--> D4
+    P3 -->|"写入三件套与缩略图"| D9
+    P3 -->|"投稿成功事件"| P7
+
+    Guest -->|"浏览请求"| P4
+    P4 -->|"页面数据"| Guest
+    P4 <--> D2
+    P4 <--> D4
+    P4 <--> D6
+
+    User -->|"评分与查询"| P5
+    P5 -->|"评分结果、榜单"| User
+    P5 <--> D5
+    P5 <--> D4
+
+    Admin -->|"管理指令、下架原因"| P6
+    P6 -->|"管理列表、导出文件"| Admin
+    User -->|"评论、举报"| P6
+    P6 <--> D1
+    P6 <--> D2
+    P6 <--> D4
+    P6 <--> D6
+    P6 <--> D9
+    P6 -->|"写审计"| D8
+
+    P7 -->|"通知记录"| D7
+    P7 -->|"Storage 对账与用量巡检"| D9
+    P7 -->|"发送邮件"| Mail
+    Mail -->|"邮件"| User
