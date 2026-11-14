@@ -59,14 +59,14 @@
 | 工具 | 版本要求 | 必需 | 用来做什么 |
 |---|---|:--:|---|
 | Git | 2.40 或更新 | ✅ | 拉代码、提交、推送 |
-| Node.js | **26.x** | ✅ | 跑 `dev` / `build` / `typecheck` |
+| Node.js | **24.x LTS** | ✅ | 跑 `dev` / `build` / `typecheck` |
 | npm | 随 Node 自动装好 | ✅ | 安装项目依赖（**不要混用 pnpm / yarn**） |
 | VS Code | 近版 | 推荐 | 编辑器，配合第 3.4 节的插件 |
 
 **先自查，再决定装什么**：按 `Win + X` → 「终端」或「Windows PowerShell」，逐条执行：
 
 ```powershell
-node -v        # 期望 v26.x
+node -v        # 期望 v24.x
 npm -v         # 有版本号即可
 git --version  # 期望 2.40 以上
 ```
@@ -93,7 +93,7 @@ git config --global user.email "你的邮箱"
 git config --global core.autocrlf true    # Windows 建议开启，避免换行符差异把整份文件标成已修改
 ```
 
-### 3.2 安装 Node 26
+### 3.2 安装 Node 24 LTS
 
 两条路，**选一条即可**。
 
@@ -104,8 +104,8 @@ git config --global core.autocrlf true    # Windows 建议开启，避免换行�
 3. 执行：
 
 ```powershell
-nvm install 26
-nvm use 26
+nvm install 24
+nvm use 24
 ```
 
 > `nvm use` 需要管理员权限，否则会报符号链接相关的错误。装完后**关掉并重开**普通 PowerShell 窗口再验证。
@@ -113,15 +113,17 @@ nvm use 26
 **方式二：官方安装包** —— 更省事，但没有版本切换能力
 
 ```powershell
-winget install --id OpenJS.NodeJS --exact --accept-source-agreements --accept-package-agreements
+winget install --id OpenJS.NodeJS.LTS --exact --accept-source-agreements --accept-package-agreements
 ```
 
-> 或到 [nodejs.org/en/download](https://nodejs.org/en/download) 下载 Windows Installer（`.msi`）。
+> 或到 [nodejs.org/en/download](https://nodejs.org/en/download) 下载 Windows Installer（`.msi`），认准 **LTS** 那一栏。
+> **要注意包 ID**：winget 里的 `OpenJS.NodeJS.LTS` 才是 LTS（目前 24.19.0），`OpenJS.NodeJS` 是 Current（目前 26.7.0）。本项目统一走 LTS。
 
-两种方式装完都要**关掉并重开 PowerShell**，再验证 `node -v` 输出 `v26.x`、`npm -v` 有输出。
+两种方式装完都要**关掉并重开 PowerShell**，再验证 `node -v` 输出 `v24.x`、`npm -v` 有输出。
 
-> **为什么是 26**：`.nvmrc` = `26`，`package.json` 的 `engines` = `>=26`。注意 Vite 自身只要求 20.19+ 或 22.12+，**26 是本团队统一的版本**，不是 Vite 的下限。要再升版本请同时改这两处。
+> **为什么是 24 LTS**：`.nvmrc` = `24`，`package.json` 的 `engines` = `>=24`。注意 Vite 自身只要求 20.19+ 或 22.12+，**24 LTS 是本团队统一的版本**，不是 Vite 的下限。要再升版本请同时改这两处。
 > 用了方式一的话，此后在仓库目录里执行 `nvm use` 就会自动切到 `.nvmrc` 指定的版本。
+> **改版本时别忘了线上**：Cloudflare Pages 的构建环境也要用同一个 Node 版本（见 `REQUIREMENTS.md` 10.3 第 2 步），否则会出现「本地能构建、CI 却失败」。
 
 ### 3.3 两个常见的坑（可选处理）
 
@@ -163,15 +165,15 @@ winget install --id Microsoft.VisualStudioCode -e
 git clone <仓库地址>
 cd hdssibal
 nvm use          # 可选：只有装了 nvm-windows 才执行，用于切到 .nvmrc 指定的 Node 版本
-npm install
+npm ci
 ```
 
 首次 clone 私有仓库时，会弹出浏览器让你登录 GitHub 授权（凭据由 Git for Windows 自带的凭据管理器保存，只需一次）。
 
 **预期结果**：无报错，生成 `node_modules/`。
 
-> **首次请用 `npm install` 并把更新后的 `package-lock.json` 一并提交**：`package.json` 里还有依赖未写入锁文件，此时 `npm ci` 会报「锁文件与 `package.json` 不一致」而失败。
-> 锁文件同步之后统一用 `npm ci`——它严格按锁文件还原，不会顺手升级依赖。
+> 锁文件已与 `package.json` 同步，日常统一用 `npm ci`——它严格按锁文件还原，不会顺手升级依赖。
+> 确需增删依赖时才用 `npm install`，并在同一个 PR 里提交更新后的 `package-lock.json`。
 
 ---
 
@@ -212,7 +214,7 @@ Copy-Item .env.example .env.local
 
 ```powershell
 npm run dev        # 本地开发服务器，固定 http://localhost:5173
-npm run build      # 生产构建，产物在 dist/
+npm run build      # 类型检查 + 生产构建，产物在 dist/
 npm run preview    # 本地预览构建产物
 npm run typecheck  # 类型检查（vue-tsc）
 ```
@@ -224,15 +226,15 @@ npm run typecheck  # 类型检查（vue-tsc）
 
 新环境下逐项确认：
 
-- [ ] `node -v` 输出 `v26.x`
-- [ ] `npm install` 无报错
+- [ ] `node -v` 输出 `v24.x`
+- [ ] `npm ci` 无报错
 - [ ] `npm run dev` 无报错，浏览器能打开 `http://localhost:5173`
 - [ ] 主页能看到标题与页脚，深浅色跟随系统
 - [ ] 点右上角主题按钮能切换，**刷新后选择被记住**
 - [ ] 直接访问 `http://localhost:5173/about` 能正常显示（验证路由）
 - [ ] 随便输一个不存在的路径，能看到 404 页而不是白屏
 - [ ] `npm run typecheck` 无报错
-- [ ] `npm run build` 成功产出 `dist/`
+- [ ] `npm run build` 成功产出 `dist/`（现在会先跑类型检查，类型错误会挡住构建）
 - [ ] ⏳ GitHub 登录 —— **尚未实现，见第 8 节**
 
 ### 5.2 登录与 SPA 回退（涉及外部平台配置）
@@ -312,6 +314,7 @@ npm run typecheck  # 类型检查（vue-tsc）
 | 主题切换后刷新又变回去 | `localStorage` 不可用（隐私模式等） | 属预期降级，会回落到跟随系统 |
 | 直接访问 `/about` 或在该页刷新得到 404 | SPA 回退规则缺失 | 确认 `public/_redirects` 存在，内容为 `/* /index.html 200` |
 | 构建通过但线上白屏 | 路由模式与托管平台回退规则不匹配 | 同上 |
+| 本地构建正常，Cloudflare 构建失败 | 线上 Node 版本与本地不一致 | 把 Pages 构建环境的 Node 版本设为 `.nvmrc` 的值（24），见 `REQUIREMENTS.md` 10.3 |
 | 权限校验在本地「没生效」 | 本地连的是开发项目，或改动未写成迁移脚本 | 核对项目地址与迁移状态 |
 | PowerShell 里命令输出中文乱码 | 控制台编码不是 UTF-8 | 在 `$PROFILE` 里加 `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8` |
 

@@ -7,26 +7,26 @@
 
 ## 0. 前置：装齐本机工具链（Windows）
 
-项目已统一到 **Node 26**（`.nvmrc` = `26`，`package.json` 的 `engines` = `>=26`）。
+项目已统一到 **Node 24 LTS**（`.nvmrc` = `24`，`package.json` 的 `engines` = `>=24`）。
 Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) 第 3 章。
 
-- [ ] `git --version`、`node -v`（`v26.x`）、`npm -v` 三条均有输出
-- [ ] 在仓库根执行一次 `npm install`（**不是 `npm ci`**，原因见下）
+- [x] `git --version`、`node -v`（`v24.x`）、`npm -v` 三条均有输出
+- [x] 在仓库根执行一次 `npm install`，把 `@supabase/supabase-js` 写入锁文件
 - [ ] 把更新后的 `package-lock.json` 一并提交
 
-### 为什么这里必须用 `npm install`
+### 关于 `npm install` 与 `npm ci`
 
-`package.json` 已声明 `@supabase/supabase-js`，但 `package-lock.json` 尚未同步。此时直接跑 `npm ci` 会报「锁文件与 `package.json` 不一致」。首次 `npm install` 之后，所有人（含 CI）都能正常用 `npm ci`。
+锁文件曾经落后于 `package.json`（缺少 `@supabase/supabase-js`），当时 `npm ci` 会报「锁文件与 `package.json` 不一致」。现已用 `npm install` 同步完成，此后统一用 `npm ci` 安装。
 
 ---
 
 ## 1. 类型检查并入构建
 
-当前 `build` 只跑 `vite build`，类型错误不会挡住部署，等于没有强制力。
+`build` 已改为「先类型检查再打包」，类型错误会直接让部署构建失败。
 
-- [ ] 确认 `npm run typecheck` 通过
-- [ ] 把 `package.json` 的 `build` 改为 `vue-tsc --noEmit && vite build`
-- [ ] 同步更新 `docs/DEVELOPMENT.md` §5 与 §8 的措辞
+- [x] 确认 `npm run typecheck` 通过
+- [x] 把 `package.json` 的 `build` 改为 `vue-tsc --noEmit -p tsconfig.json && vite build`
+- [x] 同步更新 `docs/DEVELOPMENT.md` §5 与 `README.md` 的措辞
 
 **验收**：故意在任一 `.ts` 文件里写一个类型错误，`npm run build` 必须失败。
 

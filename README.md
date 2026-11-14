@@ -19,10 +19,10 @@ Vue 3 · Vite · TypeScript · Pinia · Vue Router · Supabase（Auth + PostgreS
 
 ## 本地开发
 
-需要 Node 26（见 `.nvmrc`）。Git / Node / VS Code 的安装步骤见下方文档。
+需要 Node 24 LTS（见 `.nvmrc`）。Git / Node / VS Code 的安装步骤见下方文档。
 
 ```powershell
-npm install   # 首次：补齐锁文件
+npm ci        # 按 package-lock.json 安装依赖
 npm run dev   # 浏览器打开 http://localhost:5173
 ```
 

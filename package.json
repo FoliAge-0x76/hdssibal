@@ -5,11 +5,11 @@
   "type": "module",
   "description": "高清西八杯在线比赛会场：GitHub 登录、作品投稿与展示、公开评分与排行榜、活动管理",
   "engines": {
-    "node": ">=26"
+    "node": ">=24"
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vue-tsc --noEmit -p tsconfig.json && vite build",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json"
   },
@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "@types/markdown-it": "^14.2.0",
-    "@types/node": "^26.5.1",
+    "@types/node": "^24.0.0",
     "@vitejs/plugin-vue": "^6.0.8",
     "typescript": "^5.9.3",
     "vite": "^8.3.0",

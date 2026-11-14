@@ -685,7 +685,7 @@ Resend  事务性邮件
 ### 10.3 部署流水线（需人工一次性配置）
 
 1. Cloudflare Dashboard → Pages → Connect to Git → 选择 `hdssibal` 仓库。
-2. 构建命令用 `npm run build`，输出目录 `dist`，Node 版本按项目要求指定。
+2. 构建命令用 `npm run build`，输出目录 `dist`，Node 版本设为 **24 LTS**（与仓库根的 `.nvmrc` 保持一致，否则会出现「本地能构建、CI 却失败」）。
 3. 在 Pages 的 Environment Variables 里配置前端可公开的 Supabase 地址与匿名密钥（**不加 `VITE_` 前缀就无法被构建注入**，反之要注意不要把服务端密钥加上 `VITE_` 前缀）。
 4. 绑定自定义域名（首发**不绑**，见 12.1 与 17.11）。
 5. 生产分支设为 `main`，PR 自动生成预览部署。
