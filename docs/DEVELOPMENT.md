@@ -242,7 +242,7 @@ npm run typecheck  # 类型检查（vue-tsc）
 
 ### 5.2 登录与 SPA 回退（涉及外部平台配置）
 
-- **安全域名**：本地地址必须加入 **CloudBase 控制台 → 环境 → 安全配置**（`http://localhost:5173`）。换了端口就要同步改，否则登录请求会被 CORS 拦截。
+- **安全来源**：在 **云开发控制台 → 环境 → 安全来源**（`https://tcb.cloud.tencent.com/dev#/env/safety-source`）加入 `localhost:5173`（**不带协议**，与端口一起写）。换了端口就要同步改，否则登录请求会被 CORS 拦截。
 - **回跳地址从哪来**：`src/stores/session.ts` 用 `window.location.origin + BASE_URL` 生成 `redirectTo`，所以换端口、换域名（含 Cloudflare 预览域名）都必须同步白名单。
 - **没配 `.env.local` 时**：页头登录按钮置灰，正文顶部显示「后端尚未配置」提示；静态页面仍可正常浏览，不会白屏。
 - **SPA 回退**：`public/_redirects` 里写了 `/* /index.html 200`，用于让 Cloudflare Pages 把未知路径回退到 `index.html`。**删掉它会导致所有深层链接失效**（直接访问 `/about` 或在 `/about` 刷新得到 404）；新增路由不需要改它。
@@ -315,7 +315,8 @@ npm run typecheck  # 类型检查（vue-tsc）
 | 端口 5173 被占用，`npm run dev` 直接报错 | `strictPort` 生效 | 关掉占用端口的进程；必须换端口时改 `vite.config.ts`，**并同步更新重定向白名单** |
 | 页面能开但登录失败 / 停在回调 | 重定向白名单缺本地地址 | 加入 `http://localhost:5173` |
 | 登录按钮是灰的，顶部提示「后端尚未配置」 | `.env.local` 缺失或仍是 `.env.example` 的占位值 | 填入真实 `VITE_CLOUDBASE_ENV_ID` 与 `VITE_CLOUDBASE_PUBLISHABLE_KEY` 后**重启** dev server |
-| 点登录报 CORS / 来源不合法 | `localhost:5173` 没加入 CloudBase 安全域名 | 云开发控制台 → 环境 → 安全配置 → 添加 `http://localhost:5173` |
+| 登录报 CORS / `No 'Access-Control-Allow-Origin'` | `localhost:5173` 没加入 CloudBase **安全来源**，或写成了带协议的 URL | 环境 → 安全来源 → 添加 `localhost:5173`（不带 `http://`） |
+| 接口返回 `INVALID_ENV` | `.env.local` 里的环境 ID 填成了**环境名称**或别名 | 环境总览复制真正的「环境 ID」（形如 `hdssibal-hub-1gxxxxxx`），改完重启 dev server |
 | 登录失败提示找不到 provider / 身份源 | OAuth 身份源的 Id 不是 `github`，或身份源未启用 | 控制台把身份源 Id 设为 `github` 并启用，或同步修改 `src/stores/session.ts` 里的 `provider` |
 | 投稿时提示「文件不合法」但说不出原因 | 校验只做了扩展名，没做文件名 / magic bytes / 编码 / 总容量 | 按 REQUIREMENTS 6.3 的校验清单逐项实现，错误提示必须指明文件与修正方式 |
 | 上传成功但作品页 404 / 图片裂开 | 对象路径与 `works` 表记录不一致，或 bucket 读权限没开 | 核对 `works/{work_id}/{固定文件名}` 约定；检查 `storage.objects` 的 RLS 与 bucket 可见性 |

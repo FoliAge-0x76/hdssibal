@@ -50,7 +50,7 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 - [ ] 开通 CloudBase 环境（**上海 / PostgreSQL 模式**），记录环境 ID 并创建 Publishable Key，写入 `.env.local`
 - [ ] 添加 OAuth 2.0 身份源（Id = `github`），填 GitHub OAuth App 的 Client ID / Secret
 - [ ] GitHub OAuth App 的回调地址填 CloudBase 给出的地址（**不是**本站地址，见 REQUIREMENTS 10.2）
-- [ ] 把 `http://localhost:5173` 加入 CloudBase **安全域名**
+- [ ] 把 `localhost:5173`（不带协议）加入 CloudBase **安全来源**
 - [ ] 去掉 `docs/DEVELOPMENT.md` §5.1 验收清单里登录项的 ⏳ 标记
 
 **验收**：能完成一次 GitHub 授权并回到站内；**刷新页面后仍保持登录态**；退出后回到未登录态。
