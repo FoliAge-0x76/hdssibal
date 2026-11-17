@@ -159,6 +159,40 @@ winget install --id Microsoft.VisualStudioCode -e
 > 仓库已提交 `.vscode/extensions.json`：用 VS Code 打开仓库时会提示「安装推荐插件」，按提示点即可一次装齐。
 > 该文件同时把 Vetur 与已废弃的 Volar 1.x TypeScript 插件列入了 `unwantedRecommendations`——**这两个不要装**，它们与 Volar 2.x 同时启用会导致 `.vue` 的类型解析错乱。
 
+### 3.4.1 配置 CloudBase MCP（推荐，能省掉大量手点控制台）
+
+参考[官方文档](https://docs.cloudbase.net/ai/cloudbase-ai-toolkit/ide-setup/github-copilot)把 CloudBase 接到 VS Code 的 Copilot Chat：
+
+1. 仓库里已有 [`.vscode/mcp.json`](../.vscode/mcp.json)，内容是官方的**远程模式**（只写地址，不落任何密钥）：
+
+   ```json
+   {
+     "servers": {
+       "cloudbase": { "type": "http", "url": "https://tcb-api.cloud.tencent.com/mcp/v1" }
+     }
+   }
+   ```
+
+2. VS Code 里按 `Ctrl + Shift + P` → **MCP: List Servers** → 选 `cloudbase` → **Start**；
+   首次启动会弹浏览器让你用腾讯云账号授权（相当于登录控制台，令牌不写进仓库）。
+3. 授权后，在 Copilot Chat 里把模式切到 **Agent**，就能直接说：
+
+   - 「列出我的 CloudBase 环境」
+   - 「在 hdussibal-hub 环境里执行 `db/migrations/0001_init.sql`」
+   - 「把 `db/seed/0002_test_event.sql` 跑一遍，然后查 events 表确认」
+
+**能做什么 / 不能做什么**
+
+| 场景 | 支持 |
+|---|---|
+| 建表、改表、执行 SQL（PG 模式） | ✅ 走云 API `ExecutePGSql`，等价于控制台 SQL 编辑器 |
+| 云存储 bucket 与文件操作 | ✅ |
+| 查用户、改登录方式 | ✅ |
+| 让 AI 帮你写 CloudBase 业务代码 | ✅ 配合 [skill.md](https://docs.cloudbase.net/skill.md) 里的 Skills |
+
+> **注意**：MCP 用的是**你本人的腾讯云账号权限**，等于控制台。它不改变线上安全边界——RLS 仍必须写对，因为浏览器端只带 Publishable Key。
+> **不要**把 MCP 登录后的任何令牌复制进 `.env.local` 或代码。
+
 ### 3.5 环境初始化
 
 确认已拿到仓库写权限（见第 2 章），然后在 PowerShell 里：

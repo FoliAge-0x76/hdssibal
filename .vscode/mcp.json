@@ -1,0 +1,11 @@
+{
+  // 腾讯云 CloudBase 远程 MCP：让 VS Code 的 Copilot Chat 直接操作数据库 / 存储 / 云函数。
+  // 远端模式只需要地址，登录授权在浏览器里完成，密钥不会写进本文件。
+  // 启动：命令面板 → "MCP: List Servers" → cloudbase → Start，然后按提示在浏览器登录。
+  "servers": {
+    "cloudbase": {
+      "type": "http",
+      "url": "https://tcb-api.cloud.tencent.com/mcp/v1"
+    }
+  }
+}
