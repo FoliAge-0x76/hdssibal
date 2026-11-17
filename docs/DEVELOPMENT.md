@@ -243,7 +243,9 @@ npm run typecheck  # 类型检查（vue-tsc）
 ### 5.2 登录与 SPA 回退（涉及外部平台配置）
 
 - **安全来源**：在 **云开发控制台 → 环境 → 安全来源**（`https://tcb.cloud.tencent.com/dev#/env/safety-source`）加入 `localhost:5173`（**不带协议**，与端口一起写）。换了端口就要同步改，否则登录请求会被 CORS 拦截。
-- **回跳地址从哪来**：`src/stores/session.ts` 用 `window.location.origin + BASE_URL` 生成 `redirectTo`，所以换端口、换域名（含 Cloudflare 预览域名）都必须同步白名单。
+- **GitHub 回调地址填哪里**（实测结论，容易配错）：CloudBase 会把 `signInWithOAuth` 的 `redirectTo` **原样透传**给 GitHub 作为 `redirect_uri`（可以用 `curl "https://<envId>.api.tcloudbasegateway.com/auth/v1/provider/uri?provider_id=github&state=t&client_id=<envId>&redirect_uri=http://localhost:5173/"` 自行核对返回的 `uri`）。因此 GitHub OAuth App 的 **Authorization callback URL 要填本站地址**（`http://localhost:5173/`），而不是 CloudBase 的 `/auth/v1/callback`；填错会看到 GitHub 的 `Invalid Redirect URI` 页面。
+- **回跳地址从哪来**：`src/stores/session.ts` 用 `window.location.origin + BASE_URL` 生成 `redirectTo`，所以换端口、换域名（含 Cloudflare 预览域名）都必须同步改 GitHub 回调与安全来源。
+- **开发与生产要分开**：GitHub OAuth App 只能登记一个回调地址，本地 `localhost:5173` 与生产域名不能共用一个 App。建议建两个 App（`hdssibal-dev` / `hdssibal-prod`），只切换 Client ID / Secret。
 - **没配 `.env.local` 时**：页头登录按钮置灰，正文顶部显示「后端尚未配置」提示；静态页面仍可正常浏览，不会白屏。
 - **SPA 回退**：`public/_redirects` 里写了 `/* /index.html 200`，用于让 Cloudflare Pages 把未知路径回退到 `index.html`。**删掉它会导致所有深层链接失效**（直接访问 `/about` 或在 `/about` 刷新得到 404）；新增路由不需要改它。
 
@@ -315,6 +317,7 @@ npm run typecheck  # 类型检查（vue-tsc）
 | 端口 5173 被占用，`npm run dev` 直接报错 | `strictPort` 生效 | 关掉占用端口的进程；必须换端口时改 `vite.config.ts`，**并同步更新重定向白名单** |
 | 页面能开但登录失败 / 停在回调 | 重定向白名单缺本地地址 | 加入 `http://localhost:5173` |
 | 登录按钮是灰的，顶部提示「后端尚未配置」 | `.env.local` 缺失或仍是 `.env.example` 的占位值 | 填入真实 `VITE_CLOUDBASE_ENV_ID` 与 `VITE_CLOUDBASE_PUBLISHABLE_KEY` 后**重启** dev server |
+| 登录报 `Invalid Redirect URI`（GitHub 页面） | GitHub OAuth App 的回调地址与 `redirectTo` 不一致（常见：填成了 CloudBase 的 `/auth/v1/callback`） | 把 GitHub 的回调地址改成本站地址 `http://localhost:5173/`，见 5.2 |
 | 登录报 CORS / `No 'Access-Control-Allow-Origin'` | `localhost:5173` 没加入 CloudBase **安全来源**，或写成了带协议的 URL | 环境 → 安全来源 → 添加 `localhost:5173`（不带 `http://`） |
 | 接口返回 `INVALID_ENV` | `.env.local` 里的环境 ID 填成了**环境名称**或别名 | 环境总览复制真正的「环境 ID」（形如 `hdssibal-hub-1gxxxxxx`），改完重启 dev server |
 | 登录失败提示找不到 provider / 身份源 | OAuth 身份源的 Id 不是 `github`，或身份源未启用 | 控制台把身份源 Id 设为 `github` 并启用，或同步修改 `src/stores/session.ts` 里的 `provider` |

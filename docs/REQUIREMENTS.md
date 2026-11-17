@@ -688,7 +688,7 @@ Resend  事务性邮件
 |---|---|---|
 | 1 | 新建 OAuth App | GitHub → Settings → Developer settings → OAuth Apps |
 | 2 | Homepage URL 填站点地址（Cloudflare Pages 分配的域名） | — |
-| 3 | **Authorization callback URL** 填 CloudBase 身份源页面给出的回调地址（形如 `https://<envId>.api.tcloudbasegateway.com/auth/v1/callback`） | 以控制台展示为准，必须完全一致 |
+| 3 | **Authorization callback URL** 填**本站地址** `http://localhost:5173/`（生产环境填生产域名根路径） | 必须与前端 `redirectTo` 完全一致；CloudBase 会把 `redirectTo` 原样透传成 GitHub 的 `redirect_uri` |
 | 4 | 抄下 Client ID / 生成 Client Secret | 填入 CloudBase「身份认证 → 登录方式 → 第三方登录 → OAuth 身份源」的配置 |
 | 5 | 把站点来源（`localhost:5173` 与生产域名，**不带协议**）加入 CloudBase **安全来源** | 云开发控制台 → 环境 → 安全来源；否则登录会报 CORS / 来源不合法 |
 | 6 | 身份源 Id 填 `github`（与代码里的 `provider` 一致） | 不一致时 `signInWithOAuth` 找不到身份源 |
@@ -1448,7 +1448,7 @@ v1.2 起平台**实际存储并分发** `track.mp3`、`maidata.txt`、`bg.*`，�
 | 1 | 开通腾讯云账号并完成实名认证，创建 CloudBase 环境（**上海 / PostgreSQL 模式**） | tcb.cloud.tencent.com | 开发可先用免费体验版；正式活动前升个人版 |
 | 2 | 在环境中创建 **Publishable Key**，记录环境 ID | 云开发控制台 → 环境 → API Key 配置 | 只把 Publishable Key 放前端，API Key（service_role）严禁进前端 |
 | 3 | 添加 **OAuth 2.0 身份源**（Id 填 `github`），填 GitHub 的 Client ID / Secret | 环境 → 身份认证 → 登录方式 → 第三方登录 | 控制台会给出回调地址，复用到 GitHub OAuth App |
-| 4 | 创建 GitHub OAuth App，回调地址填 CloudBase 给出的地址 | github.com/settings/developers | **不是**填本站地址 |
+| 4 | 创建 GitHub OAuth App，回调地址填**本站地址**（`http://localhost:5173/`） | github.com/settings/developers | CloudBase 会把 `redirectTo` 原样透传给 GitHub，填成 CloudBase 回调会报 `Invalid Redirect URI`（见 5.2） |
 | 5 | 把 `localhost:5173` 与生产域名加入 **安全来源**（不带协议） | 云开发控制台 → 环境 → 安全来源 | 否则登录请求会被 CORS 拦截 |
 | 6 | 创建 Cloudflare 账号并连上 GitHub 仓库，建 Pages 项目 | dash.cloudflare.com | 构建命令 `npm run build`，输出 `dist` |
 | 7 | 把 `VITE_CLOUDBASE_*` 三个公开变量填进 Cloudflare Pages 的环境变量 | Pages 设置 | 只填 `VITE_` 前缀的公开值 |
