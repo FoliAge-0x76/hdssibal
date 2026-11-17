@@ -2,24 +2,36 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import { cloudbaseConfigError, getCloudBase, isCloudBaseConfigured } from '@/lib/cloudbase'
+import { getRole, syncProfile } from '@/lib/rdb'
 
 /** CloudBase 的 OAuth 用户把资料放在 user_metadata 里，字段名与 GitHub 的略有差异。 */
 type CloudBaseUserMetadata = {
   name?: string
   nickName?: string
   username?: string
+  user_name?: string
   avatarUrl?: string
   picture?: string
 }
 
 type CloudBaseUser = {
   uid?: string
+  id?: string
+  user_id?: string
+  sub?: string
   email?: string
   user_metadata?: CloudBaseUserMetadata
 }
 
+/** 不同版本的 SDK 把用户标识放在不同字段上，这里统一收口。 */
+function resolveUserId(user: CloudBaseUser | null, session: CloudBaseSession | null): string | null {
+  if (!user) return session?.sub ?? null
+  return user.uid ?? user.id ?? user.user_id ?? user.sub ?? session?.sub ?? null
+}
+
 type CloudBaseSession = {
   access_token?: string
+  sub?: string
   user: CloudBaseUser
 }
 
@@ -51,8 +63,37 @@ export const useSessionStore = defineStore('session', () => {
 
   const avatarUrl = computed(() => metadata.value.avatarUrl ?? metadata.value.picture ?? null)
 
+  /** 站点角色：来自 profiles.role，不能用前端任何字段代替。 */
+  const role = ref<'user' | 'admin'>('user')
+  const isAdmin = computed(() => role.value === 'admin')
+
   let unsubscribe: (() => void) | null = null
   let initialized = false
+
+  /**
+   * 登录后把 GitHub 资料同步进 profiles（后续展示名、主催归属都依赖它），
+   * 同时取出站点角色。失败不阻塞登录，只记一条错误。
+   */
+  async function syncAfterSignIn(nextSession: CloudBaseSession | null): Promise<void> {
+    const currentUser = nextSession?.user ?? null
+    const userId = resolveUserId(currentUser, nextSession)
+    if (!userId) {
+      role.value = 'user'
+      return
+    }
+
+    try {
+      await syncProfile({
+        id: userId,
+        githubLogin: metadata.value.user_name ?? metadata.value.username ?? null,
+        displayName: displayName.value,
+        avatarUrl: avatarUrl.value,
+      })
+      role.value = await getRole(userId)
+    } catch (caught) {
+      error.value = toMessage(caught)
+    }
+  }
 
   /**
    * 读取已有会话并订阅登录态变化。应用启动时调用，
@@ -74,11 +115,13 @@ export const useSessionStore = defineStore('session', () => {
         error.value = `读取登录状态失败：${sessionError.message}`
       } else {
         session.value = data.session ?? null
+        await syncAfterSignIn(session.value)
       }
 
       const { data: listener } = auth.onAuthStateChange((_event, nextSession) => {
         session.value = nextSession
         error.value = null
+        void syncAfterSignIn(nextSession)
       })
       unsubscribe = () => listener.subscription.unsubscribe()
     } catch (caught) {
@@ -127,6 +170,7 @@ export const useSessionStore = defineStore('session', () => {
 
     try {
       await getCloudBase().auth.signOut()
+      role.value = 'user'
     } catch (caught) {
       error.value = `退出登录失败：${toMessage(caught)}`
     } finally {
@@ -145,8 +189,11 @@ export const useSessionStore = defineStore('session', () => {
     configured,
     session,
     user,
+    userId: computed(() => resolveUserId(user.value, session.value)),
     displayName,
     avatarUrl,
+    role,
+    isAdmin,
     initializing,
     pending,
     error,

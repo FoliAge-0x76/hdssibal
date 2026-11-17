@@ -22,9 +22,24 @@ const router = createRouter({
       component: () => import('@/views/EventsView.vue'),
     },
     {
+      path: '/events/new',
+      name: 'event-new',
+      component: () => import('@/views/EventApplyView.vue'),
+    },
+    {
       path: '/events/:slug',
       name: 'event',
       component: () => import('@/views/EventView.vue'),
+    },
+    {
+      path: '/events/:slug/edit',
+      name: 'event-edit',
+      component: () => import('@/views/EventApplyView.vue'),
+    },
+    {
+      path: '/admin/reviews',
+      name: 'admin-reviews',
+      component: () => import('@/views/AdminReviewsView.vue'),
     },
     {
       path: '/about',

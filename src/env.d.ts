@@ -13,6 +13,10 @@ interface ImportMetaEnv {
   readonly VITE_CLOUDBASE_REGION: string
   /** CloudBase Publishable Key，公开值（等价于 Supabase 的 anon key） */
   readonly VITE_CLOUDBASE_PUBLISHABLE_KEY: string
+  /** 云存储 CDN 域名，用于把 fileID 拼成长期可用的封面地址 */
+  readonly VITE_CLOUDBASE_STORAGE_DOMAIN: string
+  /** pgstore bucket 名（PG 模式云存储），留空则退回 legacy 上传 */
+  readonly VITE_CLOUDBASE_PGSTORE_BUCKET: string
 }
 
 interface ImportMeta {

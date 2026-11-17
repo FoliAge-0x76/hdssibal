@@ -4,10 +4,16 @@ import { registerAuth } from '@cloudbase/js-sdk/auth'
 // 这个 import 有副作用：模块加载时已自动把 mysql / rdb 组件注册到全局实例，
 // 因此不要再调用 registerMySQL(cloudbase)，否则会打印 INVALID_OPERATION 重复注册警告。
 import '@cloudbase/js-sdk/mysql'
+import { registerStorage } from '@cloudbase/js-sdk/storage'
 
 // app 入口在部分版本会自动注册 auth，重复注册会打印 INVALID_OPERATION 警告
 if (!cloudbase.auth) {
   registerAuth(cloudbase)
+}
+
+// 云存储：提供 app.uploadFile / getTempFileURL（legacy）与 app.storage（pgstore）
+if (!(cloudbase as unknown as { storage?: unknown }).storage) {
+  registerStorage(cloudbase)
 }
 
 /**

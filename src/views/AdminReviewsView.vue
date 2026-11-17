@@ -1,0 +1,198 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
+
+import { useSessionStore } from '@/stores/session'
+import { formatLabel } from '@/lib/eventOptions'
+import {
+  approveEventRequest,
+  listPendingRequests,
+  rejectEventRequest,
+  type EventRequest,
+} from '@/lib/rdb'
+
+const session = useSessionStore()
+
+const requests = ref<EventRequest[]>([])
+const loading = ref(true)
+const error = ref<string | null>(null)
+const busyId = ref<string | null>(null)
+const notes = ref<Record<string, string>>({})
+
+const kindLabel: Record<EventRequest['kind'], string> = {
+  create: '新建活动',
+  update: '修改活动',
+  delete: '删除活动',
+}
+
+async function load(): Promise<void> {
+  loading.value = true
+  error.value = null
+
+  try {
+    requests.value = await listPendingRequests()
+  } catch (caught) {
+    error.value = caught instanceof Error ? caught.message : '读取待审核申请失败'
+  } finally {
+    loading.value = false
+  }
+}
+
+async function approve(request: EventRequest): Promise<void> {
+  busyId.value = request.id
+  error.value = null
+  try {
+    await approveEventRequest(request.id, notes.value[request.id] ?? '')
+    await load()
+  } catch (caught) {
+    error.value = caught instanceof Error ? caught.message : '通过审核失败'
+  } finally {
+    busyId.value = null
+  }
+}
+
+async function reject(request: EventRequest): Promise<void> {
+  busyId.value = request.id
+  error.value = null
+  try {
+    await rejectEventRequest(request.id, notes.value[request.id] ?? '')
+    await load()
+  } catch (caught) {
+    error.value = caught instanceof Error ? caught.message : '驳回失败'
+  } finally {
+    busyId.value = null
+  }
+}
+
+function formatTime(value: string): string {
+  return new Date(value).toLocaleString('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+const pendingCount = computed(() => requests.value.length)
+let loaded = false
+
+/**
+ * 角色是异步读出来的：直接进这个页面时 onMounted 早于 profiles 加载完成，
+ * 因此要跟着 isAdmin 的变化再触发加载。
+ */
+watch(
+  () => [session.isAdmin, session.initializing] as const,
+  ([isAdmin, initializing]) => {
+    if (initializing) return
+    if (!isAdmin) {
+      loading.value = false
+      return
+    }
+    if (loaded) return
+    loaded = true
+    void load()
+  },
+  { immediate: true },
+)
+</script>
+
+<template>
+  <section class="hero">
+    <p class="hero__eyebrow">Admin</p>
+    <h1 class="hero__title">活动审核</h1>
+    <p class="hero__lead">通过后活动才会出现在列表；驳回时请写明原因，申请人能看到。</p>
+  </section>
+
+  <p v-if="session.initializing" class="notice" role="status">正在确认登录状态…</p>
+
+  <p v-else-if="!session.isAdmin" class="notice" role="status">
+    只有站点管理员可以进入审核页。
+  </p>
+
+  <template v-else>
+    <p v-if="error" class="notice notice--error" role="status">{{ error }}</p>
+    <p v-else-if="loading" class="notice" role="status">正在加载待审核申请…</p>
+    <p v-else-if="pendingCount === 0" class="panel panel--muted panel__text">
+      没有待审核的申请。
+    </p>
+
+    <section v-else class="review-list">
+      <article v-for="request in requests" :key="request.id" class="panel">
+        <div class="review-head">
+          <span class="event-state event-state--soon">{{ kindLabel[request.kind] }}</span>
+          <span class="review-head__time">{{ formatTime(request.created_at) }}</span>
+        </div>
+
+        <h2 class="panel__title">{{ request.payload.title || '（无标题）' }}</h2>
+        <p v-if="request.payload.subtitle" class="panel__text">{{ request.payload.subtitle }}</p>
+
+        <dl class="review-meta">
+          <div>
+            <dt>赛制</dt>
+            <dd>{{ formatLabel(request.payload.format ?? 'solo_normal') }}</dd>
+          </div>
+          <div>
+            <dt>邀请赛</dt>
+            <dd>{{ request.payload.is_invitational ? '是' : '否' }}</dd>
+          </div>
+          <div>
+            <dt>投稿截止</dt>
+            <dd>{{ request.payload.submit_closes_at ? formatTime(request.payload.submit_closes_at) : '—' }}</dd>
+          </div>
+          <div>
+            <dt>评分截止</dt>
+            <dd>{{ request.payload.rating_closes_at ? formatTime(request.payload.rating_closes_at) : '—' }}</dd>
+          </div>
+        </dl>
+
+        <p v-if="request.payload.is_invitational" class="panel__text">
+          受邀账号：{{ (request.payload.invite_accounts ?? []).join('、') || '（未填写）' }}
+        </p>
+
+        <img
+          v-if="request.payload.cover_url"
+          class="review-cover"
+          :src="request.payload.cover_url"
+          alt="申请用活动封面"
+        />
+
+        <label class="field">
+          <span class="field__label">审核备注</span>
+          <input
+            v-model="notes[request.id]"
+            class="field__input"
+            type="text"
+            placeholder="通过可留空；驳回请写明原因"
+          />
+        </label>
+
+        <div class="action-row">
+          <button
+            class="btn"
+            type="button"
+            :disabled="busyId === request.id"
+            @click="approve(request)"
+          >
+            通过
+          </button>
+          <button
+            class="btn btn--ghost"
+            type="button"
+            :disabled="busyId === request.id"
+            @click="reject(request)"
+          >
+            驳回
+          </button>
+          <RouterLink
+            v-if="request.target_event_id"
+            class="btn btn--ghost"
+            :to="`/events/${request.target_event_id}`"
+          >
+            查看目标活动
+          </RouterLink>
+        </div>
+      </article>
+    </section>
+  </template>
+</template>

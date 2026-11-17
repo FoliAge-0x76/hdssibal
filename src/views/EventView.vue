@@ -1,21 +1,37 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
 import { useNowClock } from '@/composables/useNowClock'
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
 import { buildTimeline, deriveEventState, formatRemaining } from '@/lib/eventStatus'
+import { competitionLabel, formatLabel } from '@/lib/eventOptions'
 import { renderMarkdown } from '@/lib/markdown'
-import { getEventBySlug, listWorks, type EventRecord, type WorkCard } from '@/lib/rdb'
+import {
+  getEventBySlug,
+  listMyRequests,
+  listRegistrants,
+  listWorks,
+  submitEventRequest,
+  type EventRecord,
+  type EventRequest,
+  type Registrant,
+  type WorkCard,
+} from '@/lib/rdb'
+import { useSessionStore } from '@/stores/session'
 
 const route = useRoute()
+const session = useSessionStore()
 const { now } = useNowClock()
 
 const event = ref<EventRecord | null>(null)
 const works = ref<WorkCard[]>([])
+const registrants = ref<Registrant[]>([])
+const myRequests = ref<EventRequest[]>([])
 const loading = ref(true)
 const notFound = ref(false)
 const error = ref<string | null>(cloudbaseConfigError?.message ?? null)
+const busy = ref(false)
 
 const slug = computed(() => String(route.params.slug ?? ''))
 
@@ -37,6 +53,17 @@ const actions = computed(() => {
   return list
 })
 
+const isOwner = computed(
+  () => Boolean(session.userId) && event.value?.owner_id === session.userId,
+)
+const canManage = computed(() => isOwner.value || session.isAdmin)
+
+const pendingRequest = computed(() =>
+  myRequests.value.find(
+    (item) => item.status === 'pending' && item.target_event_id === event.value?.id,
+  ),
+)
+
 async function load(currentSlug: string): Promise<void> {
   if (!currentSlug) return
 
@@ -55,15 +82,53 @@ async function load(currentSlug: string): Promise<void> {
       notFound.value = true
       event.value = null
       works.value = []
+      registrants.value = []
       return
     }
 
     event.value = found
-    works.value = await listWorks(found.id)
+    const [workList, registrantList] = await Promise.all([
+      listWorks(found.id),
+      listRegistrants(found.id),
+    ])
+    works.value = workList
+    registrants.value = registrantList
+
+    if (session.userId) {
+      myRequests.value = await listMyRequests(session.userId)
+    }
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : '读取活动失败'
   } finally {
     loading.value = false
+  }
+}
+
+async function requestDelete(): Promise<void> {
+  if (!event.value || !session.userId) return
+  if (!window.confirm(`确定申请删除「${event.value.title}」？提交后需要站点管理员审核通过。`)) return
+
+  busy.value = true
+  error.value = null
+  try {
+    await submitEventRequest({
+      kind: 'delete',
+      requesterId: session.userId,
+      targetEventId: event.value.id,
+      payload: {
+        title: event.value.title,
+        signup_opens_at: event.value.signup_opens_at,
+        submit_opens_at: event.value.submit_opens_at,
+        signup_closes_at: event.value.signup_closes_at,
+        submit_closes_at: event.value.submit_closes_at,
+        rating_closes_at: event.value.rating_closes_at,
+      },
+    })
+    myRequests.value = await listMyRequests(session.userId)
+  } catch (caught) {
+    error.value = caught instanceof Error ? caught.message : '提交删除申请失败'
+  } finally {
+    busy.value = false
   }
 }
 
@@ -87,20 +152,45 @@ function formatDate(value: string): string {
 
   <section v-else-if="notFound" class="panel panel--center">
     <h1 class="panel__title">找不到这届活动</h1>
-    <p class="panel__text">链接可能已经失效，或者活动尚未创建。</p>
+    <p class="panel__text">链接可能已经失效、活动尚未通过审核，或已经被删除。</p>
     <RouterLink class="btn" to="/events">返回活动列表</RouterLink>
   </section>
 
   <template v-else-if="event && state">
     <section class="event-hero">
+      <img
+        v-if="event.cover_url"
+        class="event-hero__cover"
+        :src="event.cover_url"
+        :alt="`${event.title} 封面`"
+      />
       <p class="hero__eyebrow">Event</p>
       <h1 class="hero__title">{{ event.title }}</h1>
-      <p v-if="event.summary" class="hero__lead">{{ event.summary }}</p>
+      <p v-if="event.subtitle" class="hero__lead">{{ event.subtitle }}</p>
 
       <div class="event-hero__status">
         <span class="event-state" :class="`event-state--${state.tone}`">{{ state.badge }}</span>
-        <span class="event-hero__hint">{{ state.hint }}</span>
+        <span class="badge">{{ competitionLabel(event.competition_type) }}</span>
+        <span class="badge">{{ formatLabel(event.format) }}</span>
+        <span v-if="event.is_invitational" class="badge">邀请赛</span>
+        <span v-if="event.review_status !== 'published'" class="badge">
+          审核状态：{{ event.review_status }}
+        </span>
       </div>
+
+      <p class="event-hero__hint">{{ state.hint }}</p>
+
+      <div v-if="canManage" class="action-row">
+        <RouterLink class="btn btn--ghost" :to="`/events/${event.slug}/edit`">申请修改</RouterLink>
+        <button class="btn btn--ghost" type="button" :disabled="busy" @click="requestDelete">
+          申请删除
+        </button>
+      </div>
+
+      <p v-if="pendingRequest" class="notice" role="status">
+        你有一条待审核的{{ pendingRequest.kind === 'delete' ? '删除' : '修改' }}申请，站点管理员
+        通过后才会生效。
+      </p>
     </section>
 
     <section class="panel panel--countdown" aria-labelledby="countdown-title">
@@ -130,17 +220,48 @@ function formatDate(value: string): string {
       </ol>
     </section>
 
+    <section v-if="event.is_invitational" class="panel" aria-labelledby="invite-title">
+      <h2 id="invite-title" class="panel__title">受邀账号</h2>
+      <p v-if="event.invite_accounts.length" class="invite-list">
+        <span v-for="account in event.invite_accounts" :key="account" class="badge">
+          {{ account }}
+        </span>
+      </p>
+      <p v-else class="panel__text">尚未填写受邀账号。</p>
+    </section>
+
     <section class="panel" aria-labelledby="actions-title">
       <h2 id="actions-title" class="panel__title">我要参加</h2>
       <p class="panel__text">
-        报名与投稿功能正在接入中。当前阶段：
-        <strong>{{ state.hint }}</strong>
+        报名与投稿功能正在接入中。当前阶段：<strong>{{ state.hint }}</strong>
       </p>
       <div class="action-row">
         <button class="btn btn--ghost" type="button" disabled>报名（即将开放）</button>
         <button class="btn btn--ghost" type="button" disabled>我要投稿（即将开放）</button>
         <RouterLink class="btn btn--ghost" to="/about">先看投稿须知</RouterLink>
       </div>
+    </section>
+
+    <section aria-labelledby="registrants-title">
+      <h2 id="registrants-title" class="section-title">已报名（{{ registrants.length }}）</h2>
+
+      <ul v-if="registrants.length" class="registrant-list">
+        <li v-for="item in registrants" :key="item.user_id" class="registrant">
+          <img
+            v-if="item.profiles?.avatar_url"
+            class="registrant__avatar"
+            :src="item.profiles.avatar_url"
+            alt=""
+            loading="lazy"
+          />
+          <span v-else class="registrant__avatar registrant__avatar--empty" aria-hidden="true"></span>
+          <span class="registrant__name">
+            {{ item.profiles?.display_name ?? item.profiles?.github_login ?? '匿名选手' }}
+          </span>
+        </li>
+      </ul>
+
+      <p v-else class="panel panel--muted panel__text">还没有人报名。</p>
     </section>
 
     <section aria-labelledby="wall-title">
@@ -156,13 +277,11 @@ function formatDate(value: string): string {
         </article>
       </div>
 
-      <p v-else class="panel panel--muted panel__text">
-        本届还没有作品，第一个投稿吧。
-      </p>
+      <p v-else class="panel panel--muted panel__text">本届还没有作品，第一个投稿吧。</p>
     </section>
 
     <section v-if="rulesHtml" class="panel" aria-labelledby="rules-title">
-      <h2 id="rules-title" class="panel__title">活动规则</h2>
+      <h2 id="rules-title" class="panel__title">活动详情</h2>
       <!-- eslint-disable-next-line vue/no-v-html -- markdown-it 已关闭 html，输出仅含自身生成的标签 -->
       <div class="prose" v-html="rulesHtml"></div>
     </section>

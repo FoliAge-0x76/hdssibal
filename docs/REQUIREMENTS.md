@@ -305,7 +305,11 @@
 
 | 编号 | 需求 | 优先级 |
 |---|---|---|
-| FR-6.1 | **创建 / 编辑活动**：标题、slug、封面、规则说明、**5 个时间戳** | P0 |
+| FR-6.1 | **创建 / 编辑活动**：标题、副标题、封面、Markdown 详情、**5 个时间戳**、比赛类型、赛制、是否邀请赛 + 受邀账号名单 | P0 |
+| FR-6.1.1 | 活动主催（非管理员）通过「申请创建活动」提交申请，**站点管理员审核通过后才上架**（`event_requests` + RPC，见 8.10） | P0 |
+| FR-6.1.2 | 主催可对已上架活动提交「申请修改 / 申请删除」，同样需审核；审核期间线上内容不变 | P0 |
+| FR-6.1.3 | 活动列表卡片必须展示封面图；无封面时显示首字渐变占位 | P0 |
+| FR-6.1.4 | 会场页展示已报名用户名单与主催操作入口；存在待审申请时给出提示 | P1 |
 | FR-6.2 | **删除作品**（软删除，保留数据可恢复） | P0 |
 | FR-6.3 | **下架作品**并填写原因，作品在公开页隐藏但数据库保留 | P0 |
 | FR-6.4 | **删除评论 / 隐藏违规评论** | P1 |
@@ -479,7 +483,7 @@
 | slug | 文本 | URL 友好唯一标识，如 `2026-spring` |
 | title | 文本 | 活动标题 |
 | summary | 文本 | 一句话简介（主页卡片用） |
-| cover_path | 文本 | 活动封面存储路径（`covers` bucket：`events/{event_id}/cover.*`） |
+| cover_url | 文本 | 活动封面公网地址（`covers` bucket：`event-covers/{timestamp}-{rand}.*`，≤ 2 MB，PNG/JPG/WebP） |
 | rules_md | 文本 | 活动规则（Markdown） |
 | signup_opens_at | 时间戳 | ① 报名开始 |
 | submit_opens_at | 时间戳 | ② 投稿开始 |
@@ -585,7 +589,7 @@ v1.2 起不再有外链域名白名单表，改为 **两个 bucket + 固定路�
 | | `{work_id}/maidata.txt` | 谱面文本 | 登录用户 |
 | | `{work_id}/bg.png` 或 `bg.jpg` | 背景图原图 | 登录用户 |
 | | `{work_id}/thumb.webp` | 列表缩略图（平台派生） | **匿名可读** |
-| `covers` | `events/{event_id}/cover.*` | 活动封面 | 匿名可读 |
+| `covers` | `event-covers/{timestamp}-{rand}.{png\|jpg\|webp}` | 活动封面（≤ 2 MB） | 匿名可读 |
 
 - **写入隔离**：`storage.objects` 的 RLS 以 `owner = auth.uid()` 为准，且路径第一段必须是本人名下的作品 UUID；禁止覆盖他人文件。
 - **对象级硬上限**：bucket 的 `fileSizeLimit` 设为 **10 MB**，与业务上限一致；三件**合计** ≤ 10 MB 由 8.4 的 `total_bytes` CHECK 兜底。
@@ -595,7 +599,26 @@ v1.2 起不再有外链域名白名单表，改为 **两个 bucket + 固定路�
 
 > 若后续把文件迁到 Cloudflare R2（见 12.8、17.14），路径约定保持不变，只替换存储实现——业务代码通过统一的 storage 适配层访问。
 
-### 8.10 实体关系概览
+### 8.10 `event_requests`（活动申请与审核）
+
+活动主催不能直接写 `events`。所有创建 / 修改 / 删除都以「申请快照 + 审核」的形式落地，这样审核期间的编辑不会污染线上内容。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| id | UUID | 主键 |
+| kind | 枚举 | `create` / `update` / `delete` |
+| requester_id | UUID | 申请人（活动主催） |
+| target_event_id | UUID | 修改 / 删除时的目标活动；创建为 NULL |
+| payload | JSONB | **全量快照**：标题、副标题、封面地址、Markdown 详情、5 个时间戳、比赛类型、赛制、是否邀请赛、受邀账号名单 |
+| status | 枚举 | `pending` / `approved` / `rejected` |
+| review_note | 文本 | 审核备注（驳回原因会展示给申请人） |
+| reviewed_by / reviewed_at | UUID / 时间戳 | 审核人与时间 |
+
+- `events.review_status` 取 `pending` / `published` / `rejected` / `removed`，**只有 `published` 会出现在列表与会场页**。
+- 审核通过由数据库函数 `approve_event_request` / `reject_event_request` 完成（`SECURITY DEFINER` + `is_admin()` 校验），写库与审计日志在同一事务内。
+- 这两个函数必须返回 `void`：`@cloudbase/js-sdk` 的 `rdb().rpc()` 会把成功响应当 JSON 解析，返回标量（如 `uuid`）时会误报解析错误（见 DEVELOPMENT 4.3、7）。
+
+### 8.11 实体关系概览
 
 ```
 profiles ──1:N── works ──N:1── events
@@ -605,6 +628,7 @@ profiles ──1:N── works ──N:1── events
     └──N:M(registrations)── events
     └──1:N── notifications
     └──1:N── audit_logs
+    └──1:N── event_requests ──N:1── events（修改/删除时指向目标活动）
 ```
 
 文件不参与关系模型：三件套与缩略图存放在 Storage，`works` 表只保存路径与体积元数据；Storage 与数据库之间没有外键，二者的对应关系靠「路径包含作品 UUID」维持。

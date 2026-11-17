@@ -228,6 +228,20 @@ Copy-Item .env.example .env.local
 | `VITE_CLOUDBASE_ENV_ID` | 云开发控制台 → 环境 → 环境总览 | ✅ |
 | `VITE_CLOUDBASE_REGION` | 固定 `ap-shanghai`（新加坡环境填 `ap-singapore`） | ✅ |
 | `VITE_CLOUDBASE_PUBLISHABLE_KEY` | 云开发控制台 → 环境 → API Key 配置 | ✅ |
+| `VITE_CLOUDBASE_PGSTORE_BUCKET` | 云存储 bucket 名，当前固定 `covers`（见 4.3） | 推荐 |
+| `VITE_CLOUDBASE_STORAGE_DOMAIN` | 控制台的云存储 CDN 域名 | 可选 |
+
+### 4.3 云存储：PG 模式的 bucket 与 RLS
+
+PG 模式**没有**传统意义的默认存储桶，云存储的元数据就在 `storage.buckets` / `storage.objects` 两张 PG 表里：
+
+- 表级 GRANT 已由平台放开，**唯一起作用的是 RLS Policy**；平台默认一条 policy 都不建，所以不写策略时上传和读取全是 403。
+- bucket 通过 `storage.buckets` 一行数据表示（`public = true` 只是标记，**真正放开读权限的是 policy**）。
+- 客户端用 `app.storage.from(bucket).upload() / getPublicUrl()`，走 `@cloudbase/js-sdk/storage`；返回的公网地址形如
+  `https://<envId>.api.tcloudbasegateway.com/v1/storages/object/public/<bucket>/<path>`。
+- 建桶与三条策略的 SQL 见 [`db/migrations/0004_event_cover_storage.sql`](../db/migrations/0004_event_cover_storage.sql)。
+- 前端适配层是 [`src/lib/storage.ts`](../src/lib/storage.ts)：配了 `VITE_CLOUDBASE_PGSTORE_BUCKET` 就走 bucket，否则退回 legacy `uploadFile`（PG 模式下 legacy 桶不存在，会报 `STORAGE_BUCKET_NOT_FOUND`）。
+
 
 ### 4.1 三个必踩的坑
 
@@ -357,6 +371,10 @@ npm run typecheck  # 类型检查（vue-tsc）
 | 登录失败提示找不到 provider / 身份源 | OAuth 身份源的 Id 不是 `github`，或身份源未启用 | 控制台把身份源 Id 设为 `github` 并启用，或同步修改 `src/stores/session.ts` 里的 `provider` |
 | 投稿时提示「文件不合法」但说不出原因 | 校验只做了扩展名，没做文件名 / magic bytes / 编码 / 总容量 | 按 REQUIREMENTS 6.3 的校验清单逐项实现，错误提示必须指明文件与修正方式 |
 | 上传成功但作品页 404 / 图片裂开 | 对象路径与 `works` 表记录不一致，或 bucket 读权限没开 | 核对 `works/{work_id}/{固定文件名}` 约定；检查 `storage.objects` 的 RLS 与 bucket 可见性 |
+| 上传报 `STORAGE_BUCKET_NOT_FOUND` | PG 模式下没有 legacy 存储桶（`uploadFile` 走不通） | 设 `VITE_CLOUDBASE_PGSTORE_BUCKET`，并按 4.3 建桶 + 写 RLS |
+| 上传返回 403，body 里没有可读信息 | `storage.objects` 上没有 INSERT policy，或 bucket 不是 `public` | 执行 `db/migrations/0004_event_cover_storage.sql`；确认 `storage.buckets.public = true` |
+| 封面地址 403 / 卡片封面裂图 | 缺少公开读 policy（`public` 字段本身不放开读权限） | 补 `storage_objects_public_read` 策略 |
+| RPC 报 `SyntaxError: Unexpected token ... is not valid JSON` | plpgsql 函数返回了标量（如 `uuid`），SDK 会把裸标量当 JSON 解析 | 把函数改成 `RETURNS void`，或返回 `jsonb`；改返回类型需先 `DROP FUNCTION` |
 | 环境变量读到 `undefined` | 变量名少了 `VITE_` 前缀 | 改名后**重启** dev server |
 | 改了 `.env.local` 不生效 | 环境变量是构建时注入 | 重启 dev server |
 | 主题切换后刷新又变回去 | `localStorage` 不可用（隐私模式等） | 属预期降级，会回落到跟随系统 |
@@ -375,7 +393,8 @@ npm run typecheck  # 类型检查（vue-tsc）
 | 待补项 | 影响 |
 |---|---|
 | 三身份回归（匿名 / 用户 / 管理员） | RLS 已写好但还没逐项验证越权是否被拒 |
-| 云存储 bucket 与对象权限 | 三件套上传、下载与下架删除都依赖它 |
+| 活动申请 / 审核流 | 创建、修改、删除申请与审核队列已跑通；还差驳回原因展示与「申请删除」入口的完整回归 |
+| 云存储（作品三件套） | 封面上传已验证；作品的 `track.mp3` / `maidata.txt` / `bg.*` 上传与容量校验还没实现 |
 | 报名 / 投稿 / 评分页面 | 会场页目前只有入口占位，报名按钮仍是禁用状态 |
 | 作品详情页与排行榜 | 作品墙点击后还无处可去 |
 | ESLint / Prettier 配置 | 插件已在推荐列表，但配置文件还没有，第 6.4 节的约定暂无强制抓手 |

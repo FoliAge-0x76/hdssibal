@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import EventCard from '@/components/EventCard.vue'
 import { useNowClock } from '@/composables/useNowClock'
+import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
 import { deriveEventState } from '@/lib/eventStatus'
-import { isCloudBaseConfigured, cloudbaseConfigError } from '@/lib/cloudbase'
 import { listEvents, type EventRecord } from '@/lib/rdb'
+import { useSessionStore } from '@/stores/session'
 
+const session = useSessionStore()
 const { now } = useNowClock()
 
 const events = ref<EventRecord[]>([])
@@ -50,6 +53,24 @@ onMounted(async () => {
     <p class="hero__eyebrow">Events</p>
     <h1 class="hero__title">活动列表</h1>
     <p class="hero__lead">进行中的比赛在最上方，已结束的活动归档在下方，可随时翻查。</p>
+
+    <div class="action-row">
+      <RouterLink v-if="session.user" class="btn" to="/events/new">申请创建活动</RouterLink>
+      <button
+        v-else
+        class="btn"
+        type="button"
+        :disabled="session.pending"
+        @click="session.signInWithGitHub()"
+      >
+        登录后申请创建活动
+      </button>
+      <RouterLink v-if="session.isAdmin" class="btn btn--ghost" to="/admin/reviews">
+        活动审核
+      </RouterLink>
+    </div>
+
+    <p class="hero__note">申请提交后由站点管理员审核，通过后才会出现在列表。</p>
   </section>
 
   <p v-if="error" class="notice notice--error" role="status">{{ error }}</p>

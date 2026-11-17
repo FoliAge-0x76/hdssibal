@@ -1,18 +1,28 @@
 import { getCloudBase } from './cloudbase'
 
-/** 与 public.events 对齐的字段（见 db/migrations/0001_init.sql）。 */
+/** 赛制枚举，与 events.format 的 CHECK 约束保持一致。 */
+export type EventFormat = 'solo_normal' | 'solo_no_name' | 'team'
+
+/** 与 public.events 对齐的字段（见 db/migrations/0001_init.sql、0003）。 */
 export type EventRecord = {
   id: string
   slug: string
   title: string
+  subtitle: string | null
   summary: string | null
-  cover_path: string | null
+  cover_url: string | null
   rules_md: string | null
   signup_opens_at: string
   submit_opens_at: string
   signup_closes_at: string
   submit_closes_at: string
   rating_closes_at: string
+  competition_type: string
+  format: EventFormat
+  is_invitational: boolean
+  invite_accounts: string[]
+  owner_id: string | null
+  review_status: 'pending' | 'published' | 'rejected' | 'removed'
   created_at: string
 }
 
@@ -26,7 +36,46 @@ export type WorkCard = {
   created_at: string
 }
 
+export type Registrant = {
+  user_id: string
+  created_at: string
+  profiles: { display_name: string; avatar_url: string | null; github_login: string | null } | null
+}
+
+export type EventRequestKind = 'create' | 'update' | 'delete'
+
+export type EventRequestPayload = {
+  slug?: string
+  title: string
+  subtitle?: string
+  cover_url?: string
+  rules_md?: string
+  signup_opens_at: string
+  submit_opens_at: string
+  signup_closes_at: string
+  submit_closes_at: string
+  rating_closes_at: string
+  competition_type?: string
+  format?: EventFormat
+  is_invitational?: boolean
+  invite_accounts?: string[]
+}
+
+export type EventRequest = {
+  id: string
+  kind: EventRequestKind
+  target_event_id: string | null
+  requester_id: string
+  payload: EventRequestPayload
+  status: 'pending' | 'approved' | 'rejected'
+  review_note: string | null
+  created_at: string
+  reviewed_at: string | null
+}
+
 type QueryError = { message?: string } | null
+
+type Result<T> = { data: T | null; error: QueryError }
 
 /**
  * SDK 的链式查询在本项目里只用到这几项。
@@ -37,11 +86,15 @@ type Chain<T> = {
   eq(column: string, value: string | number | boolean): Chain<T>
   order(column: string, options?: { ascending?: boolean }): Chain<T>
   limit(count: number): Chain<T>
-  then: Promise<{ data: T[] | null; error: QueryError }>['then']
+  insert(row: Record<string, unknown>): Chain<T>
+  upsert(row: Record<string, unknown>, options?: { onConflict?: string }): Chain<T>
+  update(row: Record<string, unknown>): Chain<T>
+  then: Promise<Result<T>>['then']
 }
 
 type DbClient = {
   from(table: string): Chain<unknown>
+  rpc(fn: string, args?: Record<string, unknown>): Promise<Result<unknown>>
 }
 
 function client(): DbClient {
@@ -52,18 +105,35 @@ function toError(action: string, error: QueryError): Error {
   return new Error(`${action}失败：${error?.message ?? '未知错误'}`)
 }
 
-const EVENT_COLUMNS =
-  'id,slug,title,summary,cover_path,rules_md,signup_opens_at,submit_opens_at,signup_closes_at,submit_closes_at,rating_closes_at,created_at'
+const EVENT_COLUMNS = [
+  'id',
+  'slug',
+  'title',
+  'subtitle',
+  'summary',
+  'cover_url',
+  'rules_md',
+  'signup_opens_at',
+  'submit_opens_at',
+  'signup_closes_at',
+  'submit_closes_at',
+  'rating_closes_at',
+  'competition_type',
+  'format',
+  'is_invitational',
+  'invite_accounts',
+  'owner_id',
+  'review_status',
+  'created_at',
+].join(',')
 
-/** 全部活动，按投稿截止时间倒序（最近的在前）。 */
+/** 全部已上架活动，按投稿截止时间倒序（最近的在前）。 */
 export async function listEvents(): Promise<EventRecord[]> {
   const { data, error } = (await client()
     .from('events')
     .select(EVENT_COLUMNS)
-    .order('submit_closes_at', { ascending: false })) as {
-    data: EventRecord[] | null
-    error: QueryError
-  }
+    .eq('review_status', 'published')
+    .order('submit_closes_at', { ascending: false })) as Result<EventRecord[]>
 
   if (error) throw toError('读取活动列表', error)
   return data ?? []
@@ -74,7 +144,7 @@ export async function getEventBySlug(slug: string): Promise<EventRecord | null> 
     .from('events')
     .select(EVENT_COLUMNS)
     .eq('slug', slug)
-    .limit(1)) as { data: EventRecord[] | null; error: QueryError }
+    .limit(1)) as Result<EventRecord[]>
 
   if (error) throw toError('读取活动', error)
   return data?.[0] ?? null
@@ -88,8 +158,118 @@ export async function listWorks(eventId: string): Promise<WorkCard[]> {
     .eq('event_id', eventId)
     .eq('status', 'published')
     .order('created_at', { ascending: false })
-    .limit(48)) as { data: WorkCard[] | null; error: QueryError }
+    .limit(48)) as Result<WorkCard[]>
 
   if (error) throw toError('读取作品墙', error)
   return data ?? []
+}
+
+/** 已报名用户（含档案信息），用于活动页展示。 */
+export async function listRegistrants(eventId: string): Promise<Registrant[]> {
+  const { data, error } = (await client()
+    .from('registrations')
+    .select('user_id,created_at,profiles(display_name,avatar_url,github_login)')
+    .eq('event_id', eventId)
+    .order('created_at', { ascending: true })
+    .limit(200)) as Result<Registrant[]>
+
+  if (error) throw toError('读取报名名单', error)
+  return data ?? []
+}
+
+/** 首次登录时把 GitHub 资料写进 profiles，作为主催 / 报名展示名。 */
+export async function syncProfile(input: {
+  id: string
+  githubLogin: string | null
+  displayName: string
+  avatarUrl: string | null
+}): Promise<void> {
+  const { error } = (await client()
+    .from('profiles')
+    .upsert(
+      {
+        id: input.id,
+        github_login: input.githubLogin,
+        display_name: input.displayName,
+        avatar_url: input.avatarUrl,
+      },
+      { onConflict: 'id' },
+    )) as Result<unknown>
+
+  if (error) throw toError('同步用户档案', error)
+}
+
+export async function getRole(userId: string): Promise<'user' | 'admin'> {
+  if (!userId) return 'user'
+
+  const { data, error } = (await client()
+    .from('profiles')
+    .select('role')
+    .eq('id', userId)
+    .limit(1)) as Result<{ role: 'user' | 'admin' }[]>
+
+  if (error) return 'user'
+  return data?.[0]?.role ?? 'user'
+}
+
+export async function submitEventRequest(input: {
+  kind: EventRequestKind
+  requesterId: string
+  targetEventId?: string | null
+  payload: EventRequestPayload
+}): Promise<void> {
+  const { error } = (await client()
+    .from('event_requests')
+    .insert({
+      kind: input.kind,
+      requester_id: input.requesterId,
+      target_event_id: input.targetEventId ?? null,
+      payload: input.payload,
+    })) as Result<unknown>
+
+  if (error) throw toError('提交申请', error)
+}
+
+/** 我提交过的申请（用于展示「待审核」状态）。 */
+export async function listMyRequests(requesterId: string): Promise<EventRequest[]> {
+  const { data, error } = (await client()
+    .from('event_requests')
+    .select('*')
+    .eq('requester_id', requesterId)
+    .order('created_at', { ascending: false })
+    .limit(20)) as Result<EventRequest[]>
+
+  if (error) throw toError('读取我的申请', error)
+  return data ?? []
+}
+
+/** 管理员：待审核队列。 */
+export async function listPendingRequests(): Promise<EventRequest[]> {
+  const { data, error } = (await client()
+    .from('event_requests')
+    .select('*')
+    .eq('status', 'pending')
+    .order('created_at', { ascending: true })
+    .limit(100)) as Result<EventRequest[]>
+
+  if (error) throw toError('读取待审核申请', error)
+  return data ?? []
+}
+
+export async function approveEventRequest(requestId: string, note: string): Promise<void> {
+  const { error } = await client().rpc('approve_event_request', {
+    p_request_id: requestId,
+    p_note: note || null,
+  })
+
+  if (error) throw toError('通过审核', error)
+}
+
+export async function rejectEventRequest(requestId: string, note: string): Promise<void> {
+  const { error } = await client().rpc('reject_event_request', {
+    p_request_id: requestId,
+    p_note: note || '不符合活动要求',
+  })
+
+  if (error) throw toError('驳回申请', error)
 }
