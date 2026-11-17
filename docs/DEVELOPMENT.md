@@ -308,7 +308,7 @@ npm run typecheck  # 类型检查（vue-tsc）
 | 刚装完 Node，`node -v` 还是旧版本或找不到 | 旧终端仍用旧 PATH；或 PATH 里有多个 Node | 重开终端；用 `where.exe node` 看实际命中的是哪一个 |
 | `winget` 命令无法识别 | 系统缺「应用安装程序」 | Microsoft Store 装「应用安装程序」，或改用各节给出的官网安装包 |
 | `nvm use` 报符号链接 / 权限错误 | nvm-windows 需要管理员权限 | 以管理员身份运行 PowerShell 再执行 |
-| PowerShell 报「无法加载文件 …\npm.ps1，因为在此系统上禁止运行脚本」 | 脚本执行策略受限 | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`，然后重开终端 |
+| PowerShell 报「无法加载文件 …\npm.ps1，因为在此系统上禁止运行脚本」 | 脚本执行策略是默认的 `Restricted` | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`（**不需要管理员**），然后**新开**终端；想临时绕过也可直接跑 `npm.cmd run dev` |
 | `npm install` 长时间无进度或超时 | 默认源在国内较慢 | `npm config set registry https://registry.npmmirror.com` 后重试 |
 | `git clone` 提示认证失败 / 403 | 未登录 GitHub，或没有仓库写权限 | 重开会触发浏览器授权；权限问题见第 2 章找维护人邀请 |
 | `git status` 显示大批文件被修改但你没动过 | 换行符差异（`core.autocrlf` 未开） | `git config --global core.autocrlf true`，然后 `git checkout .` 丢掉这批假改动 |
