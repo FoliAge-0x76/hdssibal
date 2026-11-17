@@ -12,7 +12,24 @@
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
--- 1. 辅助函数
+-- 1. profiles（用户档案）
+--
+-- 必须最先建：is_admin() 是 language sql，PostgreSQL 会在建函数时校验函数体，
+-- 此时 profiles 表必须已存在，否则报 relation "public.profiles" does not exist。
+-- -----------------------------------------------------------------------------
+create table if not exists public.profiles (
+  id           varchar(64) primary key,
+  github_login text unique,
+  display_name text not null,
+  avatar_url   text,
+  role         text not null default 'user' check (role in ('user', 'admin')),
+  notify_email boolean not null default true,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+
+-- -----------------------------------------------------------------------------
+-- 2. 辅助函数与触发器
 -- -----------------------------------------------------------------------------
 
 -- 当前用户是否管理员。security definer 避免 RLS 递归。
@@ -28,20 +45,6 @@ as $$
     false
   );
 $$;
-
--- -----------------------------------------------------------------------------
--- 2. profiles（用户档案）
--- -----------------------------------------------------------------------------
-create table if not exists public.profiles (
-  id           varchar(64) primary key,
-  github_login text unique,
-  display_name text not null,
-  avatar_url   text,
-  role         text not null default 'user' check (role in ('user', 'admin')),
-  notify_email boolean not null default true,
-  created_at   timestamptz not null default now(),
-  updated_at   timestamptz not null default now()
-);
 
 -- 防止普通用户把自己改成管理员
 create or replace function public.guard_profile_role()

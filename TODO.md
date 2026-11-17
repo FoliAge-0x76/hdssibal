@@ -55,7 +55,7 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 
 **验收**：能完成一次 GitHub 授权并回到站内；**刷新页面后仍保持登录态**；退出后回到未登录态。
 
-**当前状态**：代码已就绪，本地已确认「未配置时提示明确、不白屏」；配置假环境时登录请求正确指向 `<envId>.api.tcloudbasegateway.com/auth/v1/provider/uri?provider_id=github&redirect_uri=http://localhost:5173/`。剩下的是真实环境与 GitHub OAuth 的端到端联调。
+**当前状态**：**已通过**（2026-11-17 实测：GitHub 授权回站、页头显示头像与昵称、刷新仍登录、可退出）。注意 GitHub OAuth App 的回调地址要填**本站地址** `http://localhost:5173/`，详见 DEVELOPMENT 5.2。
 
 **红线**：前端只允许出现 `VITE_CLOUDBASE_PUBLISHABLE_KEY`。CloudBase **API Key**（service_role 等价）会绕过全部 RLS，一律不得进入前端产物或带 `VITE_` 前缀。
 
@@ -65,11 +65,16 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 
 > **v1.2 需求变更（2026-11-14）**：投稿改为**平台托管三件套**（`track.mp3` + `maidata.txt` + `bg.png`/`bg.jpg`，合计 ≤ 10 MB），原「外链 + 域名白名单 + 提取码」方案作废。详见 REQUIREMENTS 17.1、17.3、17.12～17.16。
 
-- [ ] 数据表结构与 RLS 策略（含 `works` 的文件字段与 `total_bytes` 约束、三身份回归）
+- [x] 数据表结构与 RLS 策略（含 `works` 的文件字段与 `total_bytes` 约束）—— `db/migrations/0001_init.sql` 已在 CloudBase 应用（migration 20261117000002）
+- [x] 测试活动种子数据 —— `db/seed/0002_test_event.sql` 已执行（slug `2026-test`）
+- [ ] 三身份回归（匿名 / 普通用户 / 管理员逐项验证越权被拒）
 - [ ] Storage：建 `works` / `covers` bucket，配置访问规则、10 MB 上限与 MIME 白名单（CloudBase 云存储）
 - [ ] `src/lib/storage.ts` 适配层（upload / download / remove），隔离 CloudBase 存储 SDK，便于切 R2
-- [ ] 活动 / 作品 / 评分页面与路由
+- [x] 活动列表页 `/events` 与活动会场页 `/events/:slug`（倒计时 + 五时间点时间轴 + 规则渲染 + 作品墙骨架）
+- [x] 主页「最近的活动」区块
+- [ ] 作品详情页、排行榜页
 - [ ] 投稿页：三件套选择、文件名/类型/UTF-8/总容量校验、缩略图生成、失败回滚
+- [ ] 报名按钮与报名写入（`registrations`）
 - [ ] 存储用量与出网监控 + R2 切换预案（阈值见 REQUIREMENTS 12.8）
 - [x] 按 v1.2 更新 Mermaid 图（E-R 图去掉 `link_domains`；投稿时序图与投稿表单图改为三件套）
 - [ ] ESLint + Prettier 配置

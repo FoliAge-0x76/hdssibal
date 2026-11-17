@@ -411,11 +411,361 @@ a {
   min-height: 44px;
   margin-top: 1.25rem;
   padding-inline: 1.25rem;
+  border: 1px solid transparent;
   border-radius: var(--radius);
   background: var(--accent);
   color: var(--accent-contrast);
+  font: inherit;
   font-weight: 600;
   text-decoration: none;
+  cursor: pointer;
+}
+
+.btn--ghost {
+  border-color: var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.btn--ghost:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* --------------------------------------------------------------- 区块标题 */
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.section-title {
+  margin: 0 0 1rem;
+  font-size: 1.35rem;
+  letter-spacing: 0.01em;
+}
+
+.section-head .section-title {
+  margin-bottom: 0;
+}
+
+.section-head__link {
+  color: var(--accent);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.section-head__link:hover {
+  text-decoration: underline;
+}
+
+section + section {
+  margin-top: clamp(2rem, 5vw, 3rem);
+}
+
+/* ----------------------------------------------------------------- 活动卡 */
+
+.event-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+}
+
+.event-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  box-shadow: 0 0 32px var(--glow-color);
+}
+
+.event-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.event-card__countdown {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.event-card__title {
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.35;
+}
+
+.event-card__title a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.event-card__title a:hover {
+  color: var(--accent);
+}
+
+.event-card__summary {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.event-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.5rem;
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+}
+
+.event-card__meta dt {
+  color: var(--text-muted);
+}
+
+.event-card__meta dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.event-card__cta {
+  margin-top: auto;
+  padding-top: 0.35rem;
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.event-card__cta:hover {
+  text-decoration: underline;
+}
+
+/* 状态徽章：预告 / 进行中 / 已结束 */
+.event-state {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.6rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.event-state--soon {
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.event-state--live {
+  background: linear-gradient(135deg, var(--accent), var(--accent-alt));
+  color: var(--accent-contrast);
+}
+
+.event-state--done {
+  background: var(--surface);
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+
+/* ------------------------------------------------------------- 活动会场页 */
+
+.event-hero {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 46rem;
+  margin-bottom: 1.5rem;
+}
+
+.event-hero__status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.event-hero__hint {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.panel--countdown {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+
+.countdown {
+  margin: 0.35rem 0 0.5rem;
+  font-size: clamp(1.8rem, 6vw, 2.6rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  background: linear-gradient(120deg, var(--accent), var(--accent-alt));
+  background-clip: text;
+  color: transparent;
+}
+
+.countdown--done {
+  background: none;
+  color: var(--text-muted);
+  -webkit-text-fill-color: currentColor;
+}
+
+/* 时间轴 */
+.timeline {
+  display: grid;
+  gap: 0.85rem;
+  margin: 1rem 0 0;
+  padding: 0 0 0 1.1rem;
+  list-style: none;
+  border-left: 1px solid var(--border);
+}
+
+.timeline__item {
+  position: relative;
+}
+
+.timeline__dot {
+  position: absolute;
+  top: 0.45rem;
+  left: -1.36rem;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  background: var(--bg-elevated);
+}
+
+.timeline__item--done .timeline__dot {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.timeline__item--current .timeline__dot {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.timeline__label {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.timeline__item--pending .timeline__label {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.timeline__time {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.action-row .btn {
+  margin-top: 0.75rem;
+}
+
+/* 作品墙 */
+.work-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+}
+
+.work-card {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+}
+
+.work-card__cover {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  color: var(--accent);
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.work-card__title {
+  margin: 0.6rem 0.75rem 0;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.work-card__author {
+  margin: 0.2rem 0.75rem 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+/* Markdown 正文（活动规则） */
+.prose {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose > :last-child {
+  margin-bottom: 0;
+}
+
+.prose h2,
+.prose h3 {
+  color: var(--text);
+  font-size: 1.05rem;
+  margin: 1.2rem 0 0.4rem;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.3rem;
+}
+
+.prose code {
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  background: var(--surface);
+  font-size: 0.88em;
+}
+
+.prose a {
+  color: var(--accent);
 }
 
 /* ------------------------------------------------------------------- 页脚 */

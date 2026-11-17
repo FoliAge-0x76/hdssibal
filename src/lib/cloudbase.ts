@@ -1,6 +1,9 @@
 // 使用 app 入口 + 按需注册模块：整包引入会让首包从 ~470 KB 膨胀到 ~950 KB
 import cloudbase from '@cloudbase/js-sdk/app'
 import { registerAuth } from '@cloudbase/js-sdk/auth'
+// 这个 import 有副作用：模块加载时已自动把 mysql / rdb 组件注册到全局实例，
+// 因此不要再调用 registerMySQL(cloudbase)，否则会打印 INVALID_OPERATION 重复注册警告。
+import '@cloudbase/js-sdk/mysql'
 
 // app 入口在部分版本会自动注册 auth，重复注册会打印 INVALID_OPERATION 警告
 if (!cloudbase.auth) {

@@ -3,7 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 /**
  * 路由表。
  *
- * 当前只保留 M0 阶段能跑通的页面；活动页、作品页、后台等路由
+ * 当前只保留 M0/M2 阶段能跑通的页面；作品详情、投稿、后台等路由
  * 待对应里程碑实现后再补，避免留下点进去就 404 的死链接。
  *
  * 需要登录的路由后续在此处补 meta.requiresAuth 与全局守卫。
@@ -15,6 +15,16 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: () => import('@/views/HomeView.vue'),
+    },
+    {
+      path: '/events',
+      name: 'events',
+      component: () => import('@/views/EventsView.vue'),
+    },
+    {
+      path: '/events/:slug',
+      name: 'event',
+      component: () => import('@/views/EventView.vue'),
     },
     {
       path: '/about',

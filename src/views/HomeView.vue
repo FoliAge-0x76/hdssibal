@@ -1,9 +1,56 @@
 <script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
+
+import EventCard from '@/components/EventCard.vue'
+import { useNowClock } from '@/composables/useNowClock'
+import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
+import { deriveEventState } from '@/lib/eventStatus'
+import { listEvents, type EventRecord } from '@/lib/rdb'
+
+const { now } = useNowClock()
+
+const events = ref<EventRecord[]>([])
+const loading = ref(true)
+const error = ref<string | null>(cloudbaseConfigError?.message ?? null)
+
+const recent = computed(() => {
+  const active = events.value.filter(
+    (event) => deriveEventState(event, now.value).key !== 'ended',
+  )
+  const pool = active.length
+    ? active
+    : events.value.filter((event) => deriveEventState(event, now.value).key === 'ended')
+
+  return pool
+    .slice()
+    .sort(
+      (a, b) => new Date(b.rating_closes_at).getTime() - new Date(a.rating_closes_at).getTime(),
+    )
+    .slice(0, 3)
+})
+
 const roadmap = [
   { state: '已就绪', text: '站点骨架、路由、深浅色主题与静态托管回退规则' },
-  { state: '进行中', text: 'GitHub 登录接入与数据表结构' },
-  { state: '待开工', text: '活动页、作品墙、投稿表单、评分与排行榜' },
+  { state: '已就绪', text: 'GitHub 登录、活动列表与活动会场页' },
+  { state: '进行中', text: '报名、投稿三件套上传与评分' },
+  { state: '待开工', text: '排行榜、管理后台与往届归档' },
 ]
+
+onMounted(async () => {
+  if (!isCloudBaseConfigured()) {
+    loading.value = false
+    return
+  }
+
+  try {
+    events.value = await listEvents()
+  } catch (caught) {
+    error.value = caught instanceof Error ? caught.message : '读取活动失败'
+  } finally {
+    loading.value = false
+  }
+})
 </script>
 
 <template>
@@ -18,13 +65,31 @@ const roadmap = [
     </p>
   </section>
 
+  <section aria-labelledby="recent-title">
+    <div class="section-head">
+      <h2 id="recent-title" class="section-title">最近的活动</h2>
+      <RouterLink class="section-head__link" to="/events">全部活动 →</RouterLink>
+    </div>
+
+    <p v-if="error" class="notice notice--error" role="status">{{ error }}</p>
+    <p v-else-if="loading" class="notice" role="status">正在加载活动…</p>
+
+    <div v-else-if="recent.length" class="event-grid">
+      <EventCard v-for="event in recent" :key="event.id" :event="event" :now="now" />
+    </div>
+
+    <p v-else class="panel panel--muted panel__text">
+      还没有活动。管理员创建第一届之后，这里会显示最近的活动。
+    </p>
+  </section>
+
   <section class="panel" aria-labelledby="status-title">
     <h2 id="status-title" class="panel__title">会场正在搭建中</h2>
     <p class="panel__text">
-      活动列表、作品墙、投稿与评分功能将陆续开放，当前站点尚未开放登录与投稿。
+      作品墙、投稿与评分功能将陆续开放。当前可以先浏览活动、用 GitHub 登录。
     </p>
     <ul class="state-list">
-      <li v-for="item in roadmap" :key="item.state">
+      <li v-for="item in roadmap" :key="item.text">
         <span class="badge">{{ item.state }}</span>
         <span>{{ item.text }}</span>
       </li>
