@@ -42,7 +42,6 @@ const registered = ref(false)
 const loading = ref(true)
 const loadError = ref<string | null>(cloudbaseConfigError?.message ?? null)
 
-const authorDisplay = ref('')
 const description = ref('')
 const acceptedTerms = ref(false)
 
@@ -66,6 +65,8 @@ const signupBusy = ref(false)
 
 const state = computed(() => (event.value ? deriveEventState(event.value, now.value) : null))
 const canSubmitNow = computed(() => Boolean(state.value?.canSubmit))
+/** 个人无名战：展示时隐藏作者署名，不再记录作者显示名 */
+const anonymousEvent = computed(() => event.value?.format === 'solo_no_name')
 
 const total = computed(() => sumBytes(files.value))
 const overLimit = computed(() => totalError(files.value))
@@ -80,7 +81,6 @@ const blockers = computed(() => {
   if (files.value.chart && chartTitle.value.length < 2) {
     list.push('maidata.txt 里没有可用的 &title，无法确定作品标题')
   }
-  if (!authorDisplay.value.trim()) list.push('请填写作者显示名')
   if (!files.value.track) list.push('还缺：track.mp3')
   if (!files.value.chart) list.push('还缺：maidata.txt')
   if (!files.value.bg) list.push('还缺：bg.png 或 bg.jpg')
@@ -108,9 +108,6 @@ async function load(currentSlug: string): Promise<void> {
     submitEvents.value = all.filter((item) => deriveEventState(item, now.value).canSubmit)
     registered.value =
       found && session.userId ? await isRegistered(found.id, session.userId) : false
-    if (!authorDisplay.value && session.userId) {
-      authorDisplay.value = session.displayName
-    }
   } catch (caught) {
     loadError.value = caught instanceof Error ? caught.message : '读取活动失败'
   } finally {
@@ -196,7 +193,8 @@ async function onSubmit(): Promise<void> {
       eventId: event.value.id,
       userId: session.userId,
       title: titleForSubmit.value,
-      authorDisplay: authorDisplay.value.trim(),
+      // 非无名战用 GitHub 用户名；无名战不记作者署名
+      authorDisplay: anonymousEvent.value ? '' : session.displayName,
       description: description.value.trim() || null,
       termsVersion: TERMS_VERSION,
       track,
@@ -303,12 +301,6 @@ watch([slug, () => session.userId], ([value]) => void load(value))
             曲名共 {{ chartTitle.length }} 字，超过 60 字上限，已截取前 60 字作为作品标题。
           </span>
         </div>
-
-        <label class="field">
-          <span class="field__label">作者显示名 <em>*</em></span>
-          <input v-model="authorDisplay" class="field__input" type="text" maxlength="40" />
-          <span class="field__hint">默认取 GitHub 名，作品墙上展示的就是这个名称。</span>
-        </label>
 
         <label class="field">
           <span class="field__label">作品简介（可选）</span>

@@ -46,6 +46,8 @@ const commentError = ref<string | null>(null)
 
 const id = computed(() => String(route.params.id ?? ''))
 const isOwner = computed(() => Boolean(session.userId) && work.value?.user_id === session.userId)
+/** 个人无名战：隐藏作者署名 */
+const anonymousEvent = computed(() => event.value?.format === 'solo_no_name')
 /** 标题以 maidata 的 &title（曲名）为准，拿不到才退回库里的 title */
 const displayTitle = computed(
   () => meta.value?.title.trim() || work.value?.title || '',
@@ -256,7 +258,9 @@ function formatDate(value: string): string {
       <div class="work-hero__body">
         <p class="hero__eyebrow">Chart</p>
         <h1 class="hero__title work-hero__title">{{ displayTitle }}</h1>
-        <p class="hero__lead">作者：{{ work.author_display }}</p>
+        <p v-if="!anonymousEvent && work.author_display" class="hero__lead">
+          作者：{{ work.author_display }}
+        </p>
 
         <dl class="work-meta">
           <div v-if="meta?.artist">

@@ -347,7 +347,9 @@ function formatDate(value: string): string {
           <h3 class="work-card__title">
             <RouterLink :to="`/works/${work.id}`">{{ work.title }}</RouterLink>
           </h3>
-          <p class="work-card__author">{{ work.author_display }}</p>
+          <p v-if="event.format !== 'solo_no_name' && work.author_display" class="work-card__author">
+            {{ work.author_display }}
+          </p>
         </article>
       </div>
 
