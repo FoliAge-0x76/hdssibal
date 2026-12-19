@@ -23,6 +23,8 @@ const EXT_BY_TYPE: Record<string, string> = {
 
 type StorageError = { message?: string } | null
 
+type SignedUrlItem = { path: string; fullSignedURL: string | null; error: string | null }
+
 type StorageFileApi = {
   upload(
     path: string,
@@ -35,6 +37,11 @@ type StorageFileApi = {
     expiresIn: number,
     options?: { download?: string | boolean },
   ): Promise<{ data: { fullSignedURL: string } | null; error: StorageError }>
+  createSignedUrls(
+    paths: string[],
+    expiresIn: number,
+    options?: { download?: string | boolean },
+  ): Promise<{ data: SignedUrlItem[] | null; error: StorageError }>
   getPublicUrl(path: string): { data: { publicUrl: string } | null }
 }
 
@@ -115,7 +122,32 @@ export async function createWorkDownloadUrl(
   return data.fullSignedURL
 }
 
-/** 列表缩略图地址：匿名可读（RLS 只放行 `%/thumb.webp`）。 */
-export function getWorkThumbUrl(path: string): string {
-  return bucket(WORKS_BUCKET).getPublicUrl(path).data?.publicUrl ?? ''
+/** 缩略图签名有效期：7 天。缩略图是展示用的小图，长有效期换来可缓存、少签名。 */
+const THUMB_URL_TTL = 7 * 24 * 3600
+
+/**
+ * 列表缩略图地址。
+ *
+ * works 是私有 bucket，`/object/public/...` 对私有桶无效（网关直接 404），
+ * 但 `%/thumb.webp` 的 SELECT 策略对匿名放行，所以匿名也能批量签发带 token 的临时地址。
+ * 返回 `{ 对象路径: 签名地址 }`，拿不到的那几条直接缺省（卡片退回占位图）。
+ */
+export async function createWorkThumbUrls(paths: string[]): Promise<Record<string, string>> {
+  const unique = Array.from(new Set(paths.filter(Boolean)))
+  if (!unique.length) return {}
+
+  try {
+    const { data, error } = await bucket(WORKS_BUCKET).createSignedUrls(unique, THUMB_URL_TTL)
+    if (error || !data) return {}
+    return Object.fromEntries(
+      data
+        .filter((item): item is SignedUrlItem & { fullSignedURL: string } =>
+          Boolean(item.fullSignedURL),
+        )
+        .map((item) => [item.path, item.fullSignedURL]),
+    )
+  } catch (caught) {
+    console.warn('[storage] 生成缩略图链接失败：', caught)
+    return {}
+  }
 }

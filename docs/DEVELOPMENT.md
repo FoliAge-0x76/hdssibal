@@ -263,6 +263,7 @@ PG 模式**没有**传统意义的默认存储桶，云存储的元数据就在 
   | `works` | [`0006_works_storage.sql`](../db/migrations/0006_works_storage.sql) | 登录用户可读；匿名**只能**读 `%/thumb.webp` | 已报名、投稿期内的用户，文件名固定 |
 
 - 三件套的写入策略以「当前用户已报名某届、且该届处于投稿期」为闸门（`registrations ⋈ events`），并限制路径为 `{uuid}/track.mp3`、`{uuid}/maidata.txt`、`{uuid}/bg.png`（或 `bg.jpg`）、`{uuid}/thumb.webp`。
+- **私有桶不能用 `/object/public/...`**：`works` 是私有桶，公网直链对桶内任何对象都返回 404。缩略图靠 `createWorkThumbUrls()` 调 `createSignedUrls`（匿名也放行，因为 RLS 对 `%/thumb.webp` 有 SELECT 策略）拿带 token 的临时地址，TTL 7 天；三件套下载则是登录用户 `createSignedUrl` 1 小时有效的签名地址。
 - 发布作品时由触发器 `guard_works_files()` 复核 `storage.objects` 里三件套真实存在，且 `metadata.size` / `mimetype` 与 `works` 行一致 —— 这就是「后端强校验」在 PG 模式下的落点。
 - 前端适配层是 [`src/lib/storage.ts`](../src/lib/storage.ts)：只暴露 `uploadEventCover / uploadWorkObject / removeWorkObjects / createWorkDownloadUrl / getWorkThumbUrl`，业务代码不直接 import 存储 SDK。
 
@@ -381,7 +382,7 @@ npm run typecheck  # 类型检查（vue-tsc）
 | 上传报 `STORAGE_BUCKET_NOT_FOUND` | PG 模式下没有 legacy 存储桶（`uploadFile` 走不通） | 按 4.3 建桶 + 写 RLS；bucket 名在 `VITE_CLOUDBASE_COVERS_BUCKET` / `VITE_CLOUDBASE_WORKS_BUCKET` |
 | 上传返回 403，body 里没有可读信息 | `storage.objects` 上没有 INSERT policy，或 bucket 不是 `public`（`covers`），或用户未报名 / 不在投稿期（`works`） | 执行 `0004` / `0006` 迁移；确认已报名且处于投稿窗口 |
 | 封面地址 403 / 卡片封面裂图 | 缺少公开读 policy（`public` 字段本身不放开读权限） | 补 `storage_objects_public_read` 策略 |
-| 作品墙缩略图 403 | `works` 桶是私有的，匿名只放行 `%/thumb.webp` | 检查 `storage_objects_works_thumb_anon` 策略与 `thumb_path` 是否以 `thumb.webp` 结尾 |
+| 作品墙缩略图 403 / `ERR_BLOCKED_BY_ORB` | 用了私有桶的 `/object/public/...` 直链 | 改用 `createWorkThumbUrls()`（签名地址）；确认 `storage_objects_works_thumb_anon` 策略存在 |
 | 发布作品报「三件套尚未上传完整」 | `storage.objects` 里没有对应三行，或路径和 `works` 行不一致 | 确认三个对象都已上传成功、路径为 `{workId}/track.mp3` 等固定名 |
 | 发布作品报「上传的文件大小或类型与声明不一致」 | `metadata.size` / `mimetype` 与 `works` 行不符 | 检查上传时传入的 `contentType`（`audio/mpeg`、`text/plain`、`image/png`、`image/jpeg`） |
 | 投稿报「这首曲子本届已经有人投过」 | 同届 `track_sha256` 唯一约束命中 | 换曲子或确认是否重复投稿 |

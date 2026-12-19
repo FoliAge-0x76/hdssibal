@@ -1131,46 +1131,90 @@ section + section {
   color: var(--danger);
 }
 
-/* 作品详情下载区 */
-.download-list {
-  list-style: none;
+/* 作品详情：封面 1:1 在左，标题等信息在右 */
+.work-hero {
   display: grid;
-  gap: 0.6rem;
-  margin: 0.75rem 0;
-  padding: 0;
+  grid-template-columns: minmax(9rem, 15rem) minmax(0, 1fr);
+  gap: 1.25rem 1.75rem;
+  align-items: start;
 }
 
-.download-item {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: center;
-  justify-content: space-between;
+.work-hero__cover {
+  overflow: hidden;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+}
+
+.work-hero__cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.work-hero__cover-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--accent);
+  font-size: 2.4rem;
+  font-weight: 800;
+}
+
+.work-hero__body {
+  min-width: 0;
+}
+
+.work-hero__title {
+  margin-top: 0.2rem;
+}
+
+@media (max-width: 640px) {
+  .work-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .work-hero__cover {
+    max-width: 14rem;
+  }
+}
+
+/* 三件套打包下载：只列出压缩包内的文件与体积 */
+.zip-list {
+  list-style: none;
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.75rem 0;
   padding: 0.7rem 0.9rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
+  font-size: 0.9rem;
 }
 
-.download-item__name {
-  margin: 0;
+.zip-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.zip-list code {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 0.95rem;
   color: var(--text);
 }
 
-.download-item__meta {
-  margin: 0.15rem 0 0;
+.zip-list span {
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
 }
 
 .work-description {
   white-space: pre-wrap;
-}
-
-.work-hero__cover {
-  max-height: 22rem;
 }
 
 /* 作品墙卡片：缩略图 */

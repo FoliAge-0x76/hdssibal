@@ -19,7 +19,7 @@ import {
   type Registrant,
   type WorkCard,
 } from '@/lib/rdb'
-import { getWorkThumbUrl } from '@/lib/storage'
+import { createWorkThumbUrls } from '@/lib/storage'
 import { useSessionStore } from '@/stores/session'
 
 const route = useRoute()
@@ -28,6 +28,7 @@ const { now } = useNowClock()
 
 const event = ref<EventRecord | null>(null)
 const works = ref<WorkCard[]>([])
+const thumbUrls = ref<Record<string, string>>({})
 const registrants = ref<Registrant[]>([])
 const myRequests = ref<EventRequest[]>([])
 const loading = ref(true)
@@ -115,6 +116,9 @@ async function load(currentSlug: string): Promise<void> {
     ])
     works.value = workList
     registrants.value = registrantList
+    thumbUrls.value = await createWorkThumbUrls(
+      workList.map((item) => item.thumb_path ?? ''),
+    )
 
     if (session.userId) {
       myRequests.value = await listMyRequests(session.userId)
@@ -333,8 +337,8 @@ function formatDate(value: string): string {
             :aria-label="`${work.title} 详情`"
           >
             <img
-              v-if="work.thumb_path"
-              :src="getWorkThumbUrl(work.thumb_path)"
+              v-if="work.thumb_path && thumbUrls[work.thumb_path]"
+              :src="thumbUrls[work.thumb_path]"
               :alt="`${work.title} 封面`"
               loading="lazy"
             />
