@@ -33,6 +33,10 @@ const zipError = ref<string | null>(null)
 
 const id = computed(() => String(route.params.id ?? ''))
 const isOwner = computed(() => Boolean(session.userId) && work.value?.user_id === session.userId)
+/** 标题以 maidata 的 &title（曲名）为准，拿不到才退回库里的 title */
+const displayTitle = computed(
+  () => meta.value?.title.trim() || work.value?.title || '',
+)
 const coverSrc = computed(() => urls.value.bg ?? thumbUrl.value)
 const bgName = computed(() => {
   const name = (work.value?.bg_path ?? '').split('/').pop()
@@ -44,7 +48,7 @@ function basename(path: string): string {
 }
 
 function zipName(): string {
-  const safe = (work.value?.title ?? 'work').replace(/[\\/:*?"<>|]/g, '_').trim() || 'work'
+  const safe = (displayTitle.value || 'work').replace(/[\\/:*?"<>|]/g, '_').trim() || 'work'
   return `${safe}.zip`
 }
 
@@ -209,20 +213,16 @@ function formatDate(value: string): string {
   <template v-else-if="work">
     <section class="work-hero">
       <div class="work-hero__cover">
-        <img v-if="coverSrc" :src="coverSrc" :alt="`${work.title} 封面`" />
-        <span v-else class="work-hero__cover-fallback">{{ work.title.slice(0, 1) }}</span>
+        <img v-if="coverSrc" :src="coverSrc" :alt="`${displayTitle} 封面`" />
+        <span v-else class="work-hero__cover-fallback">{{ displayTitle.slice(0, 1) }}</span>
       </div>
 
       <div class="work-hero__body">
         <p class="hero__eyebrow">Chart</p>
-        <h1 class="hero__title work-hero__title">{{ work.title }}</h1>
+        <h1 class="hero__title work-hero__title">{{ displayTitle }}</h1>
         <p class="hero__lead">作者：{{ work.author_display }}</p>
 
         <dl class="work-meta">
-          <div v-if="meta?.title && meta.title !== work.title">
-            <dt>曲名</dt>
-            <dd>{{ meta.title }}</dd>
-          </div>
           <div v-if="meta?.artist">
             <dt>曲目作者</dt>
             <dd>{{ meta.artist }}</dd>
