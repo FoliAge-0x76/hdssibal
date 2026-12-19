@@ -310,14 +310,16 @@ watch([slug, () => session.userId], ([value]) => void load(value))
           {{ formatBytes(remaining) }}
         </p>
 
-        <p class="panel__text">
-          上传即授权平台在站内存储、展示并提供下载；作品版权与合规责任由投稿者承担，侵权内容可投诉下架。
-        </p>
-
-        <label class="field field--inline">
-          <input v-model="acceptedTerms" type="checkbox" />
-          <span>我确认投稿为本人原创或已获授权，并同意上述声明（{{ TERMS_VERSION }}）</span>
-        </label>
+        <div class="field">
+          <h2 class="field__label">原创与授权声明</h2>
+          <p class="panel__text">
+            上传即授权平台在站内存储、展示并提供下载；作品版权与合规责任由投稿者承担，侵权内容可投诉下架。
+          </p>
+          <label class="field--inline">
+            <input v-model="acceptedTerms" type="checkbox" />
+            <span>我确认投稿为本人原创或已获授权，并同意上述声明（{{ TERMS_VERSION }}）</span>
+          </label>
+        </div>
 
         <div class="action-row">
           <button class="btn" type="submit" :disabled="!canSubmit">
