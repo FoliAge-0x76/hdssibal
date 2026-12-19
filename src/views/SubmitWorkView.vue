@@ -19,7 +19,6 @@ import {
   FILE_ROLES,
   MAX_TOTAL_BYTES,
   TERMS_VERSION,
-  bgSizeHint,
   formatBytes,
   makeThumbnail,
   sumBytes,
@@ -50,13 +49,11 @@ const chartMeta = ref<MaidataMeta | null>(null)
 const chartTitle = computed(() => (chartMeta.value?.title ?? '').trim())
 /** works.title 有 2–60 字的库约束，超长曲名截断保存（完整曲名仍在 maidata.txt / 详情页展示） */
 const titleForSubmit = computed(() => chartTitle.value.slice(0, 60))
-const titleTruncated = computed(() => chartTitle.value.length > 60)
 
 const files = ref<Record<WorkFileRole, File | null>>({ track: null, chart: null, bg: null })
 const fileErrors = ref<Record<WorkFileRole, string | null>>({ track: null, chart: null, bg: null })
 const checking = ref<Record<WorkFileRole, boolean>>({ track: false, chart: false, bg: false })
 const thumbBlob = ref<Blob | null>(null)
-const thumbHint = ref<string | null>(null)
 
 const submitting = ref(false)
 const stage = ref('')
@@ -71,7 +68,6 @@ const anonymousEvent = computed(() => event.value?.format === 'solo_no_name')
 const total = computed(() => sumBytes(files.value))
 const overLimit = computed(() => totalError(files.value))
 const remaining = computed(() => Math.max(0, MAX_TOTAL_BYTES - total.value))
-const bgHint = computed(() => bgSizeHint(files.value))
 
 const blockers = computed(() => {
   const list: string[] = []
@@ -79,7 +75,7 @@ const blockers = computed(() => {
   if (!canSubmitNow.value) list.push('该活动当前不接受投稿')
   if (session.userId && !registered.value) list.push('请先在会场页报名')
   if (files.value.chart && chartTitle.value.length < 2) {
-    list.push('maidata.txt 里没有可用的 &title，无法确定作品标题')
+    list.push('maidata.txt 里没有可用的 &title')
   }
   if (!files.value.track) list.push('还缺：track.mp3')
   if (!files.value.chart) list.push('还缺：maidata.txt')
@@ -136,7 +132,6 @@ async function signUp(): Promise<void> {
 
 function resetThumb(): void {
   thumbBlob.value = null
-  thumbHint.value = null
 }
 
 async function onFileChange(role: WorkFileRole, picked: Event): Promise<void> {
@@ -167,11 +162,7 @@ async function onFileChange(role: WorkFileRole, picked: Event): Promise<void> {
     }
 
     if (role === 'bg') {
-      const thumb = await makeThumbnail(file)
-      thumbBlob.value = thumb
-      thumbHint.value = thumb
-        ? null
-        : '浏览器未能生成缩略图，作品墙卡片会退回占位图（不影响投稿）'
+      thumbBlob.value = await makeThumbnail(file)
     }
   } finally {
     checking.value[role] = false
@@ -221,10 +212,6 @@ watch([slug, () => session.userId], ([value]) => void load(value))
   <section class="hero">
     <p class="hero__eyebrow">Submit</p>
     <h1 class="hero__title">我要投稿</h1>
-    <p class="hero__lead">
-      三件套必须齐备：<strong>track.mp3</strong> + <strong>maidata.txt</strong> +
-      <strong>bg.png / bg.jpg</strong>，三件合计 ≤ 10 MB。投稿免人工审核，但会经过自动校验。
-    </p>
   </section>
 
   <p v-if="loadError" class="notice notice--error" role="status">{{ loadError }}</p>
@@ -239,7 +226,6 @@ watch([slug, () => session.userId], ([value]) => void load(value))
   <p v-else-if="session.initializing" class="notice" role="status">正在确认登录状态…</p>
 
   <section v-else-if="!session.user" class="panel">
-    <p class="panel__text">投稿需要先用 GitHub 登录。</p>
     <div class="action-row">
       <button
         class="btn"
@@ -262,7 +248,6 @@ watch([slug, () => session.userId], ([value]) => void load(value))
 
     <section v-if="!registered" class="panel">
       <h2 class="panel__title">先完成报名</h2>
-      <p class="panel__text">只有已报名选手可以投稿。</p>
       <div class="action-row">
         <button
           v-if="state?.canSignup"
@@ -281,26 +266,14 @@ watch([slug, () => session.userId], ([value]) => void load(value))
 
     <form v-else class="apply-form" @submit.prevent="onSubmit">
       <section class="panel">
-        <h2 class="panel__title">作品信息</h2>
-
         <label class="field">
-          <span class="field__label">参赛活动 <em>*</em></span>
+          <span class="field__label">参赛活动</span>
           <select class="field__input" :value="slug" @change="onEventChange">
             <option v-for="item in submitEvents" :key="item.id" :value="item.slug">
               {{ item.title }}
             </option>
           </select>
-          <span class="field__hint">只列出当前处于投稿期的活动；一件作品只能投一届。</span>
         </label>
-
-        <div class="field">
-          <span class="field__label">作品标题</span>
-          <p v-if="chartTitle" class="chart-title-preview">{{ titleForSubmit }}</p>
-          <p v-else class="field__hint">选择 maidata.txt 后自动填入其中的 &amp;title（无需手动填写）。</p>
-          <span v-if="titleTruncated" class="field__hint">
-            曲名共 {{ chartTitle.length }} 字，超过 60 字上限，已截取前 60 字作为作品标题。
-          </span>
-        </div>
 
         <label class="field">
           <span class="field__label">作品简介（可选）</span>
@@ -310,15 +283,7 @@ watch([slug, () => session.userId], ([value]) => void load(value))
             rows="4"
             maxlength="300"
           ></textarea>
-          <span class="field__hint">{{ description.length }}/300</span>
         </label>
-      </section>
-
-      <section class="panel">
-        <h2 class="panel__title">投稿三件套</h2>
-        <p class="panel__text">
-          文件名必须与下面完全一致（大小写不敏感），请先重命名再选择文件。
-        </p>
 
         <div class="file-list">
           <div v-for="role in FILE_ROLES" :key="role" class="file-box">
@@ -335,10 +300,8 @@ watch([slug, () => session.userId], ([value]) => void load(value))
             <p v-if="checking[role]" class="field__hint">正在校验…</p>
             <p v-else-if="fileErrors[role]" class="field__error">{{ fileErrors[role] }}</p>
             <p v-else-if="files[role]" class="field__hint">
-              已选择 {{ files[role]!.name }}（{{ formatBytes(files[role]!.size) }}）
+              {{ formatBytes(files[role]!.size) }}
             </p>
-            <p v-else class="field__hint">{{ FILE_HINTS[role].hint }}</p>
-            <p v-if="role === 'bg' && thumbHint" class="field__hint">{{ thumbHint }}</p>
           </div>
         </div>
 
@@ -346,29 +309,19 @@ watch([slug, () => session.userId], ([value]) => void load(value))
           已选合计 <strong>{{ formatBytes(total) }}</strong> / 10 MB，剩余
           {{ formatBytes(remaining) }}
         </p>
-        <p v-if="overLimit" class="field__error">{{ overLimit }}</p>
-        <p v-if="bgHint" class="field__hint">{{ bgHint }}</p>
-      </section>
 
-      <section class="panel">
-        <h2 class="panel__title">原创与授权声明</h2>
-        <p class="panel__text">
-          上传即授权平台在站内存储、展示并提供下载；作品版权与合规责任由投稿者承担，侵权内容可投诉下架。
-        </p>
         <label class="field field--inline">
           <input v-model="acceptedTerms" type="checkbox" />
           <span>我确认投稿为本人原创或已获授权，并同意上述声明（{{ TERMS_VERSION }}）</span>
         </label>
-      </section>
 
-      <section class="panel">
-        <h2 class="panel__title">提交</h2>
         <ul v-if="blockers.length" class="state-list">
           <li v-for="hint in blockers" :key="hint">
             <span class="badge">待补</span>
             <span>{{ hint }}</span>
           </li>
         </ul>
+
         <div class="action-row">
           <button class="btn" type="submit" :disabled="!canSubmit">
             {{ submitting ? stage || '提交中…' : '提交作品' }}
