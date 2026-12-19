@@ -1268,28 +1268,17 @@ section + section {
   color: #6b21a8;
 }
 
-/* 三件套下载：一行——标题在左，预估体积与「下载」按钮右对齐，体积与按钮底部对齐 */
-.work-download {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.5rem 0.75rem;
+/* 作品详情操作行：返回与下载同一行左对齐，体积以括号跟在下载按钮右侧 */
+.work-actions {
+  align-items: center;
+  gap: 0.5rem;
 }
 
-.work-download__title {
-  margin: 0 auto 0 0;
-}
-
-.work-download__size {
-  padding-bottom: 0.15rem;
+.work-actions__size {
+  margin-top: 0.6rem;
   color: var(--text-muted);
-  font-size: 0.82rem;
-  line-height: 1;
-}
-
-.work-download__error {
-  flex-basis: 100%;
-  margin: 0;
+  font-size: 0.8rem;
+  white-space: nowrap;
 }
 
 .work-description {

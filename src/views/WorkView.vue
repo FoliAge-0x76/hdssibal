@@ -218,20 +218,20 @@ function formatDate(value: string): string {
         <h1 class="hero__title work-hero__title">{{ work.title }}</h1>
         <p class="hero__lead">作者：{{ work.author_display }}</p>
 
-        <dl v-if="meta" class="work-meta">
-          <div v-if="meta.title && meta.title !== work.title">
+        <dl class="work-meta">
+          <div v-if="meta?.title && meta.title !== work.title">
             <dt>曲名</dt>
             <dd>{{ meta.title }}</dd>
           </div>
-          <div v-if="meta.artist">
+          <div v-if="meta?.artist">
             <dt>曲目作者</dt>
             <dd>{{ meta.artist }}</dd>
           </div>
-          <div v-if="meta.designers.length">
+          <div v-if="meta?.designers.length">
             <dt>谱面作者</dt>
             <dd>{{ meta.designers.join(' / ') }}</dd>
           </div>
-          <div v-if="meta.difficulties.length">
+          <div v-if="meta?.difficulties.length">
             <dt>难度</dt>
             <dd class="work-meta__chips">
               <span
@@ -245,17 +245,18 @@ function formatDate(value: string): string {
               </span>
             </dd>
           </div>
-          <div v-if="meta.bpm">
+          <div v-if="meta?.bpm">
             <dt>BPM</dt>
             <dd>{{ meta.bpm }}</dd>
           </div>
+          <div>
+            <dt>投稿时间</dt>
+            <dd>{{ formatDate(work.created_at) }}</dd>
+          </div>
         </dl>
 
-        <div class="event-hero__status">
-          <span class="badge">作品编号 {{ work.id.slice(0, 8) }}</span>
-          <span class="badge">投稿于 {{ formatDate(work.created_at) }}</span>
-          <span class="badge">三件套合计 {{ formatBytes(work.total_bytes) }}</span>
-          <span v-if="work.status !== 'published'" class="badge">状态：{{ work.status }}</span>
+        <div v-if="work.status !== 'published'" class="event-hero__status">
+          <span class="badge">状态：{{ work.status }}</span>
         </div>
 
         <p v-if="work.status !== 'published'" class="notice" role="status">
@@ -263,31 +264,24 @@ function formatDate(value: string): string {
           <template v-if="isOwner">下架原因：{{ work.removed_reason || '未填写' }}</template>
         </p>
 
-        <div v-if="event" class="action-row">
-          <RouterLink class="btn btn--ghost" :to="`/events/${event.slug}`">
-            返回「{{ event.title }}」会场
+        <div class="action-row work-actions">
+          <RouterLink v-if="event" class="btn btn--ghost" :to="`/events/${event.slug}`">
+            返回会场
           </RouterLink>
+          <button class="btn" type="button" :disabled="zipBusy" @click="downloadZip">
+            {{ zipBusy ? '…' : '下载' }}
+          </button>
+          <span class="work-actions__size">（{{ formatBytes(work.total_bytes) }}）</span>
         </div>
+
+        <p v-if="linkError" class="notice notice--error" role="status">{{ linkError }}</p>
+        <p v-if="zipError" class="notice notice--error" role="status">{{ zipError }}</p>
       </div>
     </section>
 
     <section v-if="work.description" class="panel">
       <h2 class="panel__title">作品简介</h2>
       <p class="panel__text work-description">{{ work.description }}</p>
-    </section>
-
-    <section class="panel work-download" aria-labelledby="download-title">
-      <h2 id="download-title" class="panel__title work-download__title">三件套下载</h2>
-      <span class="work-download__size">{{ formatBytes(work.total_bytes) }}</span>
-      <button class="btn" type="button" :disabled="zipBusy" @click="downloadZip">
-        {{ zipBusy ? '…' : '下载' }}
-      </button>
-      <p v-if="linkError" class="notice notice--error work-download__error" role="status">
-        {{ linkError }}
-      </p>
-      <p v-if="zipError" class="notice notice--error work-download__error" role="status">
-        {{ zipError }}
-      </p>
     </section>
   </template>
 </template>
