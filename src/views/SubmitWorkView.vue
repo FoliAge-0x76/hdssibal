@@ -264,7 +264,7 @@ watch([slug, () => session.userId], ([value]) => void load(value))
       </div>
     </section>
 
-    <form v-else class="apply-form" @submit.prevent="onSubmit">
+    <form v-else class="apply-form apply-form--work" @submit.prevent="onSubmit">
       <section class="panel">
         <label class="field">
           <span class="field__label">参赛活动</span>
@@ -310,17 +310,14 @@ watch([slug, () => session.userId], ([value]) => void load(value))
           {{ formatBytes(remaining) }}
         </p>
 
+        <p class="panel__text">
+          上传即授权平台在站内存储、展示并提供下载；作品版权与合规责任由投稿者承担，侵权内容可投诉下架。
+        </p>
+
         <label class="field field--inline">
           <input v-model="acceptedTerms" type="checkbox" />
           <span>我确认投稿为本人原创或已获授权，并同意上述声明（{{ TERMS_VERSION }}）</span>
         </label>
-
-        <ul v-if="blockers.length" class="state-list">
-          <li v-for="hint in blockers" :key="hint">
-            <span class="badge">待补</span>
-            <span>{{ hint }}</span>
-          </li>
-        </ul>
 
         <div class="action-row">
           <button class="btn" type="submit" :disabled="!canSubmit">

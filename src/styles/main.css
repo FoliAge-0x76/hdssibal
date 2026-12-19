@@ -699,6 +699,11 @@ section + section {
   gap: 1rem;
 }
 
+/* 投稿表单：字段标题比通用表单大一档 */
+.apply-form--work .field__label {
+  font-size: 1rem;
+}
+
 .field {
   display: grid;
   gap: 0.35rem;
