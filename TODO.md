@@ -80,6 +80,7 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 - [ ] 活动会场页的「申请删除」完整回归（当前只有入口与待审提示）
 - [x] 作品详情页 `/works/:id`（1:1 封面居左 + 标题信息居右、简介、一键下载三件套 zip，浏览器端 fflate 打包）
 - [x] 详情页从 `maidata.txt` 解析元信息（曲名 / 曲目作者 / 谱面作者 / 难度 / BPM）—— `src/lib/maidata.ts`
+- [x] 投稿不再手填标题，改用 maidata `&title`；详情页难度改为彩色数字框（majdata 风格），eyebrow 改为 Chart
 - [x] 作品墙封面改 1:1、缩略图生成改 1:1（400×400 WebP）
 - [ ] 排行榜页 `/events/:slug/leaderboard`
 - [x] 投稿页 `/events/:slug/submit`：三件套选择、文件名/类型/UTF-8/总容量校验、缩略图生成、SHA-256 查重、失败回滚

@@ -5,6 +5,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useNowClock } from '@/composables/useNowClock'
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
 import { deriveEventState } from '@/lib/eventStatus'
+import { parseMaidata, type MaidataMeta } from '@/lib/maidata'
 import {
   getEventBySlug,
   isRegistered,
@@ -41,10 +42,16 @@ const registered = ref(false)
 const loading = ref(true)
 const loadError = ref<string | null>(cloudbaseConfigError?.message ?? null)
 
-const title = ref('')
 const authorDisplay = ref('')
 const description = ref('')
 const acceptedTerms = ref(false)
+
+/** 作品标题不再手动填写：从 maidata.txt 的 &title 解析 */
+const chartMeta = ref<MaidataMeta | null>(null)
+const chartTitle = computed(() => (chartMeta.value?.title ?? '').trim())
+/** works.title 有 2–60 字的库约束，超长曲名截断保存（完整曲名仍在 maidata.txt / 详情页展示） */
+const titleForSubmit = computed(() => chartTitle.value.slice(0, 60))
+const titleTruncated = computed(() => chartTitle.value.length > 60)
 
 const files = ref<Record<WorkFileRole, File | null>>({ track: null, chart: null, bg: null })
 const fileErrors = ref<Record<WorkFileRole, string | null>>({ track: null, chart: null, bg: null })
@@ -70,8 +77,9 @@ const blockers = computed(() => {
   if (!event.value) return list
   if (!canSubmitNow.value) list.push('该活动当前不接受投稿')
   if (session.userId && !registered.value) list.push('请先在会场页报名')
-  const trimmedTitle = title.value.trim()
-  if (trimmedTitle.length < 2 || trimmedTitle.length > 60) list.push('作品标题需为 2–60 字')
+  if (files.value.chart && chartTitle.value.length < 2) {
+    list.push('maidata.txt 里没有可用的 &title，无法确定作品标题')
+  }
   if (!authorDisplay.value.trim()) list.push('请填写作者显示名')
   if (!files.value.track) list.push('还缺：track.mp3')
   if (!files.value.chart) list.push('还缺：maidata.txt')
@@ -139,6 +147,7 @@ async function onFileChange(role: WorkFileRole, picked: Event): Promise<void> {
   const file = input.files?.[0] ?? null
   fileErrors.value[role] = null
   if (role === 'bg') resetThumb()
+  if (role === 'chart') chartMeta.value = null
   if (!file) {
     files.value[role] = null
     return
@@ -155,6 +164,10 @@ async function onFileChange(role: WorkFileRole, picked: Event): Promise<void> {
     }
 
     files.value[role] = file
+
+    if (role === 'chart') {
+      chartMeta.value = parseMaidata(await file.text())
+    }
 
     if (role === 'bg') {
       const thumb = await makeThumbnail(file)
@@ -182,7 +195,7 @@ async function onSubmit(): Promise<void> {
     const workId = await submitWork({
       eventId: event.value.id,
       userId: session.userId,
-      title: title.value.trim(),
+      title: titleForSubmit.value,
       authorDisplay: authorDisplay.value.trim(),
       description: description.value.trim() || null,
       termsVersion: TERMS_VERSION,
@@ -282,11 +295,14 @@ watch([slug, () => session.userId], ([value]) => void load(value))
           <span class="field__hint">只列出当前处于投稿期的活动；一件作品只能投一届。</span>
         </label>
 
-        <label class="field">
-          <span class="field__label">作品标题 <em>*</em></span>
-          <input v-model="title" class="field__input" type="text" maxlength="60" />
-          <span class="field__hint">{{ title.length }}/60</span>
-        </label>
+        <div class="field">
+          <span class="field__label">作品标题</span>
+          <p v-if="chartTitle" class="chart-title-preview">{{ titleForSubmit }}</p>
+          <p v-else class="field__hint">选择 maidata.txt 后自动填入其中的 &amp;title（无需手动填写）。</p>
+          <span v-if="titleTruncated" class="field__hint">
+            曲名共 {{ chartTitle.length }} 字，超过 60 字上限，已截取前 60 字作为作品标题。
+          </span>
+        </div>
 
         <label class="field">
           <span class="field__label">作者显示名 <em>*</em></span>

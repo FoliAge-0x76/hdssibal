@@ -214,7 +214,7 @@ function formatDate(value: string): string {
       </div>
 
       <div class="work-hero__body">
-        <p class="hero__eyebrow">Work</p>
+        <p class="hero__eyebrow">Chart</p>
         <h1 class="hero__title work-hero__title">{{ work.title }}</h1>
         <p class="hero__lead">作者：{{ work.author_display }}</p>
 
@@ -234,8 +234,14 @@ function formatDate(value: string): string {
           <div v-if="meta.difficulties.length">
             <dt>难度</dt>
             <dd class="work-meta__chips">
-              <span v-for="item in meta.difficulties" :key="item.index" class="badge">
-                {{ item.level ? `${item.name} ${item.level}` : item.name }}
+              <span
+                v-for="item in meta.difficulties"
+                :key="item.index"
+                class="diff-box"
+                :class="`diff-box--${item.index}`"
+                :title="`${item.name}${item.level ? ' ' + item.level : ''}`"
+              >
+                {{ item.level || item.name.slice(0, 1) }}
               </span>
             </dd>
           </div>
@@ -270,18 +276,18 @@ function formatDate(value: string): string {
       <p class="panel__text work-description">{{ work.description }}</p>
     </section>
 
-    <section class="panel" aria-labelledby="download-title">
-      <h2 id="download-title" class="panel__title">三件套下载</h2>
-
-      <p v-if="linkError" class="notice notice--error" role="status">{{ linkError }}</p>
-      <p v-if="zipError" class="notice notice--error" role="status">{{ zipError }}</p>
-
-      <div class="work-download">
-        <span class="work-download__size">{{ formatBytes(work.total_bytes) }}</span>
-        <button class="btn" type="button" :disabled="zipBusy" @click="downloadZip">
-          {{ zipBusy ? '…' : '下载' }}
-        </button>
-      </div>
+    <section class="panel work-download" aria-labelledby="download-title">
+      <h2 id="download-title" class="panel__title work-download__title">三件套下载</h2>
+      <span class="work-download__size">{{ formatBytes(work.total_bytes) }}</span>
+      <button class="btn" type="button" :disabled="zipBusy" @click="downloadZip">
+        {{ zipBusy ? '…' : '下载' }}
+      </button>
+      <p v-if="linkError" class="notice notice--error work-download__error" role="status">
+        {{ linkError }}
+      </p>
+      <p v-if="zipError" class="notice notice--error work-download__error" role="status">
+        {{ zipError }}
+      </p>
     </section>
   </template>
 </template>

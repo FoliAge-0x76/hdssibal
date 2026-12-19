@@ -1131,6 +1131,18 @@ section + section {
   color: var(--danger);
 }
 
+/* 投稿表单：从 maidata.txt 解析出的曲名（只读展示） */
+.chart-title-preview {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.95rem;
+  word-break: break-word;
+}
+
 /* 作品详情：封面 1:1 在左，标题等信息在右 */
 .work-hero {
   display: grid;
@@ -1214,16 +1226,70 @@ section + section {
   gap: 0.35rem;
 }
 
-/* 三件套下载：只有一个「下载」按钮与预估体积 */
+/* 难度色块：颜色代表难度（Basic 绿 / Advanced 橙 / Expert 红 / Master 紫 / Re:MASTER 白） */
+.diff-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.1rem;
+  height: 1.7rem;
+  padding: 0 0.45rem;
+  border-radius: 0.35rem;
+  background: var(--text-muted);
+  color: #14110f;
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.diff-box--1 {
+  background: #3fcf78;
+  color: #052e16;
+}
+
+.diff-box--2 {
+  background: #ffa02b;
+  color: #3b1d00;
+}
+
+.diff-box--3 {
+  background: #ef4b4b;
+  color: #fff;
+}
+
+.diff-box--4 {
+  background: #9b5de5;
+  color: #fff;
+}
+
+.diff-box--5 {
+  background: #f3ecff;
+  color: #6b21a8;
+}
+
+/* 三件套下载：一行——标题在左，预估体积与「下载」按钮右对齐，体积与按钮底部对齐 */
 .work-download {
   display: flex;
-  align-items: center;
-  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 0.75rem;
+}
+
+.work-download__title {
+  margin: 0 auto 0 0;
 }
 
 .work-download__size {
+  padding-bottom: 0.15rem;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: 0.82rem;
+  line-height: 1;
+}
+
+.work-download__error {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 .work-description {
