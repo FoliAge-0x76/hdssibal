@@ -12,12 +12,14 @@ import {
   listMyRequests,
   listRegistrants,
   listWorks,
+  registerForEvent,
   submitEventRequest,
   type EventRecord,
   type EventRequest,
   type Registrant,
   type WorkCard,
 } from '@/lib/rdb'
+import { getWorkThumbUrl } from '@/lib/storage'
 import { useSessionStore } from '@/stores/session'
 
 const route = useRoute()
@@ -57,6 +59,26 @@ const isOwner = computed(
   () => Boolean(session.userId) && event.value?.owner_id === session.userId,
 )
 const canManage = computed(() => isOwner.value || session.isAdmin)
+
+const isRegistered = computed(
+  () => Boolean(session.userId) && registrants.value.some((item) => item.user_id === session.userId),
+)
+const signupBusy = ref(false)
+const actionError = ref<string | null>(null)
+
+async function signUp(): Promise<void> {
+  if (!event.value || !session.userId) return
+  signupBusy.value = true
+  actionError.value = null
+  try {
+    await registerForEvent(event.value.id, session.userId)
+    registrants.value = await listRegistrants(event.value.id)
+  } catch (caught) {
+    actionError.value = caught instanceof Error ? caught.message : '报名失败'
+  } finally {
+    signupBusy.value = false
+  }
+}
 
 const pendingRequest = computed(() =>
   myRequests.value.find(
@@ -233,11 +255,47 @@ function formatDate(value: string): string {
     <section class="panel" aria-labelledby="actions-title">
       <h2 id="actions-title" class="panel__title">我要参加</h2>
       <p class="panel__text">
-        报名与投稿功能正在接入中。当前阶段：<strong>{{ state.hint }}</strong>
+        当前阶段：<strong>{{ state.hint }}</strong>
       </p>
+      <p v-if="actionError" class="notice notice--error" role="status">{{ actionError }}</p>
+
       <div class="action-row">
-        <button class="btn btn--ghost" type="button" disabled>报名（即将开放）</button>
-        <button class="btn btn--ghost" type="button" disabled>我要投稿（即将开放）</button>
+        <template v-if="!session.user">
+          <button
+            class="btn"
+            type="button"
+            :disabled="session.pending || session.initializing"
+            @click="session.signInWithGitHub()"
+          >
+            登录后报名 / 投稿
+          </button>
+        </template>
+
+        <template v-else>
+          <button
+            v-if="!isRegistered && state.canSignup"
+            class="btn"
+            type="button"
+            :disabled="signupBusy"
+            @click="signUp"
+          >
+            {{ signupBusy ? '报名中…' : '报名参加' }}
+          </button>
+          <span v-else-if="isRegistered" class="badge">已报名</span>
+          <span v-else class="badge">报名期已结束</span>
+
+          <RouterLink
+            v-if="state.canSubmit && isRegistered"
+            class="btn"
+            :to="`/events/${event.slug}/submit`"
+          >
+            我要投稿
+          </RouterLink>
+          <button v-else class="btn btn--ghost" type="button" disabled>
+            {{ state.canSubmit ? '报名后才能投稿' : '当前不接受投稿' }}
+          </button>
+        </template>
+
         <RouterLink class="btn btn--ghost" to="/about">先看投稿须知</RouterLink>
       </div>
     </section>
@@ -269,10 +327,22 @@ function formatDate(value: string): string {
 
       <div v-if="works.length" class="work-grid">
         <article v-for="work in works" :key="work.id" class="work-card">
-          <div class="work-card__cover" aria-hidden="true">
-            <span>{{ work.title.slice(0, 1) }}</span>
-          </div>
-          <h3 class="work-card__title">{{ work.title }}</h3>
+          <RouterLink
+            class="work-card__cover"
+            :to="`/works/${work.id}`"
+            :aria-label="`${work.title} 详情`"
+          >
+            <img
+              v-if="work.thumb_path"
+              :src="getWorkThumbUrl(work.thumb_path)"
+              :alt="`${work.title} 封面`"
+              loading="lazy"
+            />
+            <span v-else>{{ work.title.slice(0, 1) }}</span>
+          </RouterLink>
+          <h3 class="work-card__title">
+            <RouterLink :to="`/works/${work.id}`">{{ work.title }}</RouterLink>
+          </h3>
           <p class="work-card__author">{{ work.author_display }}</p>
         </article>
       </div>

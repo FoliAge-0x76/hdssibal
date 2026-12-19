@@ -32,9 +32,9 @@ const recent = computed(() => {
 
 const roadmap = [
   { state: '已就绪', text: '站点骨架、路由、深浅色主题与静态托管回退规则' },
-  { state: '已就绪', text: 'GitHub 登录、活动列表与活动会场页' },
-  { state: '进行中', text: '报名、投稿三件套上传与评分' },
-  { state: '待开工', text: '排行榜、管理后台与往届归档' },
+  { state: '已就绪', text: 'GitHub 登录、活动列表与会场页、活动申请审核' },
+  { state: '已就绪', text: '报名与投稿三件套上传（track.mp3 / maidata.txt / bg.*）' },
+  { state: '进行中', text: '评分、排行榜、管理后台与往届归档' },
 ]
 
 onMounted(async () => {
@@ -86,7 +86,7 @@ onMounted(async () => {
   <section class="panel" aria-labelledby="status-title">
     <h2 id="status-title" class="panel__title">会场正在搭建中</h2>
     <p class="panel__text">
-      作品墙、投稿与评分功能将陆续开放。当前可以先浏览活动、用 GitHub 登录。
+      活动浏览、报名与投稿三件套已开放；评分与排行榜将陆续上线。
     </p>
     <ul class="state-list">
       <li v-for="item in roadmap" :key="item.text">

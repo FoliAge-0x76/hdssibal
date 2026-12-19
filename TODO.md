@@ -70,17 +70,19 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 - [x] 活动申请与审核流（`event_requests` 表、审核 RPC、`/events/new`、`/admin/reviews`，见 REQUIREMENTS 8.10）
 - [x] 云存储 `covers` bucket + RLS（`db/migrations/0004_event_cover_storage.sql`）；活动封面上传与卡片展示已实测
 - [ ] 把 migration `0003_event_requests` 的 SQL 补进 `db/migrations/`（目前只存在于远端迁移历史，可用 MCP `managePgDatabase action=fetchMigration` 取回）
-- [ ] 三身份回归（匿名 / 普通用户 / 管理员逐项验证越权被拒）
-- [ ] Storage：建 `works` bucket，配置访问规则、10 MB 上限与 MIME 白名单（CloudBase 云存储）
-- [ ] `src/lib/storage.ts` 扩展为三件套适配层（upload / download / remove），隔离 CloudBase 存储 SDK，便于切 R2
-- [x] 活动列表页 `/events` 与活动会场页 `/events/:slug`（封面 + 倒计时 + 五时间点时间轴 + 规则渲染 + 报名名单 + 作品墙骨架）
+- [ ] 三身份回归（匿名 / 普通用户 / 管理员逐项验证越权被拒）—— 目前已用 SQL 模拟验证过投稿侧策略（未报名不可上传、缺文件不可发布）
+- [x] Storage：建 `works` bucket + RLS + 发布校验触发器（`db/migrations/0006_works_storage.sql`）
+- [x] `src/lib/storage.ts` 扩展为三件套适配层（`uploadWorkObject` / `removeWorkObjects` / `createWorkDownloadUrl` / `getWorkThumbUrl`）
+- [x] 活动列表页 `/events` 与活动会场页 `/events/:slug`（封面 + 倒计时 + 五时间点时间轴 + 规则渲染 + 报名名单 + 作品墙 + 缩略图）
 - [x] 主页「最近的活动」区块
 - [x] 活动申请表单 `/events/new`：标题、副标题、封面上传、Markdown 详情、五时间点、比赛类型、赛制、邀请赛名单
 - [x] 活动审核页 `/admin/reviews`：待审队列、通过 / 驳回
 - [ ] 活动会场页的「申请删除」完整回归（当前只有入口与待审提示）
-- [ ] 作品详情页、排行榜页
-- [ ] 投稿页：三件套选择、文件名/类型/UTF-8/总容量校验、缩略图生成、失败回滚
-- [ ] 报名按钮与报名写入（`registrations`）
+- [x] 作品详情页 `/works/:id`（封面、标题、作者、简介、三件套下载按钮）
+- [ ] 排行榜页 `/events/:slug/leaderboard`
+- [x] 投稿页 `/events/:slug/submit`：三件套选择、文件名/类型/UTF-8/总容量校验、缩略图生成、SHA-256 查重、失败回滚
+- [x] 报名按钮与报名写入（`registrations`，受报名窗口 RLS 约束）
+- [ ] 投稿期内编辑 / 删除自己的作品（替换文件重新校验）
 - [ ] 存储用量与出网监控 + R2 切换预案（阈值见 REQUIREMENTS 12.8）
 - [x] 按 v1.2 更新 Mermaid 图（E-R 图去掉 `link_domains`；投稿时序图与投稿表单图改为三件套）
 - [ ] ESLint + Prettier 配置

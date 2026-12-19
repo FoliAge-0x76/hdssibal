@@ -228,20 +228,8 @@ Copy-Item .env.example .env.local
 | `VITE_CLOUDBASE_ENV_ID` | 云开发控制台 → 环境 → 环境总览 | ✅ |
 | `VITE_CLOUDBASE_REGION` | 固定 `ap-shanghai`（新加坡环境填 `ap-singapore`） | ✅ |
 | `VITE_CLOUDBASE_PUBLISHABLE_KEY` | 云开发控制台 → 环境 → API Key 配置 | ✅ |
-| `VITE_CLOUDBASE_PGSTORE_BUCKET` | 云存储 bucket 名，当前固定 `covers`（见 4.3） | 推荐 |
-| `VITE_CLOUDBASE_STORAGE_DOMAIN` | 控制台的云存储 CDN 域名 | 可选 |
-
-### 4.3 云存储：PG 模式的 bucket 与 RLS
-
-PG 模式**没有**传统意义的默认存储桶，云存储的元数据就在 `storage.buckets` / `storage.objects` 两张 PG 表里：
-
-- 表级 GRANT 已由平台放开，**唯一起作用的是 RLS Policy**；平台默认一条 policy 都不建，所以不写策略时上传和读取全是 403。
-- bucket 通过 `storage.buckets` 一行数据表示（`public = true` 只是标记，**真正放开读权限的是 policy**）。
-- 客户端用 `app.storage.from(bucket).upload() / getPublicUrl()`，走 `@cloudbase/js-sdk/storage`；返回的公网地址形如
-  `https://<envId>.api.tcloudbasegateway.com/v1/storages/object/public/<bucket>/<path>`。
-- 建桶与三条策略的 SQL 见 [`db/migrations/0004_event_cover_storage.sql`](../db/migrations/0004_event_cover_storage.sql)。
-- 前端适配层是 [`src/lib/storage.ts`](../src/lib/storage.ts)：配了 `VITE_CLOUDBASE_PGSTORE_BUCKET` 就走 bucket，否则退回 legacy `uploadFile`（PG 模式下 legacy 桶不存在，会报 `STORAGE_BUCKET_NOT_FOUND`）。
-
+| `VITE_CLOUDBASE_COVERS_BUCKET` | 活动封面 bucket，默认 `covers` | 可选 |
+| `VITE_CLOUDBASE_WORKS_BUCKET` | 投稿三件套 bucket，默认 `works` | 可选 |
 
 ### 4.1 三个必踩的坑
 
@@ -258,6 +246,25 @@ PG 模式**没有**传统意义的默认存储桶，云存储的元数据就在 
 | `RESEND_API_KEY` | **仅**云函数的环境变量 | 同上 |
 
 > `service_role` key 会**绕过所有 RLS 策略**。一旦它进入前端产物或被加上 `VITE_` 前缀，等同于把数据库的写权限完全公开。这类问题在代码评审时属于**必须打回**的级别。
+
+### 4.3 云存储：PG 模式的 bucket 与 RLS
+
+PG 模式**没有**传统意义的默认存储桶，云存储的元数据就在 `storage.buckets` / `storage.objects` 两张 PG 表里：
+
+- 表级 GRANT 已由平台放开，**唯一起作用的是 RLS Policy**；平台默认一条 policy 都不建，所以不写策略时上传和读取全是 403。
+- bucket 通过 `storage.buckets` 一行数据表示（`public = true` 只是标记，**真正放开读权限的是 policy**）。
+- 客户端用 `app.storage.from(bucket).upload() / getPublicUrl() / createSignedUrl()`，走 `@cloudbase/js-sdk/storage`；返回的公网地址形如
+  `https://<envId>.api.tcloudbasegateway.com/v1/storages/object/public/<bucket>/<path>`。
+- **两个 bucket、两套权限**（建桶与策略都写在迁移里，客户端没有建桶权限）：
+
+  | bucket | 迁移 | 读取 | 写入 |
+  |---|---|---|---|
+  | `covers` | [`0004_event_cover_storage.sql`](../db/migrations/0004_event_cover_storage.sql) | 匿名可读 | 登录用户（`event-covers/` 前缀） |
+  | `works` | [`0006_works_storage.sql`](../db/migrations/0006_works_storage.sql) | 登录用户可读；匿名**只能**读 `%/thumb.webp` | 已报名、投稿期内的用户，文件名固定 |
+
+- 三件套的写入策略以「当前用户已报名某届、且该届处于投稿期」为闸门（`registrations ⋈ events`），并限制路径为 `{uuid}/track.mp3`、`{uuid}/maidata.txt`、`{uuid}/bg.png`（或 `bg.jpg`）、`{uuid}/thumb.webp`。
+- 发布作品时由触发器 `guard_works_files()` 复核 `storage.objects` 里三件套真实存在，且 `metadata.size` / `mimetype` 与 `works` 行一致 —— 这就是「后端强校验」在 PG 模式下的落点。
+- 前端适配层是 [`src/lib/storage.ts`](../src/lib/storage.ts)：只暴露 `uploadEventCover / uploadWorkObject / removeWorkObjects / createWorkDownloadUrl / getWorkThumbUrl`，业务代码不直接 import 存储 SDK。
 
 ---
 
@@ -371,9 +378,13 @@ npm run typecheck  # 类型检查（vue-tsc）
 | 登录失败提示找不到 provider / 身份源 | OAuth 身份源的 Id 不是 `github`，或身份源未启用 | 控制台把身份源 Id 设为 `github` 并启用，或同步修改 `src/stores/session.ts` 里的 `provider` |
 | 投稿时提示「文件不合法」但说不出原因 | 校验只做了扩展名，没做文件名 / magic bytes / 编码 / 总容量 | 按 REQUIREMENTS 6.3 的校验清单逐项实现，错误提示必须指明文件与修正方式 |
 | 上传成功但作品页 404 / 图片裂开 | 对象路径与 `works` 表记录不一致，或 bucket 读权限没开 | 核对 `works/{work_id}/{固定文件名}` 约定；检查 `storage.objects` 的 RLS 与 bucket 可见性 |
-| 上传报 `STORAGE_BUCKET_NOT_FOUND` | PG 模式下没有 legacy 存储桶（`uploadFile` 走不通） | 设 `VITE_CLOUDBASE_PGSTORE_BUCKET`，并按 4.3 建桶 + 写 RLS |
-| 上传返回 403，body 里没有可读信息 | `storage.objects` 上没有 INSERT policy，或 bucket 不是 `public` | 执行 `db/migrations/0004_event_cover_storage.sql`；确认 `storage.buckets.public = true` |
+| 上传报 `STORAGE_BUCKET_NOT_FOUND` | PG 模式下没有 legacy 存储桶（`uploadFile` 走不通） | 按 4.3 建桶 + 写 RLS；bucket 名在 `VITE_CLOUDBASE_COVERS_BUCKET` / `VITE_CLOUDBASE_WORKS_BUCKET` |
+| 上传返回 403，body 里没有可读信息 | `storage.objects` 上没有 INSERT policy，或 bucket 不是 `public`（`covers`），或用户未报名 / 不在投稿期（`works`） | 执行 `0004` / `0006` 迁移；确认已报名且处于投稿窗口 |
 | 封面地址 403 / 卡片封面裂图 | 缺少公开读 policy（`public` 字段本身不放开读权限） | 补 `storage_objects_public_read` 策略 |
+| 作品墙缩略图 403 | `works` 桶是私有的，匿名只放行 `%/thumb.webp` | 检查 `storage_objects_works_thumb_anon` 策略与 `thumb_path` 是否以 `thumb.webp` 结尾 |
+| 发布作品报「三件套尚未上传完整」 | `storage.objects` 里没有对应三行，或路径和 `works` 行不一致 | 确认三个对象都已上传成功、路径为 `{workId}/track.mp3` 等固定名 |
+| 发布作品报「上传的文件大小或类型与声明不一致」 | `metadata.size` / `mimetype` 与 `works` 行不符 | 检查上传时传入的 `contentType`（`audio/mpeg`、`text/plain`、`image/png`、`image/jpeg`） |
+| 投稿报「这首曲子本届已经有人投过」 | 同届 `track_sha256` 唯一约束命中 | 换曲子或确认是否重复投稿 |
 | RPC 报 `SyntaxError: Unexpected token ... is not valid JSON` | plpgsql 函数返回了标量（如 `uuid`），SDK 会把裸标量当 JSON 解析 | 把函数改成 `RETURNS void`，或返回 `jsonb`；改返回类型需先 `DROP FUNCTION` |
 | 环境变量读到 `undefined` | 变量名少了 `VITE_` 前缀 | 改名后**重启** dev server |
 | 改了 `.env.local` 不生效 | 环境变量是构建时注入 | 重启 dev server |
@@ -388,15 +399,14 @@ npm run typecheck  # 类型检查（vue-tsc）
 
 ## 8. 当前进度与待补项（**开工前请先看这节**）
 
-项目处于 **M0 完成 / M2 进行中**。脚手架、登录、活动列表与会场页已跑通；仍有下列部分尚未补齐：
+项目处于 **M0 完成 / M2 进行中**。脚手架、登录、活动列表与会场页、活动申请审核、报名与投稿三件套已跑通；仍有下列部分尚未补齐：
 
 | 待补项 | 影响 |
 |---|---|
-| 三身份回归（匿名 / 用户 / 管理员） | RLS 已写好但还没逐项验证越权是否被拒 |
-| 活动申请 / 审核流 | 创建、修改、删除申请与审核队列已跑通；还差驳回原因展示与「申请删除」入口的完整回归 |
-| 云存储（作品三件套） | 封面上传已验证；作品的 `track.mp3` / `maidata.txt` / `bg.*` 上传与容量校验还没实现 |
-| 报名 / 投稿 / 评分页面 | 会场页目前只有入口占位，报名按钮仍是禁用状态 |
-| 作品详情页与排行榜 | 作品墙点击后还无处可去 |
+| 三身份回归（匿名 / 用户 / 管理员） | 越权策略已按矩阵用 SQL 模拟验证过（未报名不可上传、缺文件不可发布）；还没有在真实登录态下逐项回归 |
+| 投稿编辑 / 删除 | 投稿期内修改或替换文件、删除作品还没做（`works` 的 UPDATE / DELETE 策略已就位） |
+| 评分 / 排行榜 | 会场页只有作品墙与下载，评分控件与榜单页还没做 |
+| 作品墙分页与排序切换 | 目前固定按投稿时间倒序、最多 48 件 |
 | ESLint / Prettier 配置 | 插件已在推荐列表，但配置文件还没有，第 6.4 节的约定暂无强制抓手 |
 | CI 工作流 | 没有自动跑 `typecheck` 与 `build` 的流水线 |
 | 静态站部署与备案 | 尚未绑域名（见 REQUIREMENTS 12.9） |

@@ -37,6 +37,16 @@ const router = createRouter({
       component: () => import('@/views/EventApplyView.vue'),
     },
     {
+      path: '/events/:slug/submit',
+      name: 'work-submit',
+      component: () => import('@/views/SubmitWorkView.vue'),
+    },
+    {
+      path: '/works/:id',
+      name: 'work',
+      component: () => import('@/views/WorkView.vue'),
+    },
+    {
       path: '/admin/reviews',
       name: 'admin-reviews',
       component: () => import('@/views/AdminReviewsView.vue'),

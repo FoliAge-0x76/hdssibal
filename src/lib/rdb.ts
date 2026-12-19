@@ -36,6 +36,31 @@ export type WorkCard = {
   created_at: string
 }
 
+/** 作品完整记录（详情页 / 下载区用）。 */
+export type WorkRecord = {
+  id: string
+  event_id: string
+  user_id: string
+  title: string
+  author_display: string
+  track_path: string
+  track_bytes: number
+  track_sha256: string
+  chart_path: string
+  chart_bytes: number
+  bg_path: string
+  bg_bytes: number
+  bg_mime: string
+  thumb_path: string | null
+  total_bytes: number
+  description: string | null
+  status: 'published' | 'hidden' | 'removed'
+  removed_reason: string | null
+  terms_version: string
+  created_at: string
+  updated_at: string
+}
+
 export type Registrant = {
   user_id: string
   created_at: string
@@ -89,6 +114,7 @@ type Chain<T> = {
   insert(row: Record<string, unknown>): Chain<T>
   upsert(row: Record<string, unknown>, options?: { onConflict?: string }): Chain<T>
   update(row: Record<string, unknown>): Chain<T>
+  delete(): Chain<T>
   then: Promise<Result<T>>['then']
 }
 
@@ -150,6 +176,17 @@ export async function getEventBySlug(slug: string): Promise<EventRecord | null> 
   return data?.[0] ?? null
 }
 
+export async function getEventById(id: string): Promise<EventRecord | null> {
+  const { data, error } = (await client()
+    .from('events')
+    .select(EVENT_COLUMNS)
+    .eq('id', id)
+    .limit(1)) as Result<EventRecord[]>
+
+  if (error) throw toError('读取活动', error)
+  return data?.[0] ?? null
+}
+
 /** 某届的作品墙（访客可读，RLS 只放行 published）。 */
 export async function listWorks(eventId: string): Promise<WorkCard[]> {
   const { data, error } = (await client()
@@ -162,6 +199,119 @@ export async function listWorks(eventId: string): Promise<WorkCard[]> {
 
   if (error) throw toError('读取作品墙', error)
   return data ?? []
+}
+
+/** 作品完整记录（详情页、下载区）。匿名只能读到 published，作者能读到自己的全部状态。 */
+export async function getWorkById(id: string): Promise<WorkRecord | null> {
+  const { data, error } = (await client()
+    .from('works')
+    .select('*')
+    .eq('id', id)
+    .limit(1)) as Result<WorkRecord[]>
+
+  if (error) throw toError('读取作品', error)
+  return data?.[0] ?? null
+}
+
+/** 同届内 track.mp3 查重。查不到或没权限返回 null，最终由唯一约束兜底。 */
+export async function findWorkByTrackSha(
+  eventId: string,
+  sha256: string,
+): Promise<{ id: string } | null> {
+  const { data } = (await client()
+    .from('works')
+    .select('id')
+    .eq('event_id', eventId)
+    .eq('track_sha256', sha256)
+    .limit(1)) as Result<{ id: string }[]>
+
+  return data?.[0] ?? null
+}
+
+export type NewWorkInput = {
+  id: string
+  eventId: string
+  userId: string
+  title: string
+  authorDisplay: string
+  description: string | null
+  trackPath: string
+  trackBytes: number
+  trackSha256: string
+  chartPath: string
+  chartBytes: number
+  bgPath: string
+  bgBytes: number
+  bgMime: string
+  thumbPath: string | null
+  totalBytes: number
+  termsVersion: string
+}
+
+/**
+ * 写入 works 行（status = published）。
+ * 数据库触发器会复核三件套对象确实存在且大小 / 类型一致，不满足会直接抛错。
+ */
+export async function createWork(input: NewWorkInput): Promise<void> {
+  const { error } = (await client()
+    .from('works')
+    .insert({
+      id: input.id,
+      event_id: input.eventId,
+      user_id: input.userId,
+      title: input.title,
+      author_display: input.authorDisplay,
+      track_path: input.trackPath,
+      track_bytes: input.trackBytes,
+      track_sha256: input.trackSha256,
+      chart_path: input.chartPath,
+      chart_bytes: input.chartBytes,
+      bg_path: input.bgPath,
+      bg_bytes: input.bgBytes,
+      bg_mime: input.bgMime,
+      thumb_path: input.thumbPath,
+      total_bytes: input.totalBytes,
+      description: input.description,
+      status: 'published',
+      terms_version: input.termsVersion,
+    })) as Result<unknown>
+
+  if (error) {
+    const message = error.message ?? ''
+    if (message.includes('works_track_sha_unique')) {
+      throw new Error('这首曲子本届已经有人投过，请确认是否重复投稿')
+    }
+    if (message.includes('三件套') || message.includes('10 MB')) {
+      throw new Error(message)
+    }
+    throw toError('提交作品', error)
+  }
+}
+
+/** 是否已报名某届活动。 */
+export async function isRegistered(eventId: string, userId: string): Promise<boolean> {
+  const { data, error } = (await client()
+    .from('registrations')
+    .select('user_id')
+    .eq('event_id', eventId)
+    .eq('user_id', userId)
+    .limit(1)) as Result<{ user_id: string }[]>
+
+  if (error) throw toError('读取报名状态', error)
+  return Boolean(data?.length)
+}
+
+/** 报名某届活动；重复报名视为已成功。报名期外的拦截由数据库 RLS 负责。 */
+export async function registerForEvent(eventId: string, userId: string): Promise<void> {
+  const { error } = (await client()
+    .from('registrations')
+    .insert({ event_id: eventId, user_id: userId })) as Result<unknown>
+
+  if (!error) return
+
+  const message = error.message ?? ''
+  if (message.includes('duplicate key') || message.includes('registrations_pkey')) return
+  throw toError('报名', error)
 }
 
 /** 已报名用户（含档案信息），用于活动页展示。 */
