@@ -701,7 +701,21 @@ section + section {
 
 /* 投稿表单：字段标题比通用表单大一档 */
 .apply-form--work .field__label {
-  font-size: 1rem;
+  font-size: 1.1rem;
+}
+
+/* 投稿表单：声明块上下留白与其他字段一致 */
+.apply-form--work .total-bar + .field {
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.apply-form--work .field--inline {
+  margin-top: 0.35rem;
+}
+
+.apply-form--work .action-row .btn {
+  margin-top: 0.25rem;
 }
 
 .field {
