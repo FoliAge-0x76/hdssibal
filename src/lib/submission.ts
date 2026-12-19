@@ -1,5 +1,5 @@
-import { createWork, findWorkByTrackSha } from './rdb'
-import { removeWorkObjects, uploadWorkObject } from './storage'
+import { createWork, findWorkByTrackSha, updateWork, type WorkRecord, type WorkUpdateInput } from './rdb'
+import { removeWorkObjects, replaceWorkObject, uploadWorkObject } from './storage'
 import { sha256Hex, sumBytes } from './workFiles'
 
 export type SubmitWorkInput = {
@@ -91,4 +91,105 @@ export async function submitWork(input: SubmitWorkInput): Promise<string> {
     await removeWorkObjects(uploaded)
     throw caught
   }
+}
+
+export type UpdateWorkInput = {
+  work: WorkRecord
+  title: string
+  description: string | null
+  /** 只传要替换的文件；null 表示保留原文件 */
+  track: File | null
+  chart: File | null
+  bg: File | null
+  thumb: Blob | null
+  onStage?: (stage: string) => void
+}
+
+/**
+ * 投稿期内修改自己的作品：只替换选中的文件，路径沿用 `{workId}/固定文件名`。
+ *
+ * 已有对象用 PUT 覆盖（replaceWorkObject），新路径（bg 换了扩展名）才 upload；
+ * 文件先落地再写 works 行 —— 数据库触发器会按新体积 / 类型复核三件套，
+ * 写库失败时回滚本次新建的对象。
+ */
+export async function updateWorkSubmission(input: UpdateWorkInput): Promise<void> {
+  const { work, track, chart, bg, thumb } = input
+  const stage = input.onStage ?? (() => {})
+  const patch: WorkUpdateInput = {
+    title: input.title,
+    description: input.description,
+  }
+  const freshPaths: string[] = []
+  let stalePath: string | null = null
+  let replaced = false
+
+  try {
+    if (track) {
+      stage('正在校验音频…')
+      const trackSha = await sha256Hex(track)
+      const duplicate = await findWorkByTrackSha(work.event_id, trackSha).catch(() => null)
+      if (duplicate && duplicate.id !== work.id) {
+        throw new Error('这首曲子本届已经有人投过，请确认是否重复投稿')
+      }
+
+      stage('正在替换 track.mp3…')
+      await replaceWorkObject(work.track_path, track, 'audio/mpeg')
+      replaced = true
+      patch.trackBytes = track.size
+      patch.trackSha256 = trackSha
+    }
+
+    if (chart) {
+      stage('正在替换 maidata.txt…')
+      await replaceWorkObject(work.chart_path, chart, 'text/plain')
+      replaced = true
+      patch.chartBytes = chart.size
+    }
+
+    if (bg) {
+      const bgExt = bg.name.toLowerCase().endsWith('.png') ? 'png' : 'jpg'
+      const bgMime = bgExt === 'png' ? 'image/png' : 'image/jpeg'
+      const bgPath = `${work.id}/bg.${bgExt}`
+
+      stage('正在替换背景图…')
+      if (bgPath === work.bg_path) {
+        await replaceWorkObject(bgPath, bg, bgMime)
+        replaced = true
+      } else {
+        await uploadWorkObject(bgPath, bg, bgMime)
+        freshPaths.push(bgPath)
+        stalePath = work.bg_path
+      }
+      patch.bgPath = bgPath
+      patch.bgBytes = bg.size
+      patch.bgMime = bgMime
+    }
+
+    if (thumb) {
+      const thumbPath = work.thumb_path ?? `${work.id}/thumb.webp`
+      stage('正在替换缩略图…')
+      if (work.thumb_path) {
+        await replaceWorkObject(thumbPath, thumb, 'image/webp')
+      } else {
+        await uploadWorkObject(thumbPath, thumb, 'image/webp')
+        freshPaths.push(thumbPath)
+      }
+      patch.thumbPath = thumbPath
+    }
+
+    patch.totalBytes =
+      (track?.size ?? work.track_bytes) +
+      (chart?.size ?? work.chart_bytes) +
+      (bg?.size ?? work.bg_bytes)
+
+    stage('正在保存修改…')
+    await updateWork(work.id, patch)
+  } catch (caught) {
+    await removeWorkObjects(freshPaths)
+    // 文件已经覆盖但写库失败：尽力把行同步过去，避免体积 / 哈希与对象长期不一致
+    if (replaced) await updateWork(work.id, patch).catch(() => {})
+    throw caught
+  }
+
+  if (stalePath) await removeWorkObjects([stalePath])
 }

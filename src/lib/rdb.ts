@@ -298,6 +298,62 @@ export async function createWork(input: NewWorkInput): Promise<void> {
   }
 }
 
+export type WorkUpdateInput = {
+  title?: string
+  description?: string | null
+  trackPath?: string
+  trackBytes?: number
+  trackSha256?: string
+  chartPath?: string
+  chartBytes?: number
+  bgPath?: string
+  bgBytes?: number
+  bgMime?: string
+  thumbPath?: string | null
+  totalBytes?: number
+}
+
+/**
+ * 修改自己的作品（投稿期内，RLS 限本人）。
+ * 触发器会按新的体积 / 类型重新复核三件套对象，所以必须先传完文件再写这里。
+ */
+export async function updateWork(id: string, patch: WorkUpdateInput): Promise<void> {
+  const row: Record<string, unknown> = { updated_at: new Date().toISOString() }
+  const map: [keyof WorkUpdateInput, string][] = [
+    ['title', 'title'],
+    ['description', 'description'],
+    ['trackPath', 'track_path'],
+    ['trackBytes', 'track_bytes'],
+    ['trackSha256', 'track_sha256'],
+    ['chartPath', 'chart_path'],
+    ['chartBytes', 'chart_bytes'],
+    ['bgPath', 'bg_path'],
+    ['bgBytes', 'bg_bytes'],
+    ['bgMime', 'bg_mime'],
+    ['thumbPath', 'thumb_path'],
+    ['totalBytes', 'total_bytes'],
+  ]
+  for (const [key, column] of map) {
+    if (patch[key] !== undefined) row[column] = patch[key]
+  }
+
+  const { error } = (await client()
+    .from('works')
+    .update(row)
+    .eq('id', id)) as Result<unknown>
+
+  if (error) {
+    const message = error.message ?? ''
+    if (message.includes('works_track_sha_unique')) {
+      throw new Error('这首曲子本届已经有人投过，请确认是否重复投稿')
+    }
+    if (message.includes('三件套') || message.includes('10 MB')) {
+      throw new Error(message)
+    }
+    throw toError('修改作品', error)
+  }
+}
+
 /** 是否已报名某届活动。 */
 export async function isRegistered(eventId: string, userId: string): Promise<boolean> {
   const { data, error } = (await client()

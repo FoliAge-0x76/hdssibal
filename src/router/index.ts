@@ -47,6 +47,11 @@ const router = createRouter({
       component: () => import('@/views/WorkView.vue'),
     },
     {
+      path: '/works/:id/edit',
+      name: 'work-edit',
+      component: () => import('@/views/EditWorkView.vue'),
+    },
+    {
       path: '/admin/reviews',
       name: 'admin-reviews',
       component: () => import('@/views/AdminReviewsView.vue'),

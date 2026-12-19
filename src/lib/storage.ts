@@ -29,6 +29,11 @@ type StorageFileApi = {
   upload(
     path: string,
     body: Blob | File,
+    options?: { contentType?: string; upsert?: boolean },
+  ): Promise<{ data: unknown; error: StorageError }>
+  update(
+    path: string,
+    body: Blob | File,
     options?: { contentType?: string },
   ): Promise<{ data: unknown; error: StorageError }>
   remove(paths: string[]): Promise<{ data: unknown; error: StorageError }>
@@ -92,6 +97,28 @@ export async function uploadWorkObject(
   const { error } = await bucket(WORKS_BUCKET).upload(path, body, { contentType })
   if (error) {
     throw new Error(`上传 ${path} 失败：${error.message ?? '未知错误'}`)
+  }
+}
+
+/**
+ * 覆盖已存在的对象。投稿后修改三件套时用：
+ * 对象已经存在，普通 upload(POST) 会被当成重复创建，所以先走 update(PUT)，
+ * 失败再退回带 `x-upsert` 的 upload。
+ */
+export async function replaceWorkObject(
+  path: string,
+  body: Blob | File,
+  contentType: string,
+): Promise<void> {
+  const { error } = await bucket(WORKS_BUCKET).update(path, body, { contentType })
+  if (!error) return
+
+  const { error: upsertError } = await bucket(WORKS_BUCKET).upload(path, body, {
+    contentType,
+    upsert: true,
+  })
+  if (upsertError) {
+    throw new Error(`替换 ${path} 失败：${upsertError.message ?? error.message ?? '未知错误'}`)
   }
 }
 

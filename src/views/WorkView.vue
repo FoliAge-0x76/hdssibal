@@ -4,6 +4,8 @@ import { RouterLink, useRoute } from 'vue-router'
 import { zipSync, type Zippable } from 'fflate'
 
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
+import { useNowClock } from '@/composables/useNowClock'
+import { deriveEventState } from '@/lib/eventStatus'
 import { parseMaidata, type MaidataMeta } from '@/lib/maidata'
 import {
   createWorkComment,
@@ -20,6 +22,7 @@ import { useSessionStore } from '@/stores/session'
 
 const route = useRoute()
 const session = useSessionStore()
+const { now } = useNowClock()
 
 const work = ref<WorkRecord | null>(null)
 const event = ref<EventRecord | null>(null)
@@ -48,6 +51,10 @@ const id = computed(() => String(route.params.id ?? ''))
 const isOwner = computed(() => Boolean(session.userId) && work.value?.user_id === session.userId)
 /** 个人无名战：隐藏作者署名 */
 const anonymousEvent = computed(() => event.value?.format === 'solo_no_name')
+/** 投稿期内，谱面作者本人可以修改作品 */
+const canEdit = computed(
+  () => isOwner.value && Boolean(event.value && deriveEventState(event.value, now.value).canSubmit),
+)
 /** 标题以 maidata 的 &title（曲名）为准，拿不到才退回库里的 title */
 const displayTitle = computed(
   () => meta.value?.title.trim() || work.value?.title || '',
@@ -314,6 +321,9 @@ function formatDate(value: string): string {
     <div class="action-row work-actions">
       <RouterLink v-if="event" class="btn btn--ghost" :to="`/events/${event.slug}`">
         返回会场
+      </RouterLink>
+      <RouterLink v-if="canEdit" class="btn btn--ghost" :to="`/works/${work.id}/edit`">
+        修改
       </RouterLink>
       <button class="btn" type="button" :disabled="zipBusy" @click="downloadZip">
         {{ zipBusy ? '…' : '下载' }}
