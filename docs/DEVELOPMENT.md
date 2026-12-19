@@ -390,6 +390,7 @@ npm run typecheck  # 类型检查（vue-tsc）
 | 环境变量读到 `undefined` | 变量名少了 `VITE_` 前缀 | 改名后**重启** dev server |
 | 改了 `.env.local` 不生效 | 环境变量是构建时注入 | 重启 dev server |
 | 主题切换后刷新又变回去 | `localStorage` 不可用（隐私模式等） | 属预期降级，会回落到跟随系统 |
+| 改了 CSS / TS 但页面还是旧样式 | Vite dev server 的文件监听漏了这次外部写入（用编辑器/Git 之外的脚本改文件时偶发） | 重启 `npm run dev`，或触碰一下文件（改 mtime）后刷新页面 |
 | 直接访问 `/about` 或在该页刷新得到 404 | SPA 回退规则缺失 | 确认 `public/_redirects` 存在，内容为 `/* /index.html 200` |
 | 构建通过但线上白屏 | 路由模式与托管平台回退规则不匹配 | 同上 |
 | 本地构建正常，Cloudflare 构建失败 | 线上 Node 版本与本地不一致 | 把 Pages 构建环境的 Node 版本设为 `.nvmrc` 的值（24），见 `REQUIREMENTS.md` 10.3 |

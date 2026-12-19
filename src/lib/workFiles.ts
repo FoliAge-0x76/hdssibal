@@ -199,7 +199,7 @@ function renderThumb(
 }
 
 /**
- * 前端生成列表缩略图（16:9、≤ 150 KB 的 WebP）。
+ * 前端生成列表缩略图（1:1、≤ 150 KB 的 WebP）。
  * 浏览器不支持 WebP 编码时返回 null，此时作品卡片退回占位图。
  */
 export async function makeThumbnail(file: File): Promise<Blob | null> {
@@ -209,8 +209,8 @@ export async function makeThumbnail(file: File): Promise<Blob | null> {
     const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
     try {
       for (const [width, height] of [
-        [480, 270],
-        [320, 180],
+        [400, 400],
+        [256, 256],
       ] as const) {
         for (const quality of [0.85, 0.7, 0.55, 0.4]) {
           const blob = await renderThumb(bitmap, width, height, quality)

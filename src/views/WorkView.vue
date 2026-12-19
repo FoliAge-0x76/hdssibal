@@ -4,6 +4,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { zipSync, type Zippable } from 'fflate'
 
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
+import { parseMaidata, type MaidataMeta } from '@/lib/maidata'
 import { getEventById, getWorkById, type EventRecord, type WorkRecord } from '@/lib/rdb'
 import { createWorkDownloadUrl, createWorkThumbUrls } from '@/lib/storage'
 import { formatBytes } from '@/lib/workFiles'
@@ -25,6 +26,7 @@ const urls = ref<{ track: string | null; chart: string | null; bg: string | null
 })
 const thumbUrl = ref('')
 const linkError = ref<string | null>(null)
+const meta = ref<MaidataMeta | null>(null)
 
 const zipBusy = ref(false)
 const zipError = ref<string | null>(null)
@@ -70,6 +72,19 @@ async function loadThumb(current: WorkRecord): Promise<void> {
   thumbUrl.value = map[current.thumb_path] ?? ''
 }
 
+/** 曲目作者 / 谱面作者 / 难度等元信息来自 maidata.txt，用同一份签名地址取回后解析。 */
+async function loadMeta(chartUrl: string): Promise<void> {
+  meta.value = null
+  try {
+    const response = await fetch(chartUrl)
+    if (!response.ok) return
+    const parsed = parseMaidata(await response.text())
+    meta.value = parsed.artist || parsed.designers.length || parsed.difficulties.length ? parsed : null
+  } catch {
+    meta.value = null
+  }
+}
+
 async function load(currentId: string): Promise<void> {
   if (!isCloudBaseConfigured()) {
     loading.value = false
@@ -92,6 +107,7 @@ async function load(currentId: string): Promise<void> {
     work.value = found
     event.value = await getEventById(found.event_id).catch(() => null)
     await Promise.all([loadLinks(found), loadThumb(found)])
+    if (urls.value.chart) await loadMeta(urls.value.chart)
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : '读取作品失败'
   } finally {
@@ -202,6 +218,33 @@ function formatDate(value: string): string {
         <h1 class="hero__title work-hero__title">{{ work.title }}</h1>
         <p class="hero__lead">作者：{{ work.author_display }}</p>
 
+        <dl v-if="meta" class="work-meta">
+          <div v-if="meta.title && meta.title !== work.title">
+            <dt>曲名</dt>
+            <dd>{{ meta.title }}</dd>
+          </div>
+          <div v-if="meta.artist">
+            <dt>曲目作者</dt>
+            <dd>{{ meta.artist }}</dd>
+          </div>
+          <div v-if="meta.designers.length">
+            <dt>谱面作者</dt>
+            <dd>{{ meta.designers.join(' / ') }}</dd>
+          </div>
+          <div v-if="meta.difficulties.length">
+            <dt>难度</dt>
+            <dd class="work-meta__chips">
+              <span v-for="item in meta.difficulties" :key="item.index" class="badge">
+                {{ item.level ? `${item.name} ${item.level}` : item.name }}
+              </span>
+            </dd>
+          </div>
+          <div v-if="meta.bpm">
+            <dt>BPM</dt>
+            <dd>{{ meta.bpm }}</dd>
+          </div>
+        </dl>
+
         <div class="event-hero__status">
           <span class="badge">作品编号 {{ work.id.slice(0, 8) }}</span>
           <span class="badge">投稿于 {{ formatDate(work.created_at) }}</span>
@@ -229,27 +272,16 @@ function formatDate(value: string): string {
 
     <section class="panel" aria-labelledby="download-title">
       <h2 id="download-title" class="panel__title">三件套下载</h2>
-      <p class="panel__text">
-        一键下载打包好的 zip，压缩包内固定包含 <code>track.mp3</code>、<code>maidata.txt</code> 与
-        {{ bgName }}，解压后直接放进音游目录即可。
-      </p>
-
-      <ul class="zip-list">
-        <li><code>track.mp3</code><span>{{ formatBytes(work.track_bytes) }}</span></li>
-        <li><code>maidata.txt</code><span>{{ formatBytes(work.chart_bytes) }}</span></li>
-        <li><code>{{ bgName }}</code><span>{{ formatBytes(work.bg_bytes) }}</span></li>
-      </ul>
 
       <p v-if="linkError" class="notice notice--error" role="status">{{ linkError }}</p>
       <p v-if="zipError" class="notice notice--error" role="status">{{ zipError }}</p>
 
-      <div class="action-row">
+      <div class="work-download">
+        <span class="work-download__size">{{ formatBytes(work.total_bytes) }}</span>
         <button class="btn" type="button" :disabled="zipBusy" @click="downloadZip">
-          {{ zipBusy ? '正在打包…' : '一键下载三件套（zip）' }}
+          {{ zipBusy ? '…' : '下载' }}
         </button>
       </div>
-
-      <p class="field__hint">下载链接 1 小时内有效；失效后刷新本页即可重新获取。</p>
     </section>
   </template>
 </template>
