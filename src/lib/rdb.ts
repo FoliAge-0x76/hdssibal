@@ -67,6 +67,16 @@ export type Registrant = {
   profiles: { display_name: string; avatar_url: string | null; github_login: string | null } | null
 }
 
+export type WorkComment = {
+  id: string
+  work_id: string
+  user_id: string
+  body: string
+  hidden: boolean
+  created_at: string
+  profiles: { display_name: string; avatar_url: string | null; github_login: string | null } | null
+}
+
 export type EventRequestKind = 'create' | 'update' | 'delete'
 
 export type EventRequestPayload = {
@@ -312,6 +322,36 @@ export async function registerForEvent(eventId: string, userId: string): Promise
   const message = error.message ?? ''
   if (message.includes('duplicate key') || message.includes('registrations_pkey')) return
   throw toError('报名', error)
+}
+
+/** 某件作品的评论（按时间正序；RLS 只放行未隐藏的评论，登录用户可读）。 */
+export async function listWorkComments(workId: string): Promise<WorkComment[]> {
+  const { data, error } = (await client()
+    .from('comments')
+    .select('id,work_id,user_id,body,hidden,created_at,profiles(display_name,avatar_url,github_login)')
+    .eq('work_id', workId)
+    .order('created_at', { ascending: true })
+    .limit(200)) as Result<WorkComment[]>
+
+  if (error) throw toError('读取评论', error)
+  return data ?? []
+}
+
+/** 发表评论。只能评论 published 的作品、只能以自己身份发（RLS 强制）。 */
+export async function createWorkComment(input: {
+  workId: string
+  userId: string
+  body: string
+}): Promise<void> {
+  const { error } = (await client()
+    .from('comments')
+    .insert({
+      work_id: input.workId,
+      user_id: input.userId,
+      body: input.body,
+    })) as Result<unknown>
+
+  if (error) throw toError('发表评论', error)
 }
 
 /** 已报名用户（含档案信息），用于活动页展示。 */

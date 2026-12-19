@@ -5,7 +5,15 @@ import { zipSync, type Zippable } from 'fflate'
 
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
 import { parseMaidata, type MaidataMeta } from '@/lib/maidata'
-import { getEventById, getWorkById, type EventRecord, type WorkRecord } from '@/lib/rdb'
+import {
+  createWorkComment,
+  getEventById,
+  getWorkById,
+  listWorkComments,
+  type EventRecord,
+  type WorkComment,
+  type WorkRecord,
+} from '@/lib/rdb'
 import { createWorkDownloadUrl, createWorkThumbUrls } from '@/lib/storage'
 import { formatBytes } from '@/lib/workFiles'
 import { useSessionStore } from '@/stores/session'
@@ -30,6 +38,11 @@ const meta = ref<MaidataMeta | null>(null)
 
 const zipBusy = ref(false)
 const zipError = ref<string | null>(null)
+
+const comments = ref<WorkComment[]>([])
+const commentBody = ref('')
+const commentBusy = ref(false)
+const commentError = ref<string | null>(null)
 
 const id = computed(() => String(route.params.id ?? ''))
 const isOwner = computed(() => Boolean(session.userId) && work.value?.user_id === session.userId)
@@ -111,6 +124,11 @@ async function load(currentId: string): Promise<void> {
     work.value = found
     event.value = await getEventById(found.event_id).catch(() => null)
     await Promise.all([loadLinks(found), loadThumb(found)])
+    if (session.user) {
+      comments.value = await listWorkComments(found.id).catch(() => [])
+    } else {
+      comments.value = []
+    }
     if (urls.value.chart) await loadMeta(urls.value.chart)
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : '读取作品失败'
@@ -170,6 +188,24 @@ async function downloadZip(): Promise<void> {
 
 onMounted(() => void load(id.value))
 watch([id, () => session.userId], ([value]) => void load(value))
+
+async function submitComment(): Promise<void> {
+  if (!work.value || !session.userId) return
+  const body = commentBody.value.trim()
+  if (!body) return
+
+  commentBusy.value = true
+  commentError.value = null
+  try {
+    await createWorkComment({ workId: work.value.id, userId: session.userId, body })
+    commentBody.value = ''
+    comments.value = await listWorkComments(work.value.id)
+  } catch (caught) {
+    commentError.value = caught instanceof Error ? caught.message : '发表评论失败'
+  } finally {
+    commentBusy.value = false
+  }
+}
 
 function formatDate(value: string): string {
   return new Date(value).toLocaleString('zh-CN', {
@@ -263,25 +299,80 @@ function formatDate(value: string): string {
           该作品当前状态为「{{ work.status }}」，仅作者与管理员可见。
           <template v-if="isOwner">下架原因：{{ work.removed_reason || '未填写' }}</template>
         </p>
-
-        <div class="action-row work-actions">
-          <RouterLink v-if="event" class="btn btn--ghost" :to="`/events/${event.slug}`">
-            返回会场
-          </RouterLink>
-          <button class="btn" type="button" :disabled="zipBusy" @click="downloadZip">
-            {{ zipBusy ? '…' : '下载' }}
-          </button>
-          <span class="work-actions__size">（{{ formatBytes(work.total_bytes) }}）</span>
-        </div>
-
-        <p v-if="linkError" class="notice notice--error" role="status">{{ linkError }}</p>
-        <p v-if="zipError" class="notice notice--error" role="status">{{ zipError }}</p>
       </div>
     </section>
 
     <section v-if="work.description" class="panel">
       <h2 class="panel__title">作品简介</h2>
       <p class="panel__text work-description">{{ work.description }}</p>
+    </section>
+
+    <div class="action-row work-actions">
+      <RouterLink v-if="event" class="btn btn--ghost" :to="`/events/${event.slug}`">
+        返回会场
+      </RouterLink>
+      <button class="btn" type="button" :disabled="zipBusy" @click="downloadZip">
+        {{ zipBusy ? '…' : '下载' }}
+      </button>
+      <span class="work-actions__size">（{{ formatBytes(work.total_bytes) }}）</span>
+    </div>
+
+    <p v-if="linkError" class="notice notice--error work-actions__error" role="status">
+      {{ linkError }}
+    </p>
+    <p v-if="zipError" class="notice notice--error work-actions__error" role="status">
+      {{ zipError }}
+    </p>
+
+    <section class="panel" aria-labelledby="comments-title">
+      <h2 id="comments-title" class="panel__title">评论区（{{ comments.length }}）</h2>
+
+      <ul v-if="comments.length" class="comment-list">
+        <li v-for="item in comments" :key="item.id" class="comment">
+          <img
+            v-if="item.profiles?.avatar_url"
+            class="comment__avatar"
+            :src="item.profiles.avatar_url"
+            alt=""
+            loading="lazy"
+          />
+          <span v-else class="comment__avatar comment__avatar--empty" aria-hidden="true"></span>
+          <div class="comment__body">
+            <p class="comment__head">
+              <span class="comment__name">
+                {{ item.profiles?.display_name ?? item.profiles?.github_login ?? '匿名选手' }}
+              </span>
+              <span class="comment__time">{{ formatDate(item.created_at) }}</span>
+            </p>
+            <p class="comment__text">{{ item.body }}</p>
+          </div>
+        </li>
+      </ul>
+      <p v-else class="panel__text">还没有评论。</p>
+
+      <form class="comment-form" @submit.prevent="submitComment">
+        <label class="field">
+          <span class="field__label">发表评论</span>
+          <textarea
+            v-model="commentBody"
+            class="field__input field__input--area"
+            rows="3"
+            maxlength="500"
+            placeholder="说点什么…"
+          ></textarea>
+          <span class="field__hint">{{ commentBody.length }}/500</span>
+        </label>
+        <p v-if="commentError" class="notice notice--error" role="status">{{ commentError }}</p>
+        <div class="action-row">
+          <button
+            class="btn"
+            type="submit"
+            :disabled="commentBusy || !commentBody.trim()"
+          >
+            {{ commentBusy ? '发表中…' : '发表' }}
+          </button>
+        </div>
+      </form>
     </section>
   </template>
 </template>
