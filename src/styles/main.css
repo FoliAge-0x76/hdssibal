@@ -1131,18 +1131,6 @@ section + section {
   color: var(--danger);
 }
 
-/* 投稿表单：从 maidata.txt 解析出的曲名（只读展示） */
-.chart-title-preview {
-  margin: 0;
-  padding: 0.5rem 0.7rem;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
-  background: var(--bg);
-  color: var(--text);
-  font-size: 0.95rem;
-  word-break: break-word;
-}
-
 /* 作品详情：封面 1:1 在左，标题等信息在右 */
 .work-hero {
   display: grid;
