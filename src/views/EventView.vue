@@ -197,8 +197,20 @@ function formatDate(value: string): string {
       </div>
 
       <div v-if="canManage" class="action-row">
-        <RouterLink class="btn btn--ghost" :to="`/events/${event.slug}/edit`">申请修改</RouterLink>
-        <button class="btn btn--ghost" type="button" :disabled="busy" @click="requestDelete">
+        <RouterLink class="btn btn--white" :to="`/events/${event.slug}/edit`">
+          <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+          </svg>
+          申请修改
+        </RouterLink>
+        <button class="btn btn--red" type="button" :disabled="busy" @click="requestDelete">
+          <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18" />
+            <path d="M8 6V4h8v2" />
+            <path d="M19 6l-1 14H6L5 6" />
+            <path d="M10 11v6M14 11v6" />
+          </svg>
           申请删除
         </button>
       </div>
@@ -289,6 +301,11 @@ function formatDate(value: string): string {
           :disabled="session.pending || session.initializing"
           @click="session.signInWithGitHub()"
         >
+          <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M19 8v6M22 11h-6" />
+          </svg>
           报名
         </button>
         <RouterLink
@@ -296,6 +313,11 @@ function formatDate(value: string): string {
           class="btn event-side__cta"
           :to="`/events/${event.slug}/submit`"
         >
+          <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <path d="M17 8l-5-5-5 5" />
+            <path d="M12 3v12" />
+          </svg>
           投稿
         </RouterLink>
         <button
@@ -305,6 +327,11 @@ function formatDate(value: string): string {
           disabled
           title="当前不接受投稿"
         >
+          <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <path d="M17 8l-5-5-5 5" />
+            <path d="M12 3v12" />
+          </svg>
           投稿
         </button>
         <button
@@ -315,14 +342,34 @@ function formatDate(value: string): string {
           :title="state.canSignup ? undefined : '报名期已结束'"
           @click="signUp"
         >
+          <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M19 8v6M22 11h-6" />
+          </svg>
           {{ signupBusy ? '报名中…' : '报名' }}
         </button>
       </div>
     </div>
 
     <div class="event-links">
-      <RouterLink class="btn btn--gold" :to="`/events/${event.slug}/leaderboard`">排行榜</RouterLink>
-      <RouterLink class="btn btn--red" to="/about">投稿须知</RouterLink>
+      <RouterLink class="btn btn--gold" :to="`/events/${event.slug}/leaderboard`">
+        <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 21h8" />
+          <path d="M12 17v4" />
+          <path d="M7 4h10v5a5 5 0 0 1-10 0Z" />
+          <path d="M7 6H4a3 3 0 0 0 3 3" />
+          <path d="M17 6h3a3 3 0 0 1-3 3" />
+        </svg>
+        排行榜
+      </RouterLink>
+      <RouterLink class="btn btn--verdigris" to="/about">
+        <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
+        </svg>
+        投稿须知
+      </RouterLink>
     </div>
 
     <section v-if="event.is_invitational" class="panel" aria-labelledby="invite-title">

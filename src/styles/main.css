@@ -424,6 +424,7 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.45rem;
   min-height: 44px;
   margin-top: 1.25rem;
   padding-inline: 1.25rem;
@@ -435,6 +436,17 @@ a {
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+}
+
+.btn__icon {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .btn--ghost {
@@ -1037,7 +1049,9 @@ section + section {
 
 .event-side__cta {
   width: 100%;
+  min-height: 56px;
   margin-top: 0;
+  font-size: 1.05rem;
 }
 
 /* overflow: hidden 让自动最小高度为 0，高度只跟左侧走；内部 flex 撑满并滚动 */
@@ -1152,6 +1166,27 @@ section + section {
 
 .btn--red:hover:not(:disabled) {
   background: light-dark(#b91c1c, #f87171);
+}
+
+/* 铜绿色：投稿须知 */
+.btn--verdigris {
+  background: light-dark(#1d8a78, #4cc8b6);
+  color: light-dark(#ffffff, #04211d);
+}
+
+.btn--verdigris:hover:not(:disabled) {
+  background: light-dark(#16705f, #6ad8c7);
+}
+
+/* 白底：申请修改 */
+.btn--white {
+  border-color: var(--border);
+  background: #fff;
+  color: #16182b;
+}
+
+.btn--white:hover:not(:disabled) {
+  background: light-dark(#e7eaf4, #dfe3f0);
 }
 
 .action-row {
