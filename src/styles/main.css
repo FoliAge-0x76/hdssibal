@@ -45,6 +45,9 @@
   --radius-lg: 20px;
   --radius-pill: 999px;
   --maxw: 1120px;
+  --wrap-pad: clamp(1rem, 4vw, 2rem);
+  /* 个人主页信息区左右留白：比通用栅格更宽，避免头像 / 昵称 / 按钮贴着页面左右边 */
+  --profile-gutter: clamp(1.5rem, 6vw, 4.5rem);
   --font:
     system-ui, -apple-system, 'Segoe UI', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei',
     sans-serif;
@@ -99,7 +102,7 @@ a {
   width: 100%;
   max-width: var(--maxw);
   margin-inline: auto;
-  padding-inline: clamp(1rem, 4vw, 2rem);
+  padding-inline: var(--wrap-pad);
 }
 
 /* ------------------------------------------------------------------- 页头 */
@@ -1622,7 +1625,15 @@ section + section {
  */
 .profile-header {
   margin-top: calc(-1 * var(--page-pad));
-  margin-inline: calc(50% - 50vw);
+  /* 窄屏时 .wrap 已经等于可视宽度，只需抵消它的内边距（用 100vw 会把滚动条算进去导致左右差几像素） */
+  margin-inline: calc(-1 * var(--wrap-pad));
+}
+
+/* 宽屏时 .wrap 居中且封顶，才需要按视口宽度通栏 */
+@media (min-width: 1140px) {
+  .profile-header {
+    margin-inline: calc(50% - 50vw);
+  }
 }
 
 .profile-header__banner {
@@ -1650,7 +1661,12 @@ section + section {
   align-items: center;
   max-width: var(--maxw);
   margin-inline: auto;
-  padding: 1rem clamp(1rem, 4vw, 2rem) 0;
+  padding: 1.25rem var(--profile-gutter) 0;
+}
+
+/* 荣誉墙 / 我的作品跟着信息区用同一条左右留白，避免上下错位 */
+.profile-header ~ section {
+  padding-inline: calc(var(--profile-gutter) - var(--wrap-pad));
 }
 
 .profile-header__avatar {
