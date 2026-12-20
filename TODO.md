@@ -47,11 +47,11 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 
 - [x] 新建 `src/stores/session.ts`（Pinia）：保存 session、监听 `onAuthStateChange`、提供 `signInWithGitHub` 与 `signOut`
 - [x] 在页头加入「使用 GitHub 登录 / 退出」按钮与用户头像（未配置时按钮置灰并提示原因）
-- [ ] 开通 CloudBase 环境（**上海 / PostgreSQL 模式**），记录环境 ID 并创建 Publishable Key，写入 `.env.local`
-- [ ] 添加 OAuth 2.0 身份源（Id = `github`），填 GitHub OAuth App 的 Client ID / Secret
-- [ ] GitHub OAuth App 的回调地址填**本站地址**（`http://localhost:5173/`，见 REQUIREMENTS 10.2 与 DEVELOPMENT 5.2）
-- [ ] 把 `localhost:5173`（不带协议）加入 CloudBase **安全来源**
-- [ ] 去掉 `docs/DEVELOPMENT.md` §5.1 验收清单里登录项的 ⏳ 标记
+- [x] 开通 CloudBase 环境（**上海 / PostgreSQL 模式**），记录环境 ID 并创建 Publishable Key，写入 `.env.local`
+- [x] 添加 OAuth 2.0 身份源（Id = `github`），填 GitHub OAuth App 的 Client ID / Secret
+- [x] GitHub OAuth App 的回调地址填**本站地址**（`http://localhost:5173/`，见 REQUIREMENTS 10.2 与 DEVELOPMENT 5.2）
+- [x] 把 `localhost:5173`（不带协议）加入 CloudBase **安全来源**
+- [x] 去掉 `docs/DEVELOPMENT.md` §5.1 验收清单里登录项的 ⏳ 标记
 
 **验收**：能完成一次 GitHub 授权并回到站内；**刷新页面后仍保持登录态**；退出后回到未登录态。
 
@@ -70,18 +70,19 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 - [x] 时间点 / 归档回归测试活动 —— `db/seed/0003_test_stage_events.sql` 可反复执行（7 届 `test-*`：即将开始 / 报名中（投稿未开始）/ 投稿中 / 评分中 / 已结束×2 / 12 分钟自动走完全程；验证完已清理：`delete from public.events where slug like 'test-%';`）
 - [x] 活动申请与审核流（`event_requests` 表、审核 RPC、`/events/new`、`/admin/reviews`，见 REQUIREMENTS 8.10）
 - [x] 云存储 `covers` bucket + RLS（`db/migrations/0004_event_cover_storage.sql`）；活动封面上传与卡片展示已实测
-- [ ] 把 migration `0003_event_requests` 的 SQL 补进 `db/migrations/`（目前只存在于远端迁移历史，可用 MCP `managePgDatabase action=fetchMigration` 取回）
-- [ ] 三身份回归（匿名 / 普通用户 / 管理员逐项验证越权被拒）—— 目前已用 SQL 模拟验证过投稿侧策略（未报名不可上传、缺文件不可发布）
+- [x] 把 migration `0003_event_requests` 的 SQL 补进 `db/migrations/`（2026-12-20 用 `managePgDatabase action=migrationDetail` 取回，见 `db/migrations/0003_event_requests.sql`；注意其中 `approve_event_request` 的返回类型已由 0005 改为 void）
+- [ ] 三身份回归（匿名 / 普通用户 / 管理员逐项验证越权被拒）—— 目前用 SQL / 事务回滚模拟验证过：未报名不可上传、缺文件不可发布、不能改/插他人的评分；删除自己作品的三个分支（本人在投稿期内可删 5/5、把活动时间推到过去后 0/5、换 uid 0/5）已在 2026-12-20 验证
 - [x] Storage：建 `works` bucket + RLS + 发布校验触发器（`db/migrations/0006_works_storage.sql`）
 - [x] `src/lib/storage.ts` 扩展为三件套适配层（`uploadWorkObject` / `removeWorkObjects` / `createWorkDownloadUrl` / `getWorkThumbUrl`）
 - [x] 活动列表页 `/events` 与活动会场页 `/events/:slug`（封面 + 倒计时 + 五时间点时间轴 + 规则渲染 + 报名名单 + 作品墙 + 缩略图）
 - [x] 主页「最近的活动」区块
 - [x] 活动申请表单 `/events/new`：标题、副标题、封面上传、Markdown 详情、五时间点、比赛类型、赛制、邀请赛名单
 - [x] 活动审核页 `/admin/reviews`：待审队列、通过 / 驳回
-- [ ] 活动会场页的「申请删除」完整回归（当前只有入口与待审提示）
+- [ ] 活动会场页的「申请删除」完整回归（入口与待审提示已有，确认弹窗 2026-12-20 补上；尚未用真实登录态走完「申请 → 管理员通过 → 活动变成 removed」）
 - [x] 作品详情页 `/works/:id`（1:1 封面居左 + 标题/元信息居右、简介；下方独立操作行「返回会场 / 下载（体积）」；再下方评论区）
 - [x] 评论区（读取 + 发表，走后端 `comments` 表与 RLS）：列表带头像/昵称/时间，发表限已登录用户
-- [ ] 管理后台评论管理（隐藏 / 删除，FR-7.4）与长楼层折叠（FR-7.3）
+- [x] 管理后台：`/admin` 控制台的评论管理页签（隐藏 / 取消隐藏 / 删除，FR-7.4），删除前弹站内确认弹窗
+- [ ] 长楼层折叠（FR-7.3）
 - [x] 详情页从 `maidata.txt` 解析元信息（曲目作者 / 谱面作者 / 难度 / BPM）—— `src/lib/maidata.ts`
 - [x] 投稿不再手填标题，改用 maidata `&title`；详情页难度改为彩色数字框（majdata 风格），eyebrow 改为 Chart
 - [x] 作品墙封面改 1:1、缩略图生成改 1:1（400×400 WebP）
@@ -91,8 +92,19 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 - [x] 投稿页 `/events/:slug/submit`：三件套选择、文件名/类型/UTF-8/总容量校验、缩略图生成、SHA-256 查重、失败回滚
 - [x] 报名按钮与报名写入（`registrations`，受报名窗口 RLS 约束）
 - [x] 投稿期内编辑自己的作品（`/works/:id/edit`，按件替换文件重新校验、PUT 覆盖对象）
-- [ ] 投稿期内删除自己的作品（软改 status 或真删行 + 清理 Storage 对象）
+- [x] 投稿期内删除自己的作品（`deleteWorkSubmission()`：先删 `works` 行再清理三件套与缩略图；入口在 `/me` 我的作品卡片与作品详情页，均走站内确认弹窗）
 - [ ] 存储用量与出网监控 + R2 切换预案（阈值见 REQUIREMENTS 12.8）
+- [x] 管理后台（`/admin` 六页签：活动审核 / 作品管理 / 评论管理 / 角色管理 / 结果导出 / 审计日志；下架、删除并清理文件、角色授予、审计留痕，见 `db/migrations/0013_admin_console.sql`）
+- [x] 删除类操作统一站内确认弹窗（`ConfirmDialog.vue`，见 NFR-A.6）
 - [x] 按 v1.2 更新 Mermaid 图（E-R 图去掉 `link_domains`；投稿时序图与投稿表单图改为三件套）
-- [ ] ESLint + Prettier 配置
-- [ ] CI：自动跑 `typecheck` 与 `build`
+- [x] ESLint + Prettier 配置（`eslint.config.js`、`.prettierrc.json`，`npm run lint` / `npm run format:check`）
+- [x] CI：GitHub Actions 自动跑 `lint`、`format:check`、`typecheck` 与 `build`（`.github/workflows/ci.yml`）
+
+### 3.1 还没做的（M6 / M7 与上线）
+
+- [ ] 作品墙分页与排序切换（现在固定按投稿时间倒序、最多 48 件）
+- [ ] 往届归档页（`/events` 已有「已结束」分区，但没有独立归档页与往届筛选）
+- [ ] 邮件通知 3 类（投稿成功 / 评审结果 / 中奖通知）——需要先定邮件服务（REQUIREMENTS 11.3）
+- [ ] 云函数 + 定时任务：存储对账与孤儿文件巡检（REQUIREMENTS 10.6、12.8）
+- [ ] 视觉与可访问性打磨（M7）：SEO 元信息、LCP、深/浅主题一致性
+- [ ] 部署上线：静态托管 + 自定义域名 + ICP 备案（REQUIREMENTS 12.9、10.3）

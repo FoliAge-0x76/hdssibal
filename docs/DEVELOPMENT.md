@@ -272,14 +272,21 @@ PG 模式**没有**传统意义的默认存储桶，云存储的元数据就在 
 ## 5. 常用命令
 
 ```powershell
-npm run dev        # 本地开发服务器，固定 http://localhost:5173
-npm run build      # 类型检查 + 生产构建，产物在 dist/
-npm run preview    # 本地预览构建产物
-npm run typecheck  # 类型检查（vue-tsc）
+npm run dev          # 本地开发服务器，固定 http://localhost:5173
+npm run build        # 类型检查 + 生产构建，产物在 dist/
+npm run preview      # 本地预览构建产物
+npm run typecheck    # 类型检查（vue-tsc）
+npm run lint         # ESLint（flat config，见 eslint.config.js）
+npm run lint:fix     # ESLint 自动修复
+npm run format       # Prettier 写入式格式化（.prettierrc.json）
+npm run format:check # 只检查格式，CI 用这个
 ```
 
 > `dev` 端口被占用时会**直接报错而不是自动换端口**（`vite.config.ts` 里设了 `strictPort: true`）。
 > 这是刻意的：端口一变，CloudBase 的安全域名与 OAuth 回调就对不上了，不如当场失败。
+
+> 排版规则：**无分号 + 单引号 + 行宽 100 + 尾随逗号**。排版问题交给 Prettier，ESLint 只查代码质量（`eslint-config-prettier` 已关掉所有风格类规则，两边不会打架）。`.prettierignore` 跳过了 `docs/`、`db/`、`public/` 与构建产物。
+> **CI**：`.github/workflows/ci.yml` 在推 `main` 与开 PR 时自动跑 `lint` → `format:check` → `typecheck` → `build`（Node 版本取 `.nvmrc`）。
 
 ### 5.1 验收清单
 
@@ -293,6 +300,7 @@ npm run typecheck  # 类型检查（vue-tsc）
 - [ ] 直接访问 `http://localhost:5173/about` 能正常显示（验证路由）
 - [ ] 随便输一个不存在的路径，能看到 404 页而不是白屏
 - [ ] `npm run typecheck` 无报错
+- [ ] `npm run lint` 与 `npm run format:check` 无报错
 - [ ] `npm run build` 成功产出 `dist/`（现在会先跑类型检查，类型错误会挡住构建）
 - [ ] ⏳ GitHub 登录 —— **代码已就绪，需先填 `.env.local` 并完成 CloudBase / GitHub 侧配置，见 5.2 与第 8 节**
 
@@ -328,7 +336,7 @@ npm run typecheck  # 类型检查（vue-tsc）
 
 **PR 自查项**
 
-- [ ] 本地 `npm run typecheck` 与 `npm run build` 均通过
+- [ ] 本地 `npm run lint`、`npm run format:check`、`npm run typecheck` 与 `npm run build` 均通过
 - [ ] 是否新增/修改了依赖？→ 同步更新本文档与 `package-lock.json`
 - [ ] 是否新增/修改了环境变量？→ 同步更新 `.env.example`
 - [ ] 是否改动了表结构或 RLS 策略？→ 必须走迁移脚本（见 6.3）
@@ -352,6 +360,7 @@ npm run typecheck  # 类型检查（vue-tsc）
 - **外链渲染**：统一带 `target="_blank"` 与 `rel="noopener noreferrer nofollow"`。
 - **用户输入**：按纯文本或净化后的 Markdown 渲染，杜绝 HTML 注入。
 - **文件命名**：组件用 `PascalCase.vue`，工具函数用 `camelCase.ts`。
+- **排版**：交给 Prettier（无分号 / 单引号 / 行宽 100）；提交前跑 `npm run format`，ESLint 只查质量问题（`npm run lint`）。
 - **不提交**：`dist/`、`node_modules/`、`.env.local`（均已在 `.gitignore` 中）。
 
 ---
@@ -401,18 +410,16 @@ npm run typecheck  # 类型检查（vue-tsc）
 
 ## 8. 当前进度与待补项（**开工前请先看这节**）
 
-项目处于 **M0–M4 已完成 / M5 及之后进行中**。脚手架、登录、活动列表与会场页、活动申请审核、报名、投稿三件套（含投稿期内编辑）、评分与排行榜已跑通；仍有下列部分尚未补齐：
+项目处于 **M0–M5 已完成 / M6 及之后进行中**。脚手架、GitHub 登录、活动列表与会场页、活动申请审核、报名、投稿三件套（含投稿期内的编辑与删除）、评分与排行榜、控制台管理后台（六页签 + 审计日志）都已跑通，工程侧也有 ESLint / Prettier 与 CI；仍有下列部分尚未补齐：
 
 | 待补项 | 影响 |
 |---|---|
-| 三身份回归（匿名 / 用户 / 管理员） | 越权策略已按矩阵用 SQL 模拟验证过（未报名不可上传、缺文件不可发布、不能改/插他人的评分）；还没有在真实登录态下逐项回归 |
-| 投稿删除 | 投稿期内删除自己的作品还没做（编辑已可用；`works` 的 DELETE 策略已就位，删除时要一并清理 Storage 对象） |
-| 评价治理 | 评价（星级 + 可选留言）已合一落地；管理员隐藏/删除留言的后台还没做（`comments.admin_moderate` 与 `hidden` 字段已在，RPC 也拒改被隐藏的留言） |
-| 管理后台 | 下架 / 删除作品（同步清理文件）、评论管理与隐藏、角色授予、审计日志、结果导出都没做 |
+| 三身份回归（匿名 / 用户 / 管理员） | 越权策略已按矩阵用 SQL / 事务回滚模拟验证过（未报名不可上传、缺文件不可发布、不能改/插他人的评分、删除自己作品的三个分支）；还没有在**真实登录态**下逐项回归 |
+| 活动申请「申请删除」端到端回归 | 入口、确认弹窗与待审提示都有；尚未用真实登录态走完「主催申请 → 管理员通过 → 活动变成 removed」 |
+| 评论长楼层折叠（FR-7.3） | 评价区目前全部平铺 |
 | 作品墙分页与排序切换 | 目前固定按投稿时间倒序、最多 48 件 |
-| ESLint / Prettier 配置 | 插件已在推荐列表，但配置文件还没有，第 6.4 节的约定暂无强制抓手 |
-| CI 工作流 | 没有自动跑 `typecheck` 与 `build` 的流水线 |
-| 静态站部署与备案 | 尚未绑域名（见 REQUIREMENTS 12.9） |
+| M6 增强 | 邮件通知 3 类（需先定邮件服务）、云函数 + 定时任务（存储对账与孤儿文件巡检，见 REQUIREMENTS 10.6 / 12.8）、往届归档页都还没做 |
+| 静态站部署与备案 | 尚未部署到线上，也没绑域名（见 REQUIREMENTS 12.9、10.3） |
 
 > 本节列的是「**已知的、有意的缺口**」。每补齐一项就删掉对应行。
 > 具体待办与验收标准见仓库根的 [`TODO.md`](../TODO.md)，里程碑见 [`REQUIREMENTS.md`](./REQUIREMENTS.md) 第 13 章。
