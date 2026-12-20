@@ -50,9 +50,7 @@ const thumbUrls = ref<Record<string, string>>({})
 const loading = ref(true)
 const error = ref<string | null>(cloudbaseConfigError?.message ?? null)
 
-const roleBadge = computed(() =>
-  profile.value ? (ROLE_LABEL[profile.value.role] ?? '') : '',
-)
+const roleBadge = computed(() => (profile.value ? (ROLE_LABEL[profile.value.role] ?? '') : ''))
 
 const avatarSrc = computed(() => profile.value?.avatar_url ?? session.avatarUrl)
 
@@ -61,9 +59,7 @@ const initial = computed(() =>
 )
 
 const bannerStyle = computed(() =>
-  profile.value?.banner_url
-    ? { backgroundImage: `url("${profile.value.banner_url}")` }
-    : undefined,
+  profile.value?.banner_url ? { backgroundImage: `url("${profile.value.banner_url}")` } : undefined,
 )
 
 /** 荣誉墙：已结束活动的排行榜里，我的作品拿到前 3 名就算一项荣誉 */
@@ -144,7 +140,10 @@ async function load(): Promise<void> {
 }
 
 onMounted(() => void load())
-watch(() => session.userId, () => void load())
+watch(
+  () => session.userId,
+  () => void load(),
+)
 
 /** 投稿期内（canSubmit）作者才能改 / 删自己的作品，截止后只读 */
 function canModify(work: MyWork): boolean {
@@ -253,8 +252,7 @@ async function confirmDelete(): Promise<void> {
           <div class="honor__body">
             <p class="honor__event">{{ item.eventTitle }}</p>
             <p class="honor__detail">
-              {{ item.workTitle }} · {{ item.score.toFixed(2) }} 分 ·
-              {{ item.ratingCount }} 人评分
+              {{ item.workTitle }} · {{ item.score.toFixed(2) }} 分 · {{ item.ratingCount }} 人评分
             </p>
           </div>
         </li>

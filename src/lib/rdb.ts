@@ -315,29 +315,27 @@ export type NewWorkInput = {
  * 数据库触发器会复核三件套对象确实存在且大小 / 类型一致，不满足会直接抛错。
  */
 export async function createWork(input: NewWorkInput): Promise<void> {
-  const { error } = (await client()
-    .from('works')
-    .insert({
-      id: input.id,
-      event_id: input.eventId,
-      user_id: input.userId,
-      title: input.title,
-      author_display: input.authorDisplay,
-      track_path: input.trackPath,
-      track_bytes: input.trackBytes,
-      track_sha256: input.trackSha256,
-      chart_path: input.chartPath,
-      chart_bytes: input.chartBytes,
-      bg_path: input.bgPath,
-      bg_bytes: input.bgBytes,
-      bg_mime: input.bgMime,
-      thumb_path: input.thumbPath,
-      total_bytes: input.totalBytes,
-      description: input.description,
-      status: 'published',
-      terms_version: input.termsVersion,
-      difficulties: input.difficulties,
-    })) as Result<unknown>
+  const { error } = (await client().from('works').insert({
+    id: input.id,
+    event_id: input.eventId,
+    user_id: input.userId,
+    title: input.title,
+    author_display: input.authorDisplay,
+    track_path: input.trackPath,
+    track_bytes: input.trackBytes,
+    track_sha256: input.trackSha256,
+    chart_path: input.chartPath,
+    chart_bytes: input.chartBytes,
+    bg_path: input.bgPath,
+    bg_bytes: input.bgBytes,
+    bg_mime: input.bgMime,
+    thumb_path: input.thumbPath,
+    total_bytes: input.totalBytes,
+    description: input.description,
+    status: 'published',
+    terms_version: input.termsVersion,
+    difficulties: input.difficulties,
+  })) as Result<unknown>
 
   if (error) {
     const message = error.message ?? ''
@@ -392,10 +390,7 @@ export async function updateWork(id: string, patch: WorkUpdateInput): Promise<vo
     if (patch[key] !== undefined) row[column] = patch[key]
   }
 
-  const { error } = (await client()
-    .from('works')
-    .update(row)
-    .eq('id', id)) as Result<unknown>
+  const { error } = (await client().from('works').update(row).eq('id', id)) as Result<unknown>
 
   if (error) {
     const message = error.message ?? ''
@@ -470,7 +465,9 @@ export async function registerForEvent(eventId: string, userId: string): Promise
 export async function listWorkComments(workId: string): Promise<WorkComment[]> {
   const { data, error } = (await client()
     .from('comments')
-    .select('id,work_id,user_id,body,hidden,created_at,profiles(display_name,avatar_url,github_login)')
+    .select(
+      'id,work_id,user_id,body,hidden,created_at,profiles(display_name,avatar_url,github_login)',
+    )
     .eq('work_id', workId)
     .order('created_at', { ascending: true })
     .limit(200)) as Result<WorkComment[]>
@@ -522,14 +519,12 @@ export async function saveWorkRating(input: {
     return
   }
 
-  const { error } = (await client()
-    .from('ratings')
-    .insert({
-      work_id: input.workId,
-      event_id: input.eventId,
-      user_id: input.userId,
-      score: input.score,
-    })) as Result<unknown>
+  const { error } = (await client().from('ratings').insert({
+    work_id: input.workId,
+    event_id: input.eventId,
+    user_id: input.userId,
+    score: input.score,
+  })) as Result<unknown>
 
   if (!error) return
 
@@ -724,14 +719,12 @@ export async function syncProfile(input: {
     return
   }
 
-  const { error } = (await client()
-    .from('profiles')
-    .insert({
-      id: input.id,
-      github_login: input.githubLogin,
-      display_name: input.displayName,
-      avatar_url: input.avatarUrl,
-    })) as Result<unknown>
+  const { error } = (await client().from('profiles').insert({
+    id: input.id,
+    github_login: input.githubLogin,
+    display_name: input.displayName,
+    avatar_url: input.avatarUrl,
+  })) as Result<unknown>
 
   if (error) {
     // 并发首次登录可能同时插入，退回到只更新 GitHub 字段
@@ -962,7 +955,9 @@ export type AuditLogRecord = {
 export async function listAuditLogs(limit = 60): Promise<AuditLogRecord[]> {
   const { data, error } = (await client()
     .from('audit_logs')
-    .select('id,actor_id,action,target_type,target_id,details,reason,created_at,profiles(display_name,github_login)')
+    .select(
+      'id,actor_id,action,target_type,target_id,details,reason,created_at,profiles(display_name,github_login)',
+    )
     .order('created_at', { ascending: false })
     .limit(limit)) as Result<AuditLogRecord[]>
 

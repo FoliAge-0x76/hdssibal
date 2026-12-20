@@ -213,7 +213,10 @@ async function save(): Promise<void> {
 }
 
 onMounted(() => void load())
-watch(() => session.userId, () => void load())
+watch(
+  () => session.userId,
+  () => void load(),
+)
 </script>
 
 <template>
@@ -273,13 +276,7 @@ watch(() => session.userId, () => void load())
 
       <label class="field">
         <span class="field__label">昵称 <em>*</em></span>
-        <input
-          v-model="displayName"
-          class="field__input"
-          type="text"
-          maxlength="30"
-          required
-        />
+        <input v-model="displayName" class="field__input" type="text" maxlength="30" required />
         <span class="field__hint">{{ displayName.length }}/30</span>
       </label>
 
@@ -314,12 +311,7 @@ watch(() => session.userId, () => void load())
             aria-label="上传主页背景图"
             @change="onBannerChange"
           />
-          <img
-            v-if="bannerUrl"
-            class="cover-drop__preview"
-            :src="bannerUrl"
-            alt="主页背景图预览"
-          />
+          <img v-if="bannerUrl" class="cover-drop__preview" :src="bannerUrl" alt="主页背景图预览" />
           <span v-else class="cover-drop__placeholder">
             点击选择图片，或把图片拖进这个框（会在线裁剪为 3:1）
           </span>

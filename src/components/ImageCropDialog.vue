@@ -18,7 +18,8 @@ const emit = defineEmits<{
 
 const aspect = props.aspect && props.aspect > 0 ? props.aspect : 16 / 9
 const heading = props.heading ?? '裁剪图片'
-const maxOutputWidth = props.maxOutputWidth && props.maxOutputWidth > 0 ? props.maxOutputWidth : 1600
+const maxOutputWidth =
+  props.maxOutputWidth && props.maxOutputWidth > 0 ? props.maxOutputWidth : 1600
 const MIN_SIZE = 48
 
 type Rect = { x: number; y: number; w: number; h: number }
@@ -126,16 +127,24 @@ function onPointerUp(event: PointerEvent): void {
 
 function toBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
-    canvas.toBlob((webp) => {
-      if (webp) {
-        resolve(webp)
-        return
-      }
-      canvas.toBlob((jpeg) => {
-        if (jpeg) resolve(jpeg)
-        else reject(new Error('图片导出失败，请换一张图片再试'))
-      }, 'image/jpeg', 0.9)
-    }, 'image/webp', 0.92)
+    canvas.toBlob(
+      (webp) => {
+        if (webp) {
+          resolve(webp)
+          return
+        }
+        canvas.toBlob(
+          (jpeg) => {
+            if (jpeg) resolve(jpeg)
+            else reject(new Error('图片导出失败，请换一张图片再试'))
+          },
+          'image/jpeg',
+          0.9,
+        )
+      },
+      'image/webp',
+      0.92,
+    )
   })
 }
 
@@ -165,7 +174,8 @@ async function confirm(): Promise<void> {
 
     const blob = await toBlob(canvas)
     const type = blob.type || 'image/webp'
-    const fallbackName = type === 'image/png' ? 'cover.png' : type === 'image/jpeg' ? 'cover.jpg' : 'cover.webp'
+    const fallbackName =
+      type === 'image/png' ? 'cover.png' : type === 'image/jpeg' ? 'cover.jpg' : 'cover.webp'
     emit('confirm', new File([blob], props.fileName || fallbackName, { type }))
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : '裁剪失败'

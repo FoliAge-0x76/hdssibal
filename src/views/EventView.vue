@@ -56,18 +56,15 @@ const rulesHtml = computed(() =>
 )
 
 const bannerStyle = computed(() =>
-  event.value?.cover_url
-    ? { backgroundImage: `url("${event.value.cover_url}")` }
-    : undefined,
+  event.value?.cover_url ? { backgroundImage: `url("${event.value.cover_url}")` } : undefined,
 )
 
-const isOwner = computed(
-  () => Boolean(session.userId) && event.value?.owner_id === session.userId,
-)
+const isOwner = computed(() => Boolean(session.userId) && event.value?.owner_id === session.userId)
 const canManage = computed(() => isOwner.value || session.isAdmin)
 
 const isRegistered = computed(
-  () => Boolean(session.userId) && registrants.value.some((item) => item.user_id === session.userId),
+  () =>
+    Boolean(session.userId) && registrants.value.some((item) => item.user_id === session.userId),
 )
 const signupBusy = ref(false)
 const actionError = ref<string | null>(null)
@@ -121,9 +118,7 @@ async function load(currentSlug: string): Promise<void> {
     ])
     works.value = workList
     registrants.value = registrantList
-    thumbUrls.value = await createWorkThumbUrls(
-      workList.map((item) => item.thumb_path ?? ''),
-    )
+    thumbUrls.value = await createWorkThumbUrls(workList.map((item) => item.thumb_path ?? ''))
 
     if (session.userId) {
       myRequests.value = await listMyRequests(session.userId)
@@ -201,9 +196,7 @@ function formatDate(value: string): string {
         :class="{ 'event-hero__banner--empty': !event.cover_url }"
         :style="bannerStyle"
       >
-        <span v-if="!event.cover_url" class="event-hero__banner-hint">
-          还没有设置活动封面
-        </span>
+        <span v-if="!event.cover_url" class="event-hero__banner-hint"> 还没有设置活动封面 </span>
       </div>
 
       <div class="event-hero__body">
@@ -449,7 +442,10 @@ function formatDate(value: string): string {
             <h3 class="work-card__title">
               <RouterLink :to="`/works/${work.id}`">{{ work.title }}</RouterLink>
             </h3>
-            <p v-if="event.format !== 'solo_no_name' && work.author_display" class="work-card__author">
+            <p
+              v-if="event.format !== 'solo_no_name' && work.author_display"
+              class="work-card__author"
+            >
               {{ work.author_display }}
             </p>
           </div>

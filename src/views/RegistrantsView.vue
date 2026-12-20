@@ -3,12 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
-import {
-  getEventBySlug,
-  listRegistrants,
-  type EventRecord,
-  type Registrant,
-} from '@/lib/rdb'
+import { getEventBySlug, listRegistrants, type EventRecord, type Registrant } from '@/lib/rdb'
 import { useSessionStore } from '@/stores/session'
 
 const route = useRoute()
@@ -95,7 +90,11 @@ function formatDate(value: string): string {
             alt=""
             loading="lazy"
           />
-          <span v-else class="registrant__avatar registrant__avatar--empty" aria-hidden="true"></span>
+          <span
+            v-else
+            class="registrant__avatar registrant__avatar--empty"
+            aria-hidden="true"
+          ></span>
           <span class="registrant__name">
             {{ item.profiles?.display_name ?? item.profiles?.github_login ?? '匿名选手' }}
           </span>

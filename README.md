@@ -7,11 +7,11 @@
 
 ## 文档
 
-| 文档 | 内容 | 读者 |
-|---|---|---|
-| [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) | 需求报告：业务流程、页面结构、数据模型、技术选型、里程碑 | 所有人 |
-| [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) | 开发环境准备与协作指南 | **参与开发者** |
-| [`TODO.md`](TODO.md) | 待办清单与验收标准 | 参与开发者 |
+| 文档                                           | 内容                                                     | 读者           |
+| ---------------------------------------------- | -------------------------------------------------------- | -------------- |
+| [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) | 需求报告：业务流程、页面结构、数据模型、技术选型、里程碑 | 所有人         |
+| [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)   | 开发环境准备与协作指南                                   | **参与开发者** |
+| [`TODO.md`](TODO.md)                           | 待办清单与验收标准                                       | 参与开发者     |
 
 ## 技术栈
 
@@ -24,6 +24,15 @@ Vue 3 · Vite · TypeScript · Pinia · Vue Router · 腾讯云 CloudBase（PG �
 ```powershell
 npm ci        # 按 package-lock.json 安装依赖
 npm run dev   # 浏览器打开 http://localhost:5173
+```
+
+提交前自查（CI 在推 `main` 与 PR 时会自动跑同样的四步）：
+
+```powershell
+npm run lint          # ESLint
+npm run format:check  # Prettier 格式检查（`npm run format` 可直接写入格式化）
+npm run typecheck     # vue-tsc
+npm run build         # 类型检查 + 生产构建
 ```
 
 > 完整的环境准备、协作规范与排障表见 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)。

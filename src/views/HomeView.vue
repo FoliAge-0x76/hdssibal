@@ -15,18 +15,14 @@ const loading = ref(true)
 const error = ref<string | null>(cloudbaseConfigError?.message ?? null)
 
 const recent = computed(() => {
-  const active = events.value.filter(
-    (event) => deriveEventState(event, now.value).key !== 'ended',
-  )
+  const active = events.value.filter((event) => deriveEventState(event, now.value).key !== 'ended')
   const pool = active.length
     ? active
     : events.value.filter((event) => deriveEventState(event, now.value).key === 'ended')
 
   return pool
     .slice()
-    .sort(
-      (a, b) => new Date(b.rating_closes_at).getTime() - new Date(a.rating_closes_at).getTime(),
-    )
+    .sort((a, b) => new Date(b.rating_closes_at).getTime() - new Date(a.rating_closes_at).getTime())
     .slice(0, 3)
 })
 
@@ -85,9 +81,7 @@ onMounted(async () => {
 
   <section class="panel" aria-labelledby="status-title">
     <h2 id="status-title" class="panel__title">会场正在搭建中</h2>
-    <p class="panel__text">
-      活动浏览、报名与投稿三件套已开放；评分与排行榜将陆续上线。
-    </p>
+    <p class="panel__text">活动浏览、报名与投稿三件套已开放；评分与排行榜将陆续上线。</p>
     <ul class="state-list">
       <li v-for="item in roadmap" :key="item.text">
         <span class="badge">{{ item.state }}</span>

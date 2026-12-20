@@ -32,9 +32,7 @@ const sections = [
     <header class="article__header">
       <p class="hero__eyebrow">Submission Guide</p>
       <h1 class="article__title">投稿须知</h1>
-      <p class="hero__lead">
-        投稿前请先读完本页。提交作品即表示你已阅读并同意下列条款。
-      </p>
+      <p class="hero__lead">投稿前请先读完本页。提交作品即表示你已阅读并同意下列条款。</p>
     </header>
 
     <section v-for="item in sections" :key="item.title" class="panel">

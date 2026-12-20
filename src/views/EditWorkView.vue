@@ -78,7 +78,12 @@ const blockers = computed(() => {
 })
 
 const canSave = computed(
-  () => blockers.value.length === 0 && !saving.value && !checking.value.track && !checking.value.chart && !checking.value.bg,
+  () =>
+    blockers.value.length === 0 &&
+    !saving.value &&
+    !checking.value.track &&
+    !checking.value.chart &&
+    !checking.value.bg,
 )
 
 async function load(currentId: string): Promise<void> {

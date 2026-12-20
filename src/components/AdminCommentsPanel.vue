@@ -133,7 +133,9 @@ function confirmDelete(): void {
 
         <p class="panel__text">
           {{ comment.profiles?.display_name ?? '未知用户' }}
-          <template v-if="comment.profiles?.github_login">（@{{ comment.profiles.github_login }}）</template>
+          <template v-if="comment.profiles?.github_login"
+            >（@{{ comment.profiles.github_login }}）</template
+          >
           · UID {{ comment.user_id }}
         </p>
 

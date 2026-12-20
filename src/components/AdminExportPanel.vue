@@ -113,13 +113,7 @@ function downloadCsv(): void {
   const lines = [header.join(',')]
   for (const row of rows.value) {
     lines.push(
-      [
-        row.rank,
-        csvCell(row.title),
-        csvCell(row.author),
-        row.avg.toFixed(2),
-        row.count,
-      ].join(','),
+      [row.rank, csvCell(row.title), csvCell(row.author), row.avg.toFixed(2), row.count].join(','),
     )
   }
 
@@ -153,7 +147,9 @@ function downloadCsv(): void {
     </div>
 
     <p v-if="loadingRows" class="notice" role="status">正在读取排行榜…</p>
-    <p v-else-if="!rows.length" class="panel panel--muted panel__text">这届还没有可导出的评分结果。</p>
+    <p v-else-if="!rows.length" class="panel panel--muted panel__text">
+      这届还没有可导出的评分结果。
+    </p>
 
     <section v-else class="panel" aria-label="结果预览">
       <h2 class="panel__title">{{ selectedEvent?.title }} · 结果预览（{{ rows.length }}）</h2>

@@ -6,8 +6,5 @@
     "EditorConfig.EditorConfig",
     "mikestead.dotenv"
   ],
-  "unwantedRecommendations": [
-    "octref.vetur",
-    "Vue.vscode-typescript-vue-plugin"
-  ]
+  "unwantedRecommendations": ["octref.vetur", "Vue.vscode-typescript-vue-plugin"]
 }

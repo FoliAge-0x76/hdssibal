@@ -105,93 +105,108 @@ watch(
   <template v-else>
     <p v-if="actionError" class="notice notice--error" role="status">{{ actionError }}</p>
 
-    <p v-if="pendingCount === 0" class="panel panel--muted panel__text">
-      没有待审核的活动申请。
-    </p>
+    <p v-if="pendingCount === 0" class="panel panel--muted panel__text">没有待审核的活动申请。</p>
 
     <section v-else class="review-list" aria-labelledby="pending-title">
       <h2 id="pending-title" class="section-title">待审核的活动申请（{{ pendingCount }}）</h2>
-    <article v-for="request in requests" :key="request.id" class="panel">
-      <div class="review-head">
-        <span class="event-state event-state--soon">{{ kindLabel[request.kind] }}</span>
-        <span class="review-head__time">{{ formatTime(request.created_at) }}</span>
-      </div>
-
-      <h2 class="panel__title">{{ request.payload.title || '（无标题）' }}</h2>
-      <p v-if="request.payload.subtitle" class="panel__text">{{ request.payload.subtitle }}</p>
-
-      <dl class="review-meta">
-        <div>
-          <dt>赛制</dt>
-          <dd>{{ formatLabel(request.payload.format ?? 'solo_normal') }}</dd>
+      <article v-for="request in requests" :key="request.id" class="panel">
+        <div class="review-head">
+          <span class="event-state event-state--soon">{{ kindLabel[request.kind] }}</span>
+          <span class="review-head__time">{{ formatTime(request.created_at) }}</span>
         </div>
-        <div>
-          <dt>邀请赛</dt>
-          <dd>{{ request.payload.is_invitational ? '是' : '否' }}</dd>
-        </div>
-        <div>
-          <dt>投稿截止</dt>
-          <dd>{{ request.payload.submit_closes_at ? formatTime(request.payload.submit_closes_at) : '—' }}</dd>
-        </div>
-        <div>
-          <dt>评分截止</dt>
-          <dd>{{ request.payload.rating_closes_at ? formatTime(request.payload.rating_closes_at) : '—' }}</dd>
-        </div>
-      </dl>
 
-      <p v-if="request.payload.is_invitational" class="panel__text">
-        受邀选手 UID：{{ (request.payload.invite_accounts ?? []).join('、') || '（未填写）' }}
-      </p>
+        <h2 class="panel__title">{{ request.payload.title || '（无标题）' }}</h2>
+        <p v-if="request.payload.subtitle" class="panel__text">{{ request.payload.subtitle }}</p>
 
-      <img
-        v-if="request.payload.cover_url"
-        class="review-cover"
-        :src="request.payload.cover_url"
-        alt="申请用活动封面"
-      />
+        <dl class="review-meta">
+          <div>
+            <dt>赛制</dt>
+            <dd>{{ formatLabel(request.payload.format ?? 'solo_normal') }}</dd>
+          </div>
+          <div>
+            <dt>邀请赛</dt>
+            <dd>{{ request.payload.is_invitational ? '是' : '否' }}</dd>
+          </div>
+          <div>
+            <dt>投稿截止</dt>
+            <dd>
+              {{
+                request.payload.submit_closes_at
+                  ? formatTime(request.payload.submit_closes_at)
+                  : '—'
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>评分截止</dt>
+            <dd>
+              {{
+                request.payload.rating_closes_at
+                  ? formatTime(request.payload.rating_closes_at)
+                  : '—'
+              }}
+            </dd>
+          </div>
+        </dl>
 
-      <label class="field">
-        <span class="field__label">审核备注</span>
-        <input
-          v-model="notes[request.id]"
-          class="field__input"
-          type="text"
-          placeholder="通过可留空；驳回请写明原因"
+        <p v-if="request.payload.is_invitational" class="panel__text">
+          受邀选手 UID：{{ (request.payload.invite_accounts ?? []).join('、') || '（未填写）' }}
+        </p>
+
+        <img
+          v-if="request.payload.cover_url"
+          class="review-cover"
+          :src="request.payload.cover_url"
+          alt="申请用活动封面"
         />
-      </label>
 
-      <div class="action-row">
-        <button class="btn" type="button" :disabled="busyId === request.id" @click="approve(request)">
-          <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M20 6 9 17l-5-5" />
-          </svg>
-          通过
-        </button>
-        <button
-          class="btn btn--ghost"
-          type="button"
-          :disabled="busyId === request.id"
-          @click="reject(request)"
-        >
-          <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
-          驳回
-        </button>
-        <RouterLink
-          v-if="request.target_event_id"
-          class="btn btn--ghost"
-          :to="`/events/${request.target_event_id}`"
-        >
-          <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-            <path d="M15 3h6v6" />
-            <path d="M10 14 21 3" />
-          </svg>
-          查看目标活动
-        </RouterLink>
-      </div>
-    </article>
-  </section>
+        <label class="field">
+          <span class="field__label">审核备注</span>
+          <input
+            v-model="notes[request.id]"
+            class="field__input"
+            type="text"
+            placeholder="通过可留空；驳回请写明原因"
+          />
+        </label>
+
+        <div class="action-row">
+          <button
+            class="btn"
+            type="button"
+            :disabled="busyId === request.id"
+            @click="approve(request)"
+          >
+            <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+            通过
+          </button>
+          <button
+            class="btn btn--ghost"
+            type="button"
+            :disabled="busyId === request.id"
+            @click="reject(request)"
+          >
+            <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+            驳回
+          </button>
+          <RouterLink
+            v-if="request.target_event_id"
+            class="btn btn--ghost"
+            :to="`/events/${request.target_event_id}`"
+          >
+            <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+              <path d="M15 3h6v6" />
+              <path d="M10 14 21 3" />
+            </svg>
+            查看目标活动
+          </RouterLink>
+        </div>
+      </article>
+    </section>
   </template>
 </template>

@@ -221,7 +221,12 @@ function confirmRemove(): void {
 
       <label class="field admin-toolbar__field admin-toolbar__field--grow">
         <span class="field__label">搜索</span>
-        <input v-model="keyword" class="field__input" type="search" placeholder="作品标题 / 作者 / GitHub 用户名" />
+        <input
+          v-model="keyword"
+          class="field__input"
+          type="search"
+          placeholder="作品标题 / 作者 / GitHub 用户名"
+        />
       </label>
     </div>
 

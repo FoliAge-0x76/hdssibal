@@ -234,6 +234,7 @@ export async function deleteWorkSubmission(work: DeletableWork): Promise<void> {
       caught instanceof Error
         ? `作品已删除，但${caught.message}，请稍后重试清理`
         : '作品已删除，但文件清理失败',
+      { cause: caught },
     )
   }
 }

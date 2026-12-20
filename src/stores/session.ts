@@ -25,7 +25,10 @@ type CloudBaseUser = {
 }
 
 /** 不同版本的 SDK 把用户标识放在不同字段上，这里统一收口。 */
-function resolveUserId(user: CloudBaseUser | null, session: CloudBaseSession | null): string | null {
+function resolveUserId(
+  user: CloudBaseUser | null,
+  session: CloudBaseSession | null,
+): string | null {
   if (!user) return session?.sub ?? null
   return user.uid ?? user.id ?? user.user_id ?? user.sub ?? session?.sub ?? null
 }
@@ -55,11 +58,7 @@ export const useSessionStore = defineStore('session', () => {
   const metadata = computed<CloudBaseUserMetadata>(() => user.value?.user_metadata ?? {})
 
   const githubName = computed(
-    () =>
-      metadata.value.name ??
-      metadata.value.nickName ??
-      metadata.value.username ??
-      '已登录用户',
+    () => metadata.value.name ?? metadata.value.nickName ?? metadata.value.username ?? '已登录用户',
   )
   const githubAvatar = computed(() => metadata.value.avatarUrl ?? metadata.value.picture ?? null)
 

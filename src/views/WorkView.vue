@@ -7,7 +7,12 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
 import { useNowClock } from '@/composables/useNowClock'
 import { deriveEventState } from '@/lib/eventStatus'
-import { difficultyLabel, parseMaidata, pickDifficultyLevels, type MaidataMeta } from '@/lib/maidata'
+import {
+  difficultyLabel,
+  parseMaidata,
+  pickDifficultyLevels,
+  type MaidataMeta,
+} from '@/lib/maidata'
 import {
   getEventById,
   getProfile,
@@ -79,15 +84,15 @@ const canEdit = computed(
   () => isOwner.value && Boolean(event.value && deriveEventState(event.value, now.value).canSubmit),
 )
 /** 评分期为「投稿开始 ～ 评分截止」（FR-5.3） */
-const canRateNow = computed(
-  () => Boolean(event.value && deriveEventState(event.value, now.value).canRate),
+const canRateNow = computed(() =>
+  Boolean(event.value && deriveEventState(event.value, now.value).canRate),
 )
 const ratingHint = computed(() => {
   if (!event.value || canRateNow.value) return ''
   return now.value < new Date(event.value.submit_opens_at).getTime() ? '评分尚未开始' : '评分已截止'
 })
-const myScore = computed(
-  () => Number(ratings.value.find((item) => item.user_id === session.userId)?.score ?? 0),
+const myScore = computed(() =>
+  Number(ratings.value.find((item) => item.user_id === session.userId)?.score ?? 0),
 )
 const ratingCount = computed(() => ratings.value.length)
 const avgScore = computed(() =>
@@ -95,8 +100,8 @@ const avgScore = computed(() =>
     ? ratings.value.reduce((sum, item) => sum + Number(item.score), 0) / ratingCount.value
     : 0,
 )
-const hasAuthorRating = computed(
-  () => Boolean(work.value && ratings.value.some((item) => item.user_id === work.value!.user_id)),
+const hasAuthorRating = computed(() =>
+  Boolean(work.value && ratings.value.some((item) => item.user_id === work.value!.user_id)),
 )
 const myComment = computed(
   () => comments.value.find((item) => item.user_id === session.userId) ?? null,
@@ -147,9 +152,7 @@ const reviews = computed<ReviewEntry[]>(() => {
   return entries.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
 })
 /** 标题以 maidata 的 &title（曲名）为准，拿不到才退回库里的 title */
-const displayTitle = computed(
-  () => meta.value?.title.trim() || work.value?.title || '',
-)
+const displayTitle = computed(() => meta.value?.title.trim() || work.value?.title || '')
 const coverSrc = computed(() => urls.value.bg ?? thumbUrl.value)
 const bgName = computed(() => {
   const name = (work.value?.bg_path ?? '').split('/').pop()
@@ -196,7 +199,8 @@ async function loadMeta(chartUrl: string, current: WorkRecord): Promise<void> {
     const response = await fetch(chartUrl)
     if (!response.ok) return
     const parsed = parseMaidata(await response.text())
-    meta.value = parsed.artist || parsed.designers.length || parsed.difficulties.length ? parsed : null
+    meta.value =
+      parsed.artist || parsed.designers.length || parsed.difficulties.length ? parsed : null
 
     // 老作品还没把难度落库：解析出来后顺手回填一次（RPC 只在库里为空时生效）
     const levels = pickDifficultyLevels(parsed)
@@ -238,7 +242,9 @@ async function load(currentId: string): Promise<void> {
       ])
       comments.value = commentList
       ratings.value = ratingList
-      draftScore.value = Number(ratingList.find((item) => item.user_id === session.userId)?.score ?? 0)
+      draftScore.value = Number(
+        ratingList.find((item) => item.user_id === session.userId)?.score ?? 0,
+      )
       commentBody.value = commentList.find((item) => item.user_id === session.userId)?.body ?? ''
       await loadRaterProfiles(commentList, ratingList)
     } else {
@@ -295,8 +301,7 @@ async function downloadZip(): Promise<void> {
     anchor.remove()
     setTimeout(() => URL.revokeObjectURL(href), 5000)
   } catch (caught) {
-    zipError.value =
-      caught instanceof Error ? caught.message : '打包下载失败，请刷新页面后重试'
+    zipError.value = caught instanceof Error ? caught.message : '打包下载失败，请刷新页面后重试'
   } finally {
     zipBusy.value = false
   }
@@ -569,13 +574,11 @@ async function confirmDelete(): Promise<void> {
       <div class="reviews-head">
         <h2 id="reviews-title" class="panel__title">评价（{{ reviews.length }}）</h2>
         <p v-if="ratingCount" class="reviews-head__avg">
-          <span
-            class="star-row"
-            :class="`star-row--${starTier(avgScore)}`"
-            aria-hidden="true"
-          >
+          <span class="star-row" :class="`star-row--${starTier(avgScore)}`" aria-hidden="true">
             <span v-for="star in MAX_STARS" :key="star" class="star"
-              ><span class="star-fill" :style="{ width: `${starFill(avgScore, star) * 100}%` }">✦</span>✦</span
+              ><span class="star-fill" :style="{ width: `${starFill(avgScore, star) * 100}%` }"
+                >✦</span
+              >✦</span
             >
           </span>
           <strong>{{ avgScore.toFixed(2) }}</strong>
@@ -611,7 +614,11 @@ async function confirmDelete(): Promise<void> {
                 :aria-label="`${item.score} 分（${formatStars(item.score)} 星）`"
               >
                 <span v-for="star in MAX_STARS" :key="star" class="star"
-                  ><span class="star-fill" :style="{ width: `${starFill(item.score, star) * 100}%` }">✦</span>✦</span
+                  ><span
+                    class="star-fill"
+                    :style="{ width: `${starFill(item.score, star) * 100}%` }"
+                    >✦</span
+                  >✦</span
                 >
               </span>
               <span class="comment__score-num">{{ item.score }} 分</span>
@@ -641,10 +648,16 @@ async function confirmDelete(): Promise<void> {
             :aria-pressed="draftScore === star * 2"
             @click="onStarClick($event, star)"
           >
-            <span class="star-fill" :style="{ width: `${starFill(draftScore, star) * 100}%` }">✦</span>✦
+            <span class="star-fill" :style="{ width: `${starFill(draftScore, star) * 100}%` }"
+              >✦</span
+            >✦
           </button>
           <span class="rating__mine">
-            {{ draftScore ? `${draftScore} 分 · ${formatStars(draftScore)} 星` : '点击星星选择评分（左半为半星）' }}
+            {{
+              draftScore
+                ? `${draftScore} 分 · ${formatStars(draftScore)} 星`
+                : '点击星星选择评分（左半为半星）'
+            }}
           </span>
         </div>
 

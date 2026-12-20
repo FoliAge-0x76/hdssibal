@@ -32,9 +32,7 @@ const tab = ref<TabKey>('reviews')
 
   <p v-if="session.initializing" class="notice" role="status">正在确认登录状态…</p>
 
-  <p v-else-if="!session.isAdmin" class="notice" role="status">
-    只有站点管理员可以进入控制台。
-  </p>
+  <p v-else-if="!session.isAdmin" class="notice" role="status">只有站点管理员可以进入控制台。</p>
 
   <template v-else>
     <div class="tabs" role="tablist" aria-label="控制台功能">

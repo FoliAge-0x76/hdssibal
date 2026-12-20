@@ -111,15 +111,25 @@ async function applyRole(profile: AdminProfile, nextRole: 'admin' | 'user'): Pro
     <section class="review-list" aria-label="用户列表">
       <article v-for="profile in filtered" :key="profile.id" class="panel">
         <div class="review-head">
-          <span class="event-state" :class="profile.role === 'admin' ? 'event-state--live' : 'event-state--soon'">
+          <span
+            class="event-state"
+            :class="profile.role === 'admin' ? 'event-state--live' : 'event-state--soon'"
+          >
             {{ profile.role === 'admin' ? '站点管理员' : '普通用户' }}
           </span>
           <span class="review-head__time">加入于 {{ formatTime(profile.created_at) }}</span>
-          <span v-if="profile.id === session.userId" class="review-head__time">（当前登录账号）</span>
+          <span v-if="profile.id === session.userId" class="review-head__time"
+            >（当前登录账号）</span
+          >
         </div>
 
         <div class="admin-user">
-          <img v-if="profile.avatar_url" class="admin-user__avatar" :src="profile.avatar_url" alt="" />
+          <img
+            v-if="profile.avatar_url"
+            class="admin-user__avatar"
+            :src="profile.avatar_url"
+            alt=""
+          />
           <span v-else class="admin-user__avatar admin-user__avatar--empty" aria-hidden="true">
             {{ profile.display_name.slice(0, 1).toUpperCase() }}
           </span>

@@ -4,7 +4,13 @@ import { useRoute, useRouter } from 'vue-router'
 
 import ImageCropDialog from '@/components/ImageCropDialog.vue'
 import { useSessionStore } from '@/stores/session'
-import { COMPETITION_TYPES, EVENT_FORMATS, fromLocalInput, slugify, toLocalInput } from '@/lib/eventOptions'
+import {
+  COMPETITION_TYPES,
+  EVENT_FORMATS,
+  fromLocalInput,
+  slugify,
+  toLocalInput,
+} from '@/lib/eventOptions'
 import { renderMarkdown } from '@/lib/markdown'
 import {
   getEventBySlug,
@@ -20,7 +26,9 @@ const route = useRoute()
 const router = useRouter()
 const session = useSessionStore()
 
-const editSlug = computed(() => (route.name === 'event-edit' ? String(route.params.slug ?? '') : ''))
+const editSlug = computed(() =>
+  route.name === 'event-edit' ? String(route.params.slug ?? '') : '',
+)
 const isEdit = computed(() => Boolean(editSlug.value))
 
 const source = ref<EventRecord | null>(null)
@@ -303,7 +311,9 @@ onMounted(async () => {
 
     <section class="panel">
       <h2 class="panel__title">时间点</h2>
-      <p class="panel__text">五个时间点必须按顺序填写：报名开始 ≤ 投稿开始 ≤ 报名结束 ≤ 投稿截止 ≤ 评分截止。</p>
+      <p class="panel__text">
+        五个时间点必须按顺序填写：报名开始 ≤ 投稿开始 ≤ 报名结束 ≤ 投稿截止 ≤ 评分截止。
+      </p>
 
       <div class="field-grid">
         <label class="field">
@@ -316,15 +326,30 @@ onMounted(async () => {
         </label>
         <label class="field">
           <span class="field__label">③ 报名结束 <em>*</em></span>
-          <input v-model="form.signupClosesAt" class="field__input" type="datetime-local" required />
+          <input
+            v-model="form.signupClosesAt"
+            class="field__input"
+            type="datetime-local"
+            required
+          />
         </label>
         <label class="field">
           <span class="field__label">④ 投稿截止 <em>*</em></span>
-          <input v-model="form.submitClosesAt" class="field__input" type="datetime-local" required />
+          <input
+            v-model="form.submitClosesAt"
+            class="field__input"
+            type="datetime-local"
+            required
+          />
         </label>
         <label class="field">
           <span class="field__label">⑤ 评分截止 <em>*</em></span>
-          <input v-model="form.ratingClosesAt" class="field__input" type="datetime-local" required />
+          <input
+            v-model="form.ratingClosesAt"
+            class="field__input"
+            type="datetime-local"
+            required
+          />
         </label>
       </div>
 

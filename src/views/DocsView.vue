@@ -13,9 +13,7 @@ import { RouterLink } from 'vue-router'
     <section class="panel panel--muted">
       <h2 class="panel__title">暂时可以先看</h2>
       <ul class="state-list">
-        <li>
-          <RouterLink to="/about">投稿须知</RouterLink>：投稿格式、评分规则与免责条款
-        </li>
+        <li><RouterLink to="/about">投稿须知</RouterLink>：投稿格式、评分规则与免责条款</li>
       </ul>
     </section>
   </article>

@@ -114,7 +114,9 @@ function formatTime(value: string): string {
 
         <p class="panel__text">
           操作人：{{ log.profiles?.display_name ?? log.actor_id ?? '—' }}
-          <template v-if="log.profiles?.github_login">（@{{ log.profiles.github_login }}）</template>
+          <template v-if="log.profiles?.github_login"
+            >（@{{ log.profiles.github_login }}）</template
+          >
           · 对象：{{ targetLabel(log.target_type) }}
           <code v-if="log.target_id" class="admin-code">{{ log.target_id }}</code>
         </p>

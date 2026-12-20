@@ -114,7 +114,10 @@ function formatDate(value: string): string {
 }
 
 onMounted(() => void load())
-watch(() => session.userId, () => void load())
+watch(
+  () => session.userId,
+  () => void load(),
+)
 </script>
 
 <template>
@@ -170,10 +173,14 @@ watch(() => session.userId, () => void load())
             :aria-pressed="Number(row.score) === star * 2"
             @click="setScore(row, pickScore($event, star))"
           >
-            <span class="star-fill" :style="{ width: `${starFill(row.score, star) * 100}%` }">✦</span>✦
+            <span class="star-fill" :style="{ width: `${starFill(row.score, star) * 100}%` }"
+              >✦</span
+            >✦
           </button>
           <span class="rating__mine">
-            {{ row.score }} 分 · {{ formatStars(row.score) }} 星{{ canEdit(row) ? '' : '（已锁定）' }}
+            {{ row.score }} 分 · {{ formatStars(row.score) }} 星{{
+              canEdit(row) ? '' : '（已锁定）'
+            }}
           </span>
         </div>
       </li>

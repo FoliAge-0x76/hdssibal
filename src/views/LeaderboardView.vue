@@ -162,7 +162,8 @@ watch(slug, (value) => void load(value))
               <strong
                 class="leaderboard__avg"
                 :class="`leaderboard__avg--${starTier(item.avg_score)}`"
-              >{{ item.avg_score.toFixed(2) }}</strong>
+                >{{ item.avg_score.toFixed(2) }}</strong
+              >
               <span class="leaderboard__unit">/ {{ MAX_POINTS }}</span>
             </div>
             <span class="leaderboard__count">{{ item.rating_count }} 人评分</span>
