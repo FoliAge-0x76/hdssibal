@@ -379,28 +379,57 @@ function formatDate(value: string): string {
   <section v-else-if="notFound" class="panel panel--center">
     <h1 class="panel__title">找不到这件作品</h1>
     <p class="panel__text">作品可能已被下架，或链接有误。</p>
-    <RouterLink class="btn" to="/events">返回活动列表</RouterLink>
+    <RouterLink class="btn" to="/events">
+      <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M19 12H5" />
+        <path d="M12 19l-7-7 7-7" />
+      </svg>
+      返回活动列表
+    </RouterLink>
   </section>
 
-  <section v-else-if="work && !session.user" class="panel">
-    <h1 class="panel__title">{{ work.title }}</h1>
-    <p class="panel__text">作品详情与三件套下载需要登录后查看。</p>
-    <div class="action-row">
-      <button
-        class="btn"
-        type="button"
-        :disabled="session.pending"
-        @click="session.signInWithGitHub()"
-      >
-        使用 GitHub 登录
-      </button>
-      <RouterLink v-if="event" class="btn btn--ghost" :to="`/events/${event.slug}`">
+  <section v-else-if="work && !session.user">
+    <div v-if="event" class="work-topbar">
+      <RouterLink class="btn btn--white" :to="`/events/${event.slug}`">
+        <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M19 12H5" />
+          <path d="M12 19l-7-7 7-7" />
+        </svg>
         返回会场
       </RouterLink>
+    </div>
+    <div class="panel">
+      <h1 class="panel__title">{{ work.title }}</h1>
+      <p class="panel__text">作品详情与三件套下载需要登录后查看。</p>
+      <div class="action-row">
+        <button
+          class="btn"
+          type="button"
+          :disabled="session.pending"
+          @click="session.signInWithGitHub()"
+        >
+          <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+            <path d="M10 17l5-5-5-5" />
+            <path d="M15 12H3" />
+          </svg>
+          使用 GitHub 登录
+        </button>
+      </div>
     </div>
   </section>
 
   <template v-else-if="work">
+    <div v-if="event" class="work-topbar">
+      <RouterLink class="btn btn--white" :to="`/events/${event.slug}`">
+        <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M19 12H5" />
+          <path d="M12 19l-7-7 7-7" />
+        </svg>
+        返回会场
+      </RouterLink>
+    </div>
+
     <section class="work-hero">
       <div class="work-hero__cover">
         <img v-if="coverSrc" :src="coverSrc" :alt="`${displayTitle} 封面`" />
@@ -467,17 +496,22 @@ function formatDate(value: string): string {
       <p class="panel__text work-description">{{ work.description }}</p>
     </section>
 
-    <div class="action-row work-actions">
-      <RouterLink v-if="event" class="btn btn--ghost" :to="`/events/${event.slug}`">
-        返回会场
-      </RouterLink>
-      <RouterLink v-if="canEdit" class="btn btn--ghost" :to="`/works/${work.id}/edit`">
+    <div class="work-actions">
+      <RouterLink v-if="canEdit" class="btn btn--gold" :to="`/works/${work.id}/edit`">
+        <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+        </svg>
         修改
       </RouterLink>
       <button class="btn" type="button" :disabled="zipBusy" @click="downloadZip">
-        {{ zipBusy ? '…' : '下载' }}
+        <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <path d="M7 10l5 5 5-5" />
+          <path d="M12 15V3" />
+        </svg>
+        {{ zipBusy ? '打包中…' : `下载（${formatBytes(work.total_bytes)}）` }}
       </button>
-      <span class="work-actions__size">（{{ formatBytes(work.total_bytes) }}）</span>
     </div>
 
     <p v-if="linkError" class="notice notice--error work-actions__error" role="status">
@@ -585,6 +619,10 @@ function formatDate(value: string): string {
 
         <div class="action-row">
           <button class="btn" type="submit" :disabled="!canSubmitReview">
+            <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M22 2L11 13" />
+              <path d="M22 2l-7 20-4-9-9-4Z" />
+            </svg>
             {{ submitLabel }}
           </button>
         </div>
