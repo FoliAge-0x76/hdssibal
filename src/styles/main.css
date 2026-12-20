@@ -1613,31 +1613,38 @@ section + section {
 }
 
 /* --------------------------------------------------------------- 个人主页 */
+
+/* 主页背景图：整页大背景，向下渐隐到页面底色 */
+.profile-bg {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: min(100vh, 72rem);
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-size: cover;
+  pointer-events: none;
+}
+
+.profile-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--bg) 35%, transparent) 0%,
+    color-mix(in srgb, var(--bg) 62%, transparent) 38%,
+    var(--bg) 88%
+  );
+}
+
 .profile-header {
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: var(--bg-elevated);
+  background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
   box-shadow: 0 0 32px var(--glow-color);
-}
-
-.profile-header__banner {
-  display: grid;
-  place-items: center;
-  height: clamp(7.5rem, 16vw, 12.5rem);
-  border-bottom: 1px solid var(--border);
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: cover;
-}
-
-.profile-header__banner--empty {
-  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
-}
-
-.profile-header__banner-hint {
-  color: var(--text-muted);
-  font-size: 0.85rem;
+  backdrop-filter: blur(10px);
 }
 
 .profile-header__body {
@@ -1645,14 +1652,13 @@ section + section {
   flex-wrap: wrap;
   gap: 0.75rem 1rem;
   align-items: center;
-  padding: 1rem clamp(1.1rem, 3vw, 1.75rem) clamp(1.1rem, 3vw, 1.75rem);
+  padding: clamp(1.1rem, 3vw, 1.75rem);
 }
 
 .profile-header__avatar {
   flex: none;
   width: 84px;
   height: 84px;
-  margin-top: -3.2rem;
   border: 3px solid var(--bg-elevated);
   border-radius: 50%;
   background: var(--surface);
