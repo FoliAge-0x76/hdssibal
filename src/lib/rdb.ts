@@ -102,6 +102,13 @@ export type MyRating = {
   updated_at: string
 }
 
+export type ProfileLite = {
+  id: string
+  display_name: string
+  avatar_url: string | null
+  github_login: string | null
+}
+
 export type EventRequestKind = 'create' | 'update' | 'delete'
 
 export type EventRequestPayload = {
@@ -418,23 +425,6 @@ export async function listWorkComments(workId: string): Promise<WorkComment[]> {
   return data ?? []
 }
 
-/** 发表评论。只能评论 published 的作品、只能以自己身份发（RLS 强制）。 */
-export async function createWorkComment(input: {
-  workId: string
-  userId: string
-  body: string
-}): Promise<void> {
-  const { error } = (await client()
-    .from('comments')
-    .insert({
-      work_id: input.workId,
-      user_id: input.userId,
-      body: input.body,
-    })) as Result<unknown>
-
-  if (error) throw toError('发表评论', error)
-}
-
 /** 某件作品的全部评分（登录用户可读，详情页用来算平均分与回显自己的评分）。 */
 export async function listWorkRatings(workId: string): Promise<WorkRating[]> {
   const { data, error } = (await client()
@@ -499,6 +489,35 @@ export async function saveWorkRating(input: {
     throw toError('修改评分', retryError)
   }
   throw toError('提交评分', error)
+}
+
+/**
+ * 保存「评分 + 留言」（一人一作品一条评价）。
+ * 走数据库 RPC：一个事务里同时写 ratings 与 comments，留言为空表示只评分（清掉自己的留言）。
+ */
+export async function saveWorkReview(input: {
+  workId: string
+  score: number
+  body: string | null
+}): Promise<void> {
+  const { error } = await client().rpc('save_work_review', {
+    p_work_id: input.workId,
+    p_score: input.score,
+    p_body: input.body,
+  })
+  if (error) throw toError('保存评价', error)
+}
+
+/** 单个用户档案（只评分没留言的人，评价列表里也要显示头像与昵称）。 */
+export async function getProfile(id: string): Promise<ProfileLite | null> {
+  const { data, error } = (await client()
+    .from('profiles')
+    .select('id,display_name,avatar_url,github_login')
+    .eq('id', id)
+    .limit(1)) as Result<ProfileLite[]>
+
+  if (error) return null
+  return data?.[0] ?? null
 }
 
 /** 某届排行榜（数据库聚合 + 排序，匿名也可读；只含已有评分的作品）。 */

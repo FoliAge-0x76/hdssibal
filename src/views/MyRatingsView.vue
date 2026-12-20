@@ -160,7 +160,7 @@ watch(() => session.userId, () => void load())
             :aria-pressed="score === row.score"
             @click="setScore(row, score)"
           >
-            ★
+            ✦
           </button>
           <span class="rating__mine">
             {{ row.score }} 星{{ canEdit(row) ? '' : '（已锁定）' }}

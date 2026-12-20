@@ -8,13 +8,14 @@ import { useNowClock } from '@/composables/useNowClock'
 import { deriveEventState } from '@/lib/eventStatus'
 import { parseMaidata, type MaidataMeta } from '@/lib/maidata'
 import {
-  createWorkComment,
   getEventById,
+  getProfile,
   getWorkById,
   listWorkComments,
   listWorkRatings,
-  saveWorkRating,
+  saveWorkReview,
   type EventRecord,
+  type ProfileLite,
   type WorkComment,
   type WorkRating,
   type WorkRecord,
@@ -46,14 +47,24 @@ const zipBusy = ref(false)
 const zipError = ref<string | null>(null)
 
 const comments = ref<WorkComment[]>([])
-const commentBody = ref('')
-const commentBusy = ref(false)
-const commentError = ref<string | null>(null)
-
 const ratings = ref<WorkRating[]>([])
-const ratingBusy = ref(false)
-const ratingError = ref<string | null>(null)
+const extraProfiles = ref<Record<string, ProfileLite>>({})
+
 const RATING_SCORES = [1, 2, 3, 4, 5]
+/** 评价编辑草稿：星级（点星星改）+ 留言（可选） */
+const draftScore = ref(0)
+const commentBody = ref('')
+const reviewBusy = ref(false)
+const reviewError = ref<string | null>(null)
+
+type ReviewEntry = {
+  key: string
+  name: string
+  avatarUrl: string | null
+  score: number | null
+  body: string | null
+  at: string
+}
 
 const id = computed(() => String(route.params.id ?? ''))
 const isOwner = computed(() => Boolean(session.userId) && work.value?.user_id === session.userId)
@@ -83,6 +94,55 @@ const avgScore = computed(() =>
 const hasAuthorRating = computed(
   () => Boolean(work.value && ratings.value.some((item) => item.user_id === work.value!.user_id)),
 )
+const avgStars = computed(() => Math.round(avgScore.value))
+const myComment = computed(
+  () => comments.value.find((item) => item.user_id === session.userId) ?? null,
+)
+const hasReviewed = computed(() => myScore.value > 0 || Boolean(myComment.value))
+const submitLabel = computed(() => {
+  if (reviewBusy.value) return '保存中…'
+  return hasReviewed.value ? '更新' : '发表'
+})
+const canSubmitReview = computed(
+  () => canRateNow.value && !reviewBusy.value && draftScore.value >= 1,
+)
+
+/** 评价列表：评分与评论按用户合并成一条（有评分无留言也要显示）。 */
+const reviews = computed<ReviewEntry[]>(() => {
+  const ratingByUser = new Map(ratings.value.map((item) => [item.user_id, item]))
+  const entries: ReviewEntry[] = []
+  const seen = new Set<string>()
+
+  for (const comment of comments.value) {
+    const rating = ratingByUser.get(comment.user_id)
+    seen.add(comment.user_id)
+    const commentAt = new Date(comment.created_at).getTime()
+    const ratingAt = rating ? new Date(rating.updated_at).getTime() : 0
+    entries.push({
+      key: comment.id,
+      name: comment.profiles?.display_name ?? comment.profiles?.github_login ?? '匿名选手',
+      avatarUrl: comment.profiles?.avatar_url ?? null,
+      score: rating ? Number(rating.score) : null,
+      body: comment.body,
+      at: ratingAt > commentAt ? rating!.updated_at : comment.created_at,
+    })
+  }
+
+  for (const rating of ratings.value) {
+    if (seen.has(rating.user_id)) continue
+    const profile = extraProfiles.value[rating.user_id]
+    entries.push({
+      key: rating.id,
+      name: profile?.display_name ?? profile?.github_login ?? '匿名选手',
+      avatarUrl: profile?.avatar_url ?? null,
+      score: Number(rating.score),
+      body: null,
+      at: rating.updated_at,
+    })
+  }
+
+  return entries.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
+})
 /** 标题以 maidata 的 &title（曲名）为准，拿不到才退回库里的 title */
 const displayTitle = computed(
   () => meta.value?.title.trim() || work.value?.title || '',
@@ -162,8 +222,15 @@ async function load(currentId: string): Promise<void> {
     event.value = await getEventById(found.event_id).catch(() => null)
     await Promise.all([loadLinks(found), loadThumb(found)])
     if (session.user) {
-      comments.value = await listWorkComments(found.id).catch(() => [])
-      ratings.value = await listWorkRatings(found.id).catch(() => [])
+      const [commentList, ratingList] = await Promise.all([
+        listWorkComments(found.id).catch(() => []),
+        listWorkRatings(found.id).catch(() => []),
+      ])
+      comments.value = commentList
+      ratings.value = ratingList
+      draftScore.value = Number(ratingList.find((item) => item.user_id === session.userId)?.score ?? 0)
+      commentBody.value = commentList.find((item) => item.user_id === session.userId)?.body ?? ''
+      await loadRaterProfiles(commentList, ratingList)
     } else {
       comments.value = []
       ratings.value = []
@@ -228,41 +295,48 @@ async function downloadZip(): Promise<void> {
 onMounted(() => void load(id.value))
 watch([id, () => session.userId], ([value]) => void load(value))
 
-async function submitComment(): Promise<void> {
-  if (!work.value || !session.userId) return
-  const body = commentBody.value.trim()
-  if (!body) return
-
-  commentBusy.value = true
-  commentError.value = null
-  try {
-    await createWorkComment({ workId: work.value.id, userId: session.userId, body })
-    commentBody.value = ''
-    comments.value = await listWorkComments(work.value.id)
-  } catch (caught) {
-    commentError.value = caught instanceof Error ? caught.message : '发表评论失败'
-  } finally {
-    commentBusy.value = false
+/** 只评星不留言的人没有 profiles 嵌入，单独补一次档案查询。 */
+async function loadRaterProfiles(
+  commentList: WorkComment[],
+  ratingList: WorkRating[],
+): Promise<void> {
+  const commented = new Set(commentList.map((item) => item.user_id))
+  const missing = Array.from(
+    new Set(ratingList.map((item) => item.user_id).filter((userId) => !commented.has(userId))),
+  )
+  if (!missing.length) {
+    extraProfiles.value = {}
+    return
   }
+
+  const profiles = await Promise.all(missing.map((userId) => getProfile(userId)))
+  extraProfiles.value = Object.fromEntries(
+    profiles.filter((item): item is ProfileLite => item !== null).map((item) => [item.id, item]),
+  )
 }
 
-async function rate(score: number): Promise<void> {
-  if (!work.value || !session.userId || ratingBusy.value || !canRateNow.value) return
+async function submitReview(): Promise<void> {
+  if (!work.value || !session.userId || !canSubmitReview.value) return
 
-  ratingBusy.value = true
-  ratingError.value = null
+  reviewBusy.value = true
+  reviewError.value = null
   try {
-    await saveWorkRating({
+    await saveWorkReview({
       workId: work.value.id,
-      eventId: work.value.event_id,
-      userId: session.userId,
-      score,
+      score: draftScore.value,
+      body: commentBody.value.trim() || null,
     })
-    ratings.value = await listWorkRatings(work.value.id)
+    const [commentList, ratingList] = await Promise.all([
+      listWorkComments(work.value.id).catch(() => []),
+      listWorkRatings(work.value.id).catch(() => []),
+    ])
+    comments.value = commentList
+    ratings.value = ratingList
+    await loadRaterProfiles(commentList, ratingList)
   } catch (caught) {
-    ratingError.value = caught instanceof Error ? caught.message : '评分失败'
+    reviewError.value = caught instanceof Error ? caught.message : '保存评价失败'
   } finally {
-    ratingBusy.value = false
+    reviewBusy.value = false
   }
 }
 
@@ -352,37 +426,6 @@ function formatDate(value: string): string {
           </div>
         </dl>
 
-        <div class="rating-block">
-          <p class="rating-block__score">
-            <template v-if="ratingCount">
-              平均分 <strong>{{ avgScore.toFixed(2) }}</strong>
-              <span class="rating-block__count">（{{ ratingCount }} 人评分）</span>
-              <span v-if="hasAuthorRating" class="badge">含作者评分</span>
-            </template>
-            <template v-else>暂无评分</template>
-          </p>
-
-          <div class="rating" role="group" aria-label="我的评分">
-            <button
-              v-for="score in RATING_SCORES"
-              :key="score"
-              class="rating__star"
-              :class="{ 'rating__star--on': score <= myScore }"
-              type="button"
-              :disabled="ratingBusy || !canRateNow"
-              :aria-label="`${score} 星`"
-              :aria-pressed="score === myScore"
-              @click="rate(score)"
-            >
-              ★
-            </button>
-            <span class="rating__mine">{{ myScore ? `我的评分：${myScore} 星` : '尚未评分' }}</span>
-          </div>
-
-          <p v-if="ratingHint" class="rating-block__hint">{{ ratingHint }}</p>
-          <p v-if="ratingError" class="notice notice--error" role="status">{{ ratingError }}</p>
-        </div>
-
         <div v-if="work.status !== 'published'" class="event-hero__status">
           <span class="badge">状态：{{ work.status }}</span>
         </div>
@@ -419,52 +462,82 @@ function formatDate(value: string): string {
       {{ zipError }}
     </p>
 
-    <section class="panel" aria-labelledby="comments-title">
-      <h2 id="comments-title" class="panel__title">评论区（{{ comments.length }}）</h2>
+    <section class="panel" aria-labelledby="reviews-title">
+      <div class="reviews-head">
+        <h2 id="reviews-title" class="panel__title">评价（{{ reviews.length }}）</h2>
+        <p v-if="ratingCount" class="reviews-head__avg">
+          <span class="rating-stars" aria-hidden="true">
+            <span>{{ '✦'.repeat(avgStars) }}</span>
+            <span class="rating-stars__off">{{ '✦'.repeat(5 - avgStars) }}</span>
+          </span>
+          <strong>{{ avgScore.toFixed(2) }}</strong>
+          <span>{{ ratingCount }} 人评分</span>
+          <span v-if="hasAuthorRating" class="badge">含作者评分</span>
+        </p>
+      </div>
 
-      <ul v-if="comments.length" class="comment-list">
-        <li v-for="item in comments" :key="item.id" class="comment">
+      <ul v-if="reviews.length" class="comment-list">
+        <li v-for="item in reviews" :key="item.key" class="comment">
           <img
-            v-if="item.profiles?.avatar_url"
+            v-if="item.avatarUrl"
             class="comment__avatar"
-            :src="item.profiles.avatar_url"
+            :src="item.avatarUrl"
             alt=""
             loading="lazy"
           />
           <span v-else class="comment__avatar comment__avatar--empty" aria-hidden="true"></span>
           <div class="comment__body">
             <p class="comment__head">
-              <span class="comment__name">
-                {{ item.profiles?.display_name ?? item.profiles?.github_login ?? '匿名选手' }}
-              </span>
-              <span class="comment__time">{{ formatDate(item.created_at) }}</span>
+              <span class="comment__name">{{ item.name }}</span>
+              <span
+                v-if="item.score"
+                class="comment__stars"
+                :aria-label="`${item.score} 星`"
+              >{{ '✦'.repeat(item.score) }}<span class="comment__stars-off">{{ '✦'.repeat(5 - item.score) }}</span></span>
+              <span class="comment__time">{{ formatDate(item.at) }}</span>
             </p>
-            <p class="comment__text">{{ item.body }}</p>
+            <p v-if="item.body" class="comment__text">{{ item.body }}</p>
           </div>
         </li>
       </ul>
-      <p v-else class="panel__text">还没有评论。</p>
+      <p v-else class="panel__text">还没有评价。</p>
 
-      <form class="comment-form" @submit.prevent="submitComment">
-        <label class="field">
-          <span class="field__label">发表评论</span>
-          <textarea
-            v-model="commentBody"
-            class="field__input field__input--area"
-            rows="3"
-            maxlength="500"
-            placeholder="说点什么…"
-          ></textarea>
-          <span class="field__hint">{{ commentBody.length }}/500</span>
-        </label>
-        <p v-if="commentError" class="notice notice--error" role="status">{{ commentError }}</p>
-        <div class="action-row">
+      <form class="comment-form" @submit.prevent="submitReview">
+        <p class="comment-form__title">我的评价</p>
+
+        <div class="rating" role="group" aria-label="我的评分">
           <button
-            class="btn"
-            type="submit"
-            :disabled="commentBusy || !commentBody.trim()"
+            v-for="score in RATING_SCORES"
+            :key="score"
+            class="rating__star"
+            :class="{ 'rating__star--on': score <= draftScore }"
+            type="button"
+            :disabled="reviewBusy || !canRateNow"
+            :aria-label="`${score} 星`"
+            :aria-pressed="draftScore === score"
+            @click="draftScore = score"
           >
-            {{ commentBusy ? '发表中…' : '发表' }}
+            ✦
+          </button>
+          <span class="rating__mine">{{ draftScore ? `${draftScore} 星` : '点击选择星级' }}</span>
+        </div>
+
+        <textarea
+          v-model="commentBody"
+          class="field__input field__input--area comment-form__input"
+          rows="3"
+          maxlength="500"
+          placeholder="留言（可选）"
+          aria-label="留言（可选）"
+          :disabled="!canRateNow"
+        ></textarea>
+
+        <p v-if="ratingHint" class="comment-form__hint">{{ ratingHint }}</p>
+        <p v-if="reviewError" class="notice notice--error" role="status">{{ reviewError }}</p>
+
+        <div class="action-row">
+          <button class="btn" type="submit" :disabled="!canSubmitReview">
+            {{ submitLabel }}
           </button>
         </div>
       </form>

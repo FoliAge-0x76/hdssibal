@@ -1153,9 +1153,10 @@ section + section {
 /* 作品详情：封面 1:1 在左，标题等信息在右 */
 .work-hero {
   display: grid;
-  grid-template-columns: minmax(9rem, 15rem) minmax(0, 1fr);
+  grid-template-columns: minmax(9rem, 16rem) minmax(0, 1fr);
   gap: 1.25rem 1.75rem;
   align-items: start;
+  margin-bottom: clamp(1.5rem, 3vw, 2rem);
 }
 
 .work-hero__cover {
@@ -1184,11 +1185,22 @@ section + section {
 }
 
 .work-hero__body {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
   min-width: 0;
 }
 
 .work-hero__title {
-  margin-top: 0.2rem;
+  margin: 0;
+  font-size: clamp(1.5rem, 2.6vw, 2.15rem);
+  line-height: 1.25;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.work-hero__body .work-meta {
+  margin-top: 0.5rem;
 }
 
 @media (max-width: 640px) {
@@ -1394,27 +1406,57 @@ section + section {
 
 /* ------------------------------------------------------------------- 评分 */
 
-.rating-block {
-  display: grid;
-  gap: 0.4rem;
-  margin-top: 0.9rem;
+/* 评价区标题行：标题 + 平均分（四芒星 + 数值 + 人数 + 含作者评分） */
+.reviews-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.85rem;
+  align-items: baseline;
+  margin-bottom: 0.85rem;
 }
 
-.rating-block__score {
+.reviews-head .panel__title {
+  margin: 0;
+}
+
+.reviews-head__avg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.55rem;
+  align-items: baseline;
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 
-.rating-block__score strong {
+.reviews-head__avg strong {
   color: var(--text);
-  font-size: 1.15rem;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.rating-block__hint {
-  margin: 0;
+.rating-stars {
+  color: var(--accent);
+  font-size: 0.95rem;
+  letter-spacing: 0.12em;
+}
+
+.rating-stars__off {
   color: var(--text-muted);
-  font-size: 0.8rem;
+  opacity: 0.45;
+}
+
+/* 评价条目里的星级 */
+.comment__stars {
+  color: var(--accent);
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  line-height: 1;
+}
+
+.comment__stars-off {
+  color: var(--text-muted);
+  opacity: 0.45;
 }
 
 .rating {
@@ -1429,7 +1471,7 @@ section + section {
   border: 0;
   background: none;
   color: var(--text-muted);
-  font-size: 1.55rem;
+  font-size: 1.5rem;
   line-height: 1;
   cursor: pointer;
   transition: color 0.12s ease, transform 0.12s ease;
@@ -1453,6 +1495,24 @@ section + section {
   margin-left: 0.35rem;
   color: var(--text-muted);
   font-size: 0.85rem;
+}
+
+/* 评价编辑区（星级 + 留言 + 按钮） */
+.comment-form__title {
+  margin: 0 0 0.5rem;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.comment-form__input {
+  margin-top: 0.75rem;
+}
+
+.comment-form__hint {
+  margin: 0.5rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
 }
 
 /* 排行榜 */
