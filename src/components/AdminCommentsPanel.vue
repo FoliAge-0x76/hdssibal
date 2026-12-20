@@ -2,6 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
+
 import {
   adminModerateComment,
   listAdminComments,
@@ -19,6 +21,7 @@ const loading = ref(true)
 const loadError = ref<string | null>(null)
 const actionError = ref<string | null>(null)
 const busyId = ref<string | null>(null)
+const confirmComment = ref<AdminComment | null>(null)
 const reasons = ref<Record<string, string>>({})
 const showHidden = ref(true)
 
@@ -81,8 +84,6 @@ async function moderate(
     actionError.value = '隐藏评论必须填写原因'
     return
   }
-  if (action === 'delete' && !window.confirm('确定删除这条评论？删除后不可恢复。')) return
-
   busyId.value = comment.id
   actionError.value = null
   try {
@@ -93,6 +94,12 @@ async function moderate(
   } finally {
     busyId.value = null
   }
+}
+
+function confirmDelete(): void {
+  const comment = confirmComment.value
+  confirmComment.value = null
+  if (comment) void moderate(comment, 'delete')
 }
 </script>
 
@@ -173,7 +180,7 @@ async function moderate(
             class="btn btn--red"
             type="button"
             :disabled="busyId === comment.id"
-            @click="moderate(comment, 'delete')"
+            @click="confirmComment = comment"
           >
             <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 6h18" />
@@ -187,4 +194,14 @@ async function moderate(
       </article>
     </section>
   </template>
+
+  <ConfirmDialog
+    v-if="confirmComment"
+    title="删除这条评论？"
+    :message="`来自 ${confirmComment.profiles?.display_name ?? '未知用户'} 的评论「${confirmComment.body.slice(0, 40)}${confirmComment.body.length > 40 ? '…' : ''}」删除后不可恢复。`"
+    confirm-label="删除评论"
+    danger
+    @confirm="confirmDelete"
+    @cancel="confirmComment = null"
+  />
 </template>

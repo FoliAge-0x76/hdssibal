@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import EventAvatar from '@/components/EventAvatar.vue'
 import { useNowClock } from '@/composables/useNowClock'
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
@@ -134,9 +135,16 @@ async function load(currentSlug: string): Promise<void> {
   }
 }
 
-async function requestDelete(): Promise<void> {
+const confirmDeleteOpen = ref(false)
+
+function askDelete(): void {
   if (!event.value || !session.userId) return
-  if (!window.confirm(`确定申请删除「${event.value.title}」？提交后需要站点管理员审核通过。`)) return
+  confirmDeleteOpen.value = true
+}
+
+async function confirmDelete(): Promise<void> {
+  if (!event.value || !session.userId) return
+  confirmDeleteOpen.value = false
 
   busy.value = true
   error.value = null
@@ -229,7 +237,7 @@ function formatDate(value: string): string {
             </svg>
             申请修改
           </RouterLink>
-          <button class="btn btn--red" type="button" :disabled="busy" @click="requestDelete">
+          <button class="btn btn--red" type="button" :disabled="busy" @click="askDelete">
             <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 6h18" />
               <path d="M8 6V4h8v2" />
@@ -451,4 +459,14 @@ function formatDate(value: string): string {
       <p v-else class="panel panel--muted panel__text">本届还没有作品，第一个投稿吧。</p>
     </section>
   </template>
+
+  <ConfirmDialog
+    v-if="confirmDeleteOpen && event"
+    title="申请删除活动"
+    :message="`确定申请删除「${event.title}」？提交后需要站点管理员审核通过。`"
+    confirm-label="申请删除"
+    danger
+    @confirm="confirmDelete"
+    @cancel="confirmDeleteOpen = false"
+  />
 </template>

@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ImageCropDialog from '@/components/ImageCropDialog.vue'
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
 import { getProfileRecord, updateProfile } from '@/lib/rdb'
@@ -32,6 +33,7 @@ const avatarUrl = ref('')
 const bannerUrl = ref('')
 
 const cropSrc = ref<string | null>(null)
+const confirmRemoveBanner = ref(false)
 const cropName = ref('crop.webp')
 const cropTarget = ref<CropTarget>('banner')
 const avatarDrag = ref(false)
@@ -71,6 +73,11 @@ function openCrop(file: File, target: CropTarget): void {
 function closeCrop(): void {
   if (cropSrc.value) URL.revokeObjectURL(cropSrc.value)
   cropSrc.value = null
+}
+
+function removeBanner(): void {
+  bannerUrl.value = ''
+  confirmRemoveBanner.value = false
 }
 
 async function uploadAvatarFile(file: File): Promise<void> {
@@ -320,7 +327,7 @@ watch(() => session.userId, () => void load())
         <span v-if="uploadingBanner" class="field__hint">正在上传…</span>
         <span v-if="bannerError" class="field__error">{{ bannerError }}</span>
         <div v-if="bannerUrl" class="action-row">
-          <button class="btn btn--ghost" type="button" @click="bannerUrl = ''">
+          <button class="btn btn--ghost" type="button" @click="confirmRemoveBanner = true">
             移除背景图
           </button>
         </div>
@@ -344,5 +351,15 @@ watch(() => session.userId, () => void load())
     :file-name="cropName"
     @confirm="onCropConfirm"
     @cancel="closeCrop"
+  />
+
+  <ConfirmDialog
+    v-if="confirmRemoveBanner"
+    title="移除主页背景图"
+    message="移除后需要点击「保存」才会生效，生效后可以直接重新上传。"
+    confirm-label="移除背景图"
+    danger
+    @confirm="removeBanner"
+    @cancel="confirmRemoveBanner = false"
   />
 </template>

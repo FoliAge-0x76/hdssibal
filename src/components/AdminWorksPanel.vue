@@ -2,6 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
+
 import {
   adminSetWorkStatus,
   listAdminWorks,
@@ -34,6 +36,7 @@ const loading = ref(true)
 const loadError = ref<string | null>(null)
 const actionError = ref<string | null>(null)
 const busyId = ref<string | null>(null)
+const confirmWork = ref<AdminWork | null>(null)
 const reasons = ref<Record<string, string>>({})
 const eventFilter = ref('all')
 const statusFilter = ref<'all' | WorkStatus>('all')
@@ -148,13 +151,6 @@ async function remove(work: AdminWork): Promise<void> {
     actionError.value = '删除作品必须填写原因'
     return
   }
-  if (
-    !window.confirm(
-      `确定删除《${work.title}》？\n会同时清理它的三件套与缩略图文件，且不能恢复上架。`,
-    )
-  ) {
-    return
-  }
 
   busyId.value = work.id
   actionError.value = null
@@ -179,6 +175,21 @@ async function remove(work: AdminWork): Promise<void> {
   } finally {
     busyId.value = null
   }
+}
+
+function askRemove(work: AdminWork): void {
+  const reason = (reasons.value[work.id] ?? '').trim()
+  if (!reason) {
+    actionError.value = '删除作品必须填写原因'
+    return
+  }
+  confirmWork.value = work
+}
+
+function confirmRemove(): void {
+  const work = confirmWork.value
+  confirmWork.value = null
+  if (work) void remove(work)
 }
 </script>
 
@@ -287,7 +298,7 @@ async function remove(work: AdminWork): Promise<void> {
             class="btn btn--red"
             type="button"
             :disabled="busyId === work.id"
-            @click="remove(work)"
+            @click="askRemove(work)"
           >
             <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 6h18" />
@@ -301,4 +312,14 @@ async function remove(work: AdminWork): Promise<void> {
       </article>
     </section>
   </template>
+
+  <ConfirmDialog
+    v-if="confirmWork"
+    :title="`删除《${confirmWork.title}》？`"
+    message="会同时清理它的三件套与缩略图文件，且不能恢复上架。"
+    confirm-label="删除并清理文件"
+    danger
+    @confirm="confirmRemove"
+    @cancel="confirmWork = null"
+  />
 </template>

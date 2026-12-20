@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { adminSetRole, listAdminProfiles, type AdminProfile } from '@/lib/rdb'
 import { useSessionStore } from '@/stores/session'
 
@@ -58,18 +59,22 @@ function formatTime(value: string): string {
   })
 }
 
-async function toggleRole(profile: AdminProfile): Promise<void> {
-  const nextRole = profile.role === 'admin' ? 'user' : 'admin'
+type RoleChange = { profile: AdminProfile; nextRole: 'admin' | 'user' }
+
+const pendingRole = ref<RoleChange | null>(null)
+
+function askToggleRole(profile: AdminProfile): void {
+  pendingRole.value = { profile, nextRole: profile.role === 'admin' ? 'user' : 'admin' }
+}
+
+function confirmToggleRole(): void {
+  const pending = pendingRole.value
+  pendingRole.value = null
+  if (pending) void applyRole(pending.profile, pending.nextRole)
+}
+
+async function applyRole(profile: AdminProfile, nextRole: 'admin' | 'user'): Promise<void> {
   const reason = (reasons.value[profile.id] ?? '').trim()
-  if (nextRole === 'admin' && !window.confirm(`确定把「${profile.display_name}」设为站点管理员？`)) {
-    return
-  }
-  if (
-    nextRole === 'user' &&
-    !window.confirm(`确定撤销「${profile.display_name}」的站点管理员权限？`)
-  ) {
-    return
-  }
 
   busyId.value = profile.id
   actionError.value = null
@@ -143,7 +148,7 @@ async function toggleRole(profile: AdminProfile): Promise<void> {
             class="btn"
             type="button"
             :disabled="busyId === profile.id"
-            @click="toggleRole(profile)"
+            @click="askToggleRole(profile)"
           >
             <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -158,7 +163,7 @@ async function toggleRole(profile: AdminProfile): Promise<void> {
             type="button"
             :disabled="busyId === profile.id || profile.id === session.userId"
             :title="profile.id === session.userId ? '不能撤销自己的管理员权限' : undefined"
-            @click="toggleRole(profile)"
+            @click="askToggleRole(profile)"
           >
             <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -171,4 +176,22 @@ async function toggleRole(profile: AdminProfile): Promise<void> {
       </article>
     </section>
   </template>
+
+  <ConfirmDialog
+    v-if="pendingRole"
+    :title="
+      pendingRole.nextRole === 'admin'
+        ? `把「${pendingRole.profile.display_name}」设为站点管理员？`
+        : `撤销「${pendingRole.profile.display_name}」的管理员权限？`
+    "
+    :message="
+      pendingRole.nextRole === 'admin'
+        ? '管理员在控制台里可以审核活动申请、下架或删除作品与评论、调整其他用户的角色。'
+        : '撤销后该用户立即失去控制台的全部操作权限。'
+    "
+    :confirm-label="pendingRole.nextRole === 'admin' ? '设为管理员' : '撤销管理员'"
+    :danger="pendingRole.nextRole === 'user'"
+    @confirm="confirmToggleRole"
+    @cancel="pendingRole = null"
+  />
 </template>
