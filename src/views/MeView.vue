@@ -16,6 +16,7 @@ import {
   type MyWork,
   type ProfileRecord,
 } from '@/lib/rdb'
+import { preloadImage } from '@/lib/seo'
 import { createWorkThumbUrls } from '@/lib/storage'
 import { deleteWorkSubmission } from '@/lib/submission'
 import { useSessionStore } from '@/stores/session'
@@ -121,6 +122,7 @@ async function load(): Promise<void> {
     const [record, myWorks] = await Promise.all([getProfileRecord(userId), listMyWorks(userId)])
     profile.value = record
     works.value = myWorks
+    preloadImage(record?.banner_url)
 
     const eventIds = Array.from(new Set(myWorks.map((item) => item.event_id)))
     const eventList = await Promise.all(eventIds.map((id) => getEventById(id).catch(() => null)))

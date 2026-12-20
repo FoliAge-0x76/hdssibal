@@ -28,6 +28,7 @@ import {
   type WorkRecord,
 } from '@/lib/rdb'
 import { formatStars, MAX_POINTS, MAX_STARS, starFill, starTier } from '@/lib/stars'
+import { setPageMeta } from '@/lib/seo'
 import { createWorkDownloadUrl, createWorkThumbUrls } from '@/lib/storage'
 import { deleteWorkSubmission } from '@/lib/submission'
 import { formatBytes } from '@/lib/workFiles'
@@ -263,6 +264,13 @@ async function load(currentId: string): Promise<void> {
     work.value = found
     event.value = await getEventById(found.event_id).catch(() => null)
     await Promise.all([loadLinks(found), loadThumb(found)])
+    setPageMeta({
+      title: found.title,
+      description: found.description || (event.value ? `${event.value.title} 参赛作品` : null),
+      image: thumbUrl.value || null,
+      path: `/works/${found.id}`,
+      type: 'article',
+    })
     if (session.user) {
       const [commentList, ratingList] = await Promise.all([
         listWorkComments(found.id).catch(() => []),
@@ -491,7 +499,7 @@ async function confirmDelete(): Promise<void> {
 
     <section class="work-hero">
       <div class="work-hero__cover">
-        <img v-if="coverSrc" :src="coverSrc" :alt="`${displayTitle} 封面`" />
+        <img v-if="coverSrc" :src="coverSrc" :alt="`${displayTitle} 封面`" fetchpriority="high" />
         <span v-else class="work-hero__cover-fallback">{{ displayTitle.slice(0, 1) }}</span>
       </div>
 
