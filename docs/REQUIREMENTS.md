@@ -709,7 +709,7 @@ CloudBase（PG 模式）在架构上与 Supabase 对齐，迁移成本低：
 GitHub 仓库 (FoliAge-0x76/hdssibal)
         │  git push
         ▼
-Cloudflare Pages ──自动构建──▶ 静态站点（全球 CDN）
+GitHub Pages ──GitHub Actions 自动构建──▶ 静态站点（https://folyage-0x76.github.io/hdssibal/，境外节点、免 ICP 备案）
         │
         │ 浏览器直接调用（只带公开的匿名密钥）
         ▼
@@ -727,25 +727,22 @@ Cloudflare Pages ──自动构建──▶ 静态站点（全球 CDN）
 | 步骤 | 操作 | 位置 |
 |---|---|---|
 | 1 | 新建 OAuth App | GitHub → Settings → Developer settings → OAuth Apps |
-| 2 | Homepage URL 填站点地址（Cloudflare Pages 分配的域名） | — |
-| 3 | **Authorization callback URL** 填**本站地址** `http://localhost:5173/`（生产环境填生产域名根路径） | 必须与前端 `redirectTo` 完全一致；CloudBase 会把 `redirectTo` 原样透传成 GitHub 的 `redirect_uri` |
+| 2 | Homepage URL 填站点地址 | 本地 App 填 `http://localhost:5173/`；线上 App 填 `https://folyage-0x76.github.io/hdssibal/` |
+| 3 | **Authorization callback URL** 填**本站地址** `http://localhost:5173/`（线上 App 填 `https://folyage-0x76.github.io/hdssibal/`） | 必须与前端 `redirectTo`（`origin + BASE_URL`）完全一致；CloudBase 会把 `redirectTo` 原样透传成 GitHub 的 `redirect_uri`；一个 App 只能登记一个回调，所以本地与线上要两个 App |
 | 4 | 抄下 Client ID / 生成 Client Secret | 填入 CloudBase「身份认证 → 登录方式 → 第三方登录 → OAuth 身份源」的配置 |
 | 5 | 把站点来源（`localhost:5173` 与生产域名，**不带协议**）加入 CloudBase **安全来源** | 云开发控制台 → 环境 → 安全来源；否则登录会报 CORS / 来源不合法 |
-| 6 | 身份源 Id 填 `github`（与代码里的 `provider` 一致） | 不一致时 `signInWithOAuth` 找不到身份源 |
+| 6 | 身份源 Id 填 `github`（本地）/ `github-prod`（线上，前端由 `VITE_AUTH_PROVIDER` 指定） | 不一致时 `signInWithOAuth` 找不到身份源 |
 
-> 注意：Cloudflare Pages 每次部署会生成预览域名，若希望在预览环境登录，需把预览域名也加入白名单。
+> 现在有两套：本地 `github`（回调 `http://localhost:5173/`，`VITE_AUTH_PROVIDER` 留空即默认）、线上 `github-prod`（回调 `https://folyage-0x76.github.io/hdssibal/`，workflow 里注入）。安全来源里已有 `localhost:5173` 与 `folyage-0x76.github.io`。
 
-### 10.3 部署流水线（需人工一次性配置）
+### 10.3 部署流水线（**当前采用：GitHub Pages，免备案**）
 
-> **2026-12-20 实况**：静态站改为由 **CloudBase 静态托管**（与后端同一环境、ap-shanghai）承载，与后端同域体系，浏览器直连网关也不需要跨域；默认站点域名 `hdussibal-hub-d4gxun6ord88517e8-1306999884.tcloudbaseapp.com` 已在安全来源里，SPA 回退靠静态托管的「自动寻址」。操作清单见 [`DEVELOPMENT.md`](./DEVELOPMENT.md) 5.4。下面第 1–5 步的 **Cloudflare Pages 方案保留为备选**（海外节点、免备案）。
+> **2026-12-20 定稿**：静态站托管在 **GitHub Pages**（公开仓库 + GitHub Free，境外节点 → 不需要 ICP 备案）。推送 `main` 后由 `.github/workflows/deploy.yml` 自动构建并发布到 `https://folyage-0x76.github.io/hdssibal/`；站点在子路径 `/hdssibal/` 下（`vite.config.ts` 的 `base` 可在部署时用 `VITE_BASE` 覆盖），深链回退靠构建时生成的 `404.html`（HTTP 状态码是 404，页面正常）。完整清单见 [`DEVELOPMENT.md`](./DEVELOPMENT.md) 5.4。
 
-1. Cloudflare Dashboard → Pages → Connect to Git → 选择 `hdssibal` 仓库。
-2. 构建命令用 `npm run build`，输出目录 `dist`，Node 版本设为 **24 LTS**（与仓库根的 `.nvmrc` 保持一致，否则会出现「本地能构建、CI 却失败」）。
-3. 在 Pages 的 Environment Variables 里配置前端可公开的 CloudBase 变量：`VITE_CLOUDBASE_ENV_ID`、`VITE_CLOUDBASE_REGION`、`VITE_CLOUDBASE_PUBLISHABLE_KEY`（**不加 `VITE_` 前缀就无法被构建注入**；服务端 API Key 绝不能加 `VITE_`）。
-4. 绑定自定义域名（首发**不绑**，见 12.1 与 17.11）。
-5. 生产分支设为 `main`，PR 自动生成预览部署。
-
-**CloudBase 静态托管路径**（当前采用）：`npm run build` → 上传 `dist/` 到静态托管根目录 → 默认域名即可访问；自定义域名需先完成 ICP 备案（12.9），并把生产域名加入安全来源、另建一个生产 GitHub OAuth App（10.2）。
+- 构建变量（`VITE_CLOUDBASE_ENV_ID` / `REGION` / `PUBLISHABLE_KEY`、`VITE_AUTH_PROVIDER=github-prod`、`VITE_BASE=/hdssibal/`）写在 workflow 的 `env` 里：它们都是**公开值**（会原样进 `dist/*.js`），service_role 级别的 API Key 绝不能出现在这里。
+- 线上登录用**第二个** GitHub OAuth App + CloudBase 第二个身份源 `github-prod`（回调 `https://folyage-0x76.github.io/hdssibal/`），本地开发仍用 `github` + `http://localhost:5173/`。
+- GitHub Pages 的固有限制：全站固定缓存 10 分钟、不能设自定义响应头、深链返回 404 状态码、`robots.txt` 在子路径下不生效。
+- 备选路径（都不是必须的）：**Cloudflare Pages**（`_redirects` 已就绪，需 CF 账号与 wrangler 授权）或 **CloudBase 静态托管**（默认域名免备案但有访问提示中间页；自定义域名需 ICP 备案）。换托管只改 workflow 的发布步骤，代码侧只差 `VITE_BASE` 与 404 副本。
 
 ### 10.4 首个管理员引导
 

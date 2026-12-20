@@ -110,4 +110,5 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 - [x] 上线前用**真实 GitHub 登录态**把三身份回归清单在浏览器里再走一遍（2026-12-20 用 KuroLeaf 账号实测，记录见 REQUIREMENTS 12.4）
 - [x] 主催直接编辑活动（`/events/:slug/edit` 保存即生效，`db/migrations/0017_event_direct_edit.sql`：`events_update_owner` + `trg_events_guard_owner_update`）；**该届有第一件投稿后 `competition_type` / `format` 锁定**（`trg_events_format_lock` + `event_work_count`），编辑页赛制卡片只读并提示。见 REQUIREMENTS FR-6.1.2、FR-6.1.2.1、17.17
 - [x] M7 打磨：SEO 元信息（`src/lib/seo.ts`：每路由独立 title / description / OpenGraph / Twitter Card / canonical + `public/robots.txt`）、LCP（活动封面与主页背景预加载 `preloadImage`、作品封面 `fetchpriority="high"`）、深浅主题逐页核对、`AbortSignal.timeout(3000)` 让 GitHub 头像兜底查询不再卡住登录初始化
-- [ ] 部署上线（准备已就绪，见 DEVELOPMENT 5.4）：上传 `dist/` 到 CloudBase 静态托管 → 自定义域名（需 ICP 备案）→ 新建生产 GitHub OAuth App → 生产域名加入安全来源
+- [x] 部署上线（GitHub Pages，免 ICP 备案）：`.github/workflows/deploy.yml` 在 push `main` 时构建并发布到 `https://folyage-0x76.github.io/hdssibal/`（`base: /hdssibal/` + 构建期复制 `404.html` 做深链回退，见 DEVELOPMENT 5.4）
+- [ ] 线上登录（差最后一步，需人工在网页操作）：新建生产 GitHub OAuth App（回调 `https://folyage-0x76.github.io/hdssibal/`）→ 在 CloudBase 新增身份源 Id `github-prod`（e2e 验收：线上登录 → `/admin` → 报名/投稿/评分/评论/删除作品）；若登录报 CORS / 域名不合法，再到控制台「安全来源」加 `folyage-0x76.github.io`（体验版 API 加不了）

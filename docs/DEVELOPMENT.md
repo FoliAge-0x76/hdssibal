@@ -310,7 +310,7 @@ npm run format:check # 只检查格式，CI 用这个
 - **回跳地址从哪来**：`src/stores/session.ts` 用 `window.location.origin + BASE_URL` 生成 `redirectTo`，所以换端口、换域名（含 Cloudflare 预览域名）都必须同步改 GitHub 回调与安全来源。
 - **开发与生产要分开**：GitHub OAuth App 只能登记一个回调地址，本地 `localhost:5173` 与生产域名不能共用一个 App。建议建两个 App（`hdssibal-dev` / `hdssibal-prod`），只切换 Client ID / Secret。
 - **没配 `.env.local` 时**：页头登录按钮置灰，正文顶部显示「后端尚未配置」提示；静态页面仍可正常浏览，不会白屏。
-- **SPA 回退**：`public/_redirects` 里写了 `/* /index.html 200`，用于让 **Cloudflare Pages** 把未知路径回退到 `index.html`（删掉会让 Cloudflare 上的深层链接 404）。**CloudBase 静态托管不看这个文件**，它靠「网站文档 → 自动寻址」实现同样的回退（见 5.4）；新增路由两边都不用改。
+- **SPA 回退**：线上托管是 **GitHub Pages**，它不支持重写/回退，所以构建时把 `index.html` 复制成 `404.html`（`vite.config.ts` 的 `spaFallback404`），深链刷新仍由前端路由接管（HTTP 状态码是 404，页面正常）。`public/_redirects` 只对 Cloudflare Pages 有意义，现在用不到但留着；换托管时按目标平台的规则来（见 5.4）。
 
 ### 5.3 云函数 `works-audit`（每周存储巡检）
 
@@ -328,29 +328,34 @@ npm run format:check # 只检查格式，CI 用这个
 - 想立刻跑一次：控制台「云函数 → works-audit → 测试」，或 MCP `manageFunctions(action="invokeFunction", functionName="works-audit", params={})`；结果在控制台「存储巡检」页签（数据在 `public.storage_audits`，只有管理员能读）。
 - 只报告不删对象：把 `DRY_RUN` 设为 `true`。
 
-### 5.4 部署上线（CloudBase 静态托管，配置已就绪，待执行上传）
+### 5.4 部署上线（GitHub Pages，免备案）
 
-2026-12-20 已核对的环境侧状态（不用再改）：
+2026-12-20 起静态站托管在 **GitHub Pages**（仓库是公开仓库，GitHub Free 即可用；服务器在境外，**不需要 ICP 备案**，用 `*.github.io` 或自有域名都不用）。
 
-| 项 | 状态 |
+| 项 | 值 |
 |---|---|
-| 静态托管服务 | 已开通（`Status: online`），bucket `de87-static-…-1306999884`，地域 ap-shanghai |
-| 默认站点域名 | `hdussibal-hub-d4gxun6ord88517e8-1306999884.tcloudbaseapp.com`（已加入 CloudBase **安全来源**，可直接登录） |
-| 网站文档 | 索引文档 `index.html`；**自动寻址（AutoAddressing）已开启** → 深链刷新自动回退到 `index.html`，无需额外路由规则 |
-| 生产构建 | `npm run build` 通过，产物 `dist/`（主包 583 kB / gzip 159 kB，页面按路由懒加载） |
-| 静态文件 | 目前桶里只有平台自带的 `__auth/*`、`cloud-admin/*`，**站点还没上传过** |
+| 站点地址 | `https://folyage-0x76.github.io/hdssibal/` |
+| 触发方式 | push `main` 或手动 `workflow_dispatch` → `.github/workflows/deploy.yml`（build → `upload-pages-artifact` → `deploy-pages`） |
+| 子路径 | 项目页挂在 `/hdssibal/`：`vite.config.ts` 生产构建默认 `base: '/hdssibal/'`，可用 `VITE_BASE` 覆盖（换自有域名时设为 `/`） |
+| 深链回退 | GitHub Pages 不支持重写 → 构建时把 `index.html` 复制成 `404.html`（`vite.config.ts` 里的 `spaFallback404`）。深链能正常显示，**但 HTTP 状态码是 404** |
+| 缓存 / 响应头 | 不可配置：全站 `Cache-Control: max-age=600`（部署后最多 10 分钟生效），也加不了 CSP 等自定义头 |
+| 构建变量 | 公开的 `VITE_*` 直接写在 workflow 的 `env` 里（它们本来就会进 `dist/*.js`）；`VITE_AUTH_PROVIDER=github-prod` 指定线上用的第二个 GitHub 身份源 |
+| robots.txt | `public/robots.txt` 在子路径下不会生效（爬虫只读站点根 `/robots.txt`），换自有域名后才起作用 |
+| 回滚 | Actions 里重跑旧 commit 的 workflow，或 revert 后 push |
 
-上线步骤（按顺序，⚠️ 标的是必须人工在控制台 / 外部平台完成的）：
+**一次性人工配置（首次上线，⚠️ 必须你在网页上点）**
 
-1. `npm run build`。本地 `.env.local` 里的 `VITE_*` 会被打进 `dist/`；生产与本地用的是同一个 CloudBase 环境与同一个 Publishable Key，不用另配。
-2. 上传 `dist/` 到静态托管根目录（控制台 → 静态托管 → 上传文件，或 `manageApps(action="deployApp")` / `manageHosting`）。**回滚 = 重新上传上一版 `dist/`**。
-3. ⚠️ **自定义域名**（可选，先用默认域名也能跑）：控制台 → 静态托管 → 域名管理 → 绑定域名。先决条件见 REQUIREMENTS 12.9：环境套餐 ≥ 个人版 + ICP 备案（1–20 个工作日）。备案期间域名打不开。
-4. ⚠️ **GitHub OAuth**：生产域名与 `localhost:5173` 不能共用同一个 App 的回调地址，需新建 `hdssibal-prod` App，Authorization callback URL 填**生产站点根地址** `https://<域名>/`，Client ID / Secret 配进 CloudBase 身份源（见 5.2）。
-5. ⚠️ **安全来源**：把生产域名（不带协议）加入 云开发控制台 → 环境 → 安全来源，否则浏览器直连网关会被 CORS 拦，登录直接失败。
-6. 上线验收（真实账号走一遍）：登录 → `/admin` 七页签 → 报名 → 投稿 → 评分 → 评论 → 删除自己作品 → 直接访问 `/events/:slug` 刷新不 404 → 深浅主题各看一眼。
+1. 仓库 **Settings → Pages → Build and deployment → Source** 选 **GitHub Actions**（不选的话 deploy job 会失败）。
+2. 云开发控制台 → 环境 → **安全来源**：线上域名 `folyage-0x76.github.io` 需要在这里（不带协议）。⚠️ 2026-12-20 用 API 添加时报 `当前套餐无法执行此操作`（体验版套餐的限制），所以先没加上 —— 本地开发用 `localhost:5173` 时本来也不在名单里，登录照样通；**线上如果登录报 CORS / 域名不合法，就来这里手动加**（控制台加不进则需升套餐）。
+3. **线上登录**还需要一个生产用的 GitHub OAuth App 与 CloudBase 身份源（因为一个 OAuth App 只能登记一个回调地址，`localhost:5173` 与 pages 域名不能共用）：
+   - GitHub → Settings → Developer settings → OAuth Apps → New OAuth App：Homepage URL / Authorization callback URL 都填 `https://folyage-0x76.github.io/hdssibal/`；
+   - 云开发控制台 → 身份认证 → 登录方式 → 第三方登录 → 新增一个 GitHub 身份源，**Id 填 `github-prod`**（要和 workflow 里的 `VITE_AUTH_PROVIDER` 一致），Client ID / Secret 填刚才那个 App 的；
+   - 本地开发继续用原来的 `github` 身份源与 `http://localhost:5173/` 回调，互不影响。
+4. 上线验收：打开 `https://folyage-0x76.github.io/hdssibal/` → 直接访问 `/hdssibal/events/2026-test` 刷新不白屏 → 登录 → `/admin` 七页签 → 报名 / 投稿 / 评分 / 评论 / 删除自己作品 走一遍。
 
-> `public/_redirects` 只对 Cloudflare Pages 生效，CloudBase 静态托管**不看它**（这里靠上面的自动寻址），留着无害。
+> `public/_redirects` 只对 Cloudflare Pages 有意义，GitHub Pages 不看它（留着无害，万一换托管还可用）。
 > **云函数 `works-audit` 不在 `npm run build` 里**，前端上线不影响它；它的部署见 5.3。
+> 想换回 CloudBase 静态托管或 Cloudflare Pages 时：改 workflow 里的发布步骤即可，代码侧只有 `VITE_BASE` 与 404 副本这两点差异。
 
 ---
 
