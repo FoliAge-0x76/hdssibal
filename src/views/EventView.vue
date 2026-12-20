@@ -347,12 +347,14 @@ function formatDate(value: string): string {
             />
             <span v-else>{{ work.title.slice(0, 1) }}</span>
           </RouterLink>
-          <h3 class="work-card__title">
-            <RouterLink :to="`/works/${work.id}`">{{ work.title }}</RouterLink>
-          </h3>
-          <p v-if="event.format !== 'solo_no_name' && work.author_display" class="work-card__author">
-            {{ work.author_display }}
-          </p>
+          <div class="work-card__info">
+            <h3 class="work-card__title">
+              <RouterLink :to="`/works/${work.id}`">{{ work.title }}</RouterLink>
+            </h3>
+            <p v-if="event.format !== 'solo_no_name' && work.author_display" class="work-card__author">
+              {{ work.author_display }}
+            </p>
+          </div>
         </article>
       </div>
 

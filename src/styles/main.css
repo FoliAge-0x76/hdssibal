@@ -999,33 +999,67 @@ section + section {
   grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
 }
 
+/* 作品墙卡片：整张正方形，标题 / 作者以半透明底盖在封面的下半部分 */
 .work-card {
+  position: relative;
   overflow: hidden;
+  aspect-ratio: 1 / 1;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--bg-elevated);
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
 }
 
 .work-card__cover {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
-  aspect-ratio: 1 / 1;
-  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
   color: var(--accent);
   font-size: 1.6rem;
   font-weight: 800;
 }
 
+.work-card__cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.work-card__info {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 1.75rem 0.7rem 0.6rem;
+  background: linear-gradient(
+    to top,
+    rgb(4 8 20 / 84%) 0%,
+    rgb(4 8 20 / 62%) 55%,
+    rgb(4 8 20 / 0%) 100%
+  );
+  color: #fff;
+}
+
 .work-card__title {
-  margin: 0.6rem 0.75rem 0;
+  margin: 0;
   font-size: 0.95rem;
   line-height: 1.35;
 }
 
+.work-card__title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.work-card__title a:hover {
+  text-decoration: underline;
+}
+
 .work-card__author {
-  margin: 0.2rem 0.75rem 0.75rem;
-  color: var(--text-muted);
-  font-size: 0.8rem;
+  margin: 0.15rem 0 0;
+  color: rgb(255 255 255 / 78%);
+  font-size: 0.78rem;
 }
 
 /* Markdown 正文（活动规则） */
@@ -1400,26 +1434,6 @@ section + section {
   white-space: pre-wrap;
 }
 
-/* 作品墙卡片：缩略图 */
-.work-card__cover {
-  overflow: hidden;
-}
-
-.work-card__cover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.work-card__title a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.work-card__title a:hover {
-  text-decoration: underline;
-}
-
 /* ------------------------------------------------------------------- 评分 */
 
 /* 评价区标题行：标题 + 平均分（四芒星 + 数值 + 人数 + 含作者评分） */
@@ -1499,7 +1513,7 @@ section + section {
 .rating {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.15rem 0.2rem;
+  gap: 0.15rem 0.28rem;
   align-items: center;
   --star-color: var(--star-low);
 }
@@ -1519,10 +1533,11 @@ section + section {
 .rating__star {
   position: relative;
   display: inline-block;
-  padding: 0 0.1rem;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--text-muted);
+  font-family: inherit;
   font-size: 1.6rem;
   line-height: 1;
   cursor: pointer;
@@ -1645,10 +1660,13 @@ section + section {
 }
 
 .leaderboard__title {
+  display: block;
+  overflow: hidden;
   color: var(--text);
   font-weight: 600;
   text-decoration: none;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .leaderboard__title:hover {

@@ -164,7 +164,6 @@ watch(slug, (value) => void load(value))
             >{{ item.avg_score.toFixed(2) }}</strong>
             <span class="leaderboard__unit">/ {{ MAX_POINTS }}</span>
             <span class="leaderboard__count">{{ item.rating_count }} 人评分</span>
-            <span v-if="item.has_author" class="badge">含作者评分</span>
           </div>
         </li>
       </ol>
