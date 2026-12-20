@@ -310,7 +310,7 @@ npm run format:check # 只检查格式，CI 用这个
 - **回跳地址从哪来**：`src/stores/session.ts` 用 `window.location.origin + BASE_URL` 生成 `redirectTo`，所以换端口、换域名（含 Cloudflare 预览域名）都必须同步改 GitHub 回调与安全来源。
 - **开发与生产要分开**：GitHub OAuth App 只能登记一个回调地址，本地 `localhost:5173` 与生产域名不能共用一个 App。建议建两个 App（`hdssibal-dev` / `hdssibal-prod`），只切换 Client ID / Secret。
 - **没配 `.env.local` 时**：页头登录按钮置灰，正文顶部显示「后端尚未配置」提示；静态页面仍可正常浏览，不会白屏。
-- **SPA 回退**：`public/_redirects` 里写了 `/* /index.html 200`，用于让 Cloudflare Pages 把未知路径回退到 `index.html`。**删掉它会导致所有深层链接失效**（直接访问 `/about` 或在 `/about` 刷新得到 404）；新增路由不需要改它。
+- **SPA 回退**：`public/_redirects` 里写了 `/* /index.html 200`，用于让 **Cloudflare Pages** 把未知路径回退到 `index.html`（删掉会让 Cloudflare 上的深层链接 404）。**CloudBase 静态托管不看这个文件**，它靠「网站文档 → 自动寻址」实现同样的回退（见 5.4）；新增路由两边都不用改。
 
 ### 5.3 云函数 `works-audit`（每周存储巡检）
 
@@ -327,6 +327,30 @@ npm run format:check # 只检查格式，CI 用这个
 - 改完源码怎么上线：把 `cloudfunctions/works-audit/` 打包成 zip → 用 `getFunctionUploadUrl` 拿上传地址 → PUT 上去 → `updateFunctionCode` 带 `code`（或用控制台上传）。用 MCP 时三步都在两个工具里：`queryFunctions(action="getFunctionUploadUrl")` → PUT → `manageFunctions(action="updateFunctionCode")`。
 - 想立刻跑一次：控制台「云函数 → works-audit → 测试」，或 MCP `manageFunctions(action="invokeFunction", functionName="works-audit", params={})`；结果在控制台「存储巡检」页签（数据在 `public.storage_audits`，只有管理员能读）。
 - 只报告不删对象：把 `DRY_RUN` 设为 `true`。
+
+### 5.4 部署上线（CloudBase 静态托管，配置已就绪，待执行上传）
+
+2026-12-20 已核对的环境侧状态（不用再改）：
+
+| 项 | 状态 |
+|---|---|
+| 静态托管服务 | 已开通（`Status: online`），bucket `de87-static-…-1306999884`，地域 ap-shanghai |
+| 默认站点域名 | `hdussibal-hub-d4gxun6ord88517e8-1306999884.tcloudbaseapp.com`（已加入 CloudBase **安全来源**，可直接登录） |
+| 网站文档 | 索引文档 `index.html`；**自动寻址（AutoAddressing）已开启** → 深链刷新自动回退到 `index.html`，无需额外路由规则 |
+| 生产构建 | `npm run build` 通过，产物 `dist/`（主包 583 kB / gzip 159 kB，页面按路由懒加载） |
+| 静态文件 | 目前桶里只有平台自带的 `__auth/*`、`cloud-admin/*`，**站点还没上传过** |
+
+上线步骤（按顺序，⚠️ 标的是必须人工在控制台 / 外部平台完成的）：
+
+1. `npm run build`。本地 `.env.local` 里的 `VITE_*` 会被打进 `dist/`；生产与本地用的是同一个 CloudBase 环境与同一个 Publishable Key，不用另配。
+2. 上传 `dist/` 到静态托管根目录（控制台 → 静态托管 → 上传文件，或 `manageApps(action="deployApp")` / `manageHosting`）。**回滚 = 重新上传上一版 `dist/`**。
+3. ⚠️ **自定义域名**（可选，先用默认域名也能跑）：控制台 → 静态托管 → 域名管理 → 绑定域名。先决条件见 REQUIREMENTS 12.9：环境套餐 ≥ 个人版 + ICP 备案（1–20 个工作日）。备案期间域名打不开。
+4. ⚠️ **GitHub OAuth**：生产域名与 `localhost:5173` 不能共用同一个 App 的回调地址，需新建 `hdssibal-prod` App，Authorization callback URL 填**生产站点根地址** `https://<域名>/`，Client ID / Secret 配进 CloudBase 身份源（见 5.2）。
+5. ⚠️ **安全来源**：把生产域名（不带协议）加入 云开发控制台 → 环境 → 安全来源，否则浏览器直连网关会被 CORS 拦，登录直接失败。
+6. 上线验收（真实账号走一遍）：登录 → `/admin` 七页签 → 报名 → 投稿 → 评分 → 评论 → 删除自己作品 → 直接访问 `/events/:slug` 刷新不 404 → 深浅主题各看一眼。
+
+> `public/_redirects` 只对 Cloudflare Pages 生效，CloudBase 静态托管**不看它**（这里靠上面的自动寻址），留着无害。
+> **云函数 `works-audit` 不在 `npm run build` 里**，前端上线不影响它；它的部署见 5.3。
 
 ---
 
@@ -425,12 +449,11 @@ npm run format:check # 只检查格式，CI 用这个
 
 ## 8. 当前进度与待补项（**开工前请先看这节**）
 
-项目处于 **M0–M6 已完成，三身份回归（含真实 GitHub 登录态）已通过，M7（打磨）与上线待做**。脚手架、GitHub 登录、活动列表与会场页、活动申请审核、报名、投稿三件套（含投稿期内的编辑与删除）、评分与排行榜、作品墙分页与排序、评论长楼层折叠、往届归档页（`/archive`）、控制台管理后台（七页签，含存储巡检）都已跑通；每周的 Storage 对账与孤儿文件清理由云函数 `works-audit` 跑（部署与验证记录见 REQUIREMENTS 10.6）；工程侧有 ESLint / Prettier 与 CI。邮件通知已按需求方要求从需求列表移除（REQUIREMENTS 6.9），遗留的 `public.notifications` 表与 `profiles.notify_email` 列已从控制台手工 DROP（2026-12-20）。三身份回归清单与真实登录态实测记录见 REQUIREMENTS 12.4。剩下的是：
+项目处于 **M0–M7 已完成，只剩把 `dist/` 传上去上线**。脚手架、GitHub 登录、活动列表与会场页、活动申请审核（主催改活动已改为直接生效 + 有投稿后锁赛制，见 0017）、报名、投稿三件套（含投稿期内的编辑与删除）、评分与排行榜、作品墙分页与排序、评论长楼层折叠、往届归档页（`/archive`）、控制台管理后台（七页签，含存储巡检）都已跑通；每周的 Storage 对账与孤儿文件清理由云函数 `works-audit` 跑（部署与验证记录见 REQUIREMENTS 10.6）；工程侧有 ESLint / Prettier 与 CI；M7 做完了 SEO 元信息（每路由 title / description / OG / canonical + `robots.txt`）、LCP（封面预加载、封面图 `fetchpriority`）与深浅主题逐页核对。邮件通知已按需求方要求从需求列表移除（REQUIREMENTS 6.9），遗留的 `public.notifications` 表与 `profiles.notify_email` 列已从控制台手工 DROP（2026-12-20）。三身份回归清单与真实登录态实测记录见 REQUIREMENTS 12.4。剩下的是：
 
 | 待补项 | 影响 |
 |---|---|
-| M7 打磨 | SEO 元信息、LCP、空/错状态收尾、深浅主题一致性 |
-| 静态站部署与备案 | 尚未部署到线上，也没绑域名（见 REQUIREMENTS 12.9、10.3） |
+| 静态站部署与备案 | 静态托管、默认域名与安全来源都已就绪，只差上传 `dist/`；自定义域名需 ICP 备案（见 5.4、REQUIREMENTS 12.9） |
 
 > 本节列的是「**已知的、有意的缺口**」。每补齐一项就删掉对应行。
 > 具体待办与验收标准见仓库根的 [`TODO.md`](../TODO.md)，里程碑见 [`REQUIREMENTS.md`](./REQUIREMENTS.md) 第 13 章。

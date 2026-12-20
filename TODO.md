@@ -105,8 +105,9 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 - [x] 往届归档页 `/archive`：所有已结束活动按结束时间倒序（举办期间 / 作品数 / 冠军作品与均分 / 看榜单 / 回会场）；主页「往届赛果」与 `/events` 已结束分区都链到它
 - [x] 邮件通知 —— **已按需求方要求从需求列表移除**（2026-12-20，REQUIREMENTS 6.9）；遗留的 `public.notifications` 表与 `profiles.notify_email` 列已在控制台手工 DROP（2026-12-20，`pg_class` / `information_schema.columns` 均已查无）
 
-### 3.1 还没做的（M7 与上线）
+### 3.1 还没做的（上线）
 
 - [x] 上线前用**真实 GitHub 登录态**把三身份回归清单在浏览器里再走一遍（2026-12-20 用 KuroLeaf 账号实测，记录见 REQUIREMENTS 12.4）
-- [ ] 视觉与可访问性打磨（M7）：SEO 元信息、LCP、深/浅主题一致性
-- [ ] 部署上线：静态托管 + 自定义域名 + ICP 备案（REQUIREMENTS 12.9、10.3）
+- [x] 主催直接编辑活动（`/events/:slug/edit` 保存即生效，`db/migrations/0017_event_direct_edit.sql`：`events_update_owner` + `trg_events_guard_owner_update`）；**该届有第一件投稿后 `competition_type` / `format` 锁定**（`trg_events_format_lock` + `event_work_count`），编辑页赛制卡片只读并提示。见 REQUIREMENTS FR-6.1.2、FR-6.1.2.1、17.17
+- [x] M7 打磨：SEO 元信息（`src/lib/seo.ts`：每路由独立 title / description / OpenGraph / Twitter Card / canonical + `public/robots.txt`）、LCP（活动封面与主页背景预加载 `preloadImage`、作品封面 `fetchpriority="high"`）、深浅主题逐页核对、`AbortSignal.timeout(3000)` 让 GitHub 头像兜底查询不再卡住登录初始化
+- [ ] 部署上线（准备已就绪，见 DEVELOPMENT 5.4）：上传 `dist/` 到 CloudBase 静态托管 → 自定义域名（需 ICP 备案）→ 新建生产 GitHub OAuth App → 生产域名加入安全来源
