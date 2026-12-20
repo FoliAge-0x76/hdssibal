@@ -209,6 +209,12 @@ function formatDate(value: string): string {
       </p>
     </section>
 
+    <section v-if="rulesHtml" class="panel" aria-labelledby="rules-title">
+      <h2 id="rules-title" class="panel__title">活动详情</h2>
+      <!-- eslint-disable-next-line vue/no-v-html -- markdown-it 已关闭 html，输出仅含自身生成的标签 -->
+      <div class="prose" v-html="rulesHtml"></div>
+    </section>
+
     <div class="event-overview">
       <section class="panel event-stage" aria-label="当前阶段">
         <p class="event-stage__count">
@@ -238,40 +244,85 @@ function formatDate(value: string): string {
         </ol>
       </section>
 
-      <aside class="panel event-registrants" aria-labelledby="registrants-preview-title">
-        <div class="event-registrants__inner">
-          <RouterLink
-            id="registrants-preview-title"
-            class="event-registrants__title"
-            :to="`/events/${event.slug}/registrants`"
-          >
-            已报名（{{ registrants.length }}）<span aria-hidden="true"> ›</span>
-          </RouterLink>
+      <div class="event-side">
+        <aside class="panel event-registrants" aria-labelledby="registrants-preview-title">
+          <div class="event-registrants__inner">
+            <RouterLink
+              id="registrants-preview-title"
+              class="event-registrants__title"
+              :to="`/events/${event.slug}/registrants`"
+            >
+              已报名选手（{{ registrants.length }}）<span aria-hidden="true"> ›</span>
+            </RouterLink>
 
-          <div class="event-registrants__body">
-            <ul v-if="registrants.length" class="registrant-preview">
-              <li v-for="item in registrants" :key="item.user_id" class="registrant">
-                <img
-                  v-if="item.profiles?.avatar_url"
-                  class="registrant__avatar"
-                  :src="item.profiles.avatar_url"
-                  alt=""
-                  loading="lazy"
-                />
-                <span
-                  v-else
-                  class="registrant__avatar registrant__avatar--empty"
-                  aria-hidden="true"
-                ></span>
-                <span class="registrant__name">
-                  {{ item.profiles?.display_name ?? item.profiles?.github_login ?? '匿名选手' }}
-                </span>
-              </li>
-            </ul>
-            <p v-else class="panel__text">还没有人报名。</p>
+            <div class="event-registrants__body">
+              <ul v-if="registrants.length" class="registrant-preview">
+                <li v-for="item in registrants" :key="item.user_id" class="registrant">
+                  <img
+                    v-if="item.profiles?.avatar_url"
+                    class="registrant__avatar"
+                    :src="item.profiles.avatar_url"
+                    alt=""
+                    loading="lazy"
+                  />
+                  <span
+                    v-else
+                    class="registrant__avatar registrant__avatar--empty"
+                    aria-hidden="true"
+                  ></span>
+                  <span class="registrant__name">
+                    {{ item.profiles?.display_name ?? item.profiles?.github_login ?? '匿名选手' }}
+                  </span>
+                </li>
+              </ul>
+              <p v-else class="panel__text">还没有人报名。</p>
+            </div>
           </div>
-        </div>
-      </aside>
+        </aside>
+
+        <p v-if="actionError" class="notice notice--error" role="status">{{ actionError }}</p>
+
+        <button
+          v-if="!session.user"
+          class="btn event-side__cta"
+          type="button"
+          :disabled="session.pending || session.initializing"
+          @click="session.signInWithGitHub()"
+        >
+          报名
+        </button>
+        <RouterLink
+          v-else-if="isRegistered && state.canSubmit"
+          class="btn event-side__cta"
+          :to="`/events/${event.slug}/submit`"
+        >
+          投稿
+        </RouterLink>
+        <button
+          v-else-if="isRegistered"
+          class="btn event-side__cta"
+          type="button"
+          disabled
+          title="当前不接受投稿"
+        >
+          投稿
+        </button>
+        <button
+          v-else
+          class="btn event-side__cta"
+          type="button"
+          :disabled="signupBusy || !state.canSignup"
+          :title="state.canSignup ? undefined : '报名期已结束'"
+          @click="signUp"
+        >
+          {{ signupBusy ? '报名中…' : '报名' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="event-links">
+      <RouterLink class="btn btn--gold" :to="`/events/${event.slug}/leaderboard`">排行榜</RouterLink>
+      <RouterLink class="btn btn--red" to="/about">投稿须知</RouterLink>
     </div>
 
     <section v-if="event.is_invitational" class="panel" aria-labelledby="invite-title">
@@ -282,57 +333,6 @@ function formatDate(value: string): string {
         </span>
       </p>
       <p v-else class="panel__text">尚未填写受邀账号。</p>
-    </section>
-
-    <section class="panel" aria-labelledby="actions-title">
-      <h2 id="actions-title" class="panel__title">我要参加</h2>
-      <p class="panel__text">
-        当前阶段：<strong>{{ state.hint }}</strong>
-      </p>
-      <p v-if="actionError" class="notice notice--error" role="status">{{ actionError }}</p>
-
-      <div class="action-row">
-        <template v-if="!session.user">
-          <button
-            class="btn"
-            type="button"
-            :disabled="session.pending || session.initializing"
-            @click="session.signInWithGitHub()"
-          >
-            登录后报名 / 投稿
-          </button>
-        </template>
-
-        <template v-else>
-          <button
-            v-if="!isRegistered && state.canSignup"
-            class="btn"
-            type="button"
-            :disabled="signupBusy"
-            @click="signUp"
-          >
-            {{ signupBusy ? '报名中…' : '报名参加' }}
-          </button>
-          <span v-else-if="isRegistered" class="badge">已报名</span>
-          <span v-else class="badge">报名期已结束</span>
-
-          <RouterLink
-            v-if="state.canSubmit && isRegistered"
-            class="btn"
-            :to="`/events/${event.slug}/submit`"
-          >
-            我要投稿
-          </RouterLink>
-          <button v-else class="btn btn--ghost" type="button" disabled>
-            {{ state.canSubmit ? '报名后才能投稿' : '当前不接受投稿' }}
-          </button>
-        </template>
-
-        <RouterLink class="btn btn--ghost" :to="`/events/${event.slug}/leaderboard`">
-          查看排行榜
-        </RouterLink>
-        <RouterLink class="btn btn--ghost" to="/about">先看投稿须知</RouterLink>
-      </div>
     </section>
 
     <section aria-labelledby="wall-title">
@@ -375,12 +375,6 @@ function formatDate(value: string): string {
       </div>
 
       <p v-else class="panel panel--muted panel__text">本届还没有作品，第一个投稿吧。</p>
-    </section>
-
-    <section v-if="rulesHtml" class="panel" aria-labelledby="rules-title">
-      <h2 id="rules-title" class="panel__title">活动详情</h2>
-      <!-- eslint-disable-next-line vue/no-v-html -- markdown-it 已关闭 html，输出仅含自身生成的标签 -->
-      <div class="prose" v-html="rulesHtml"></div>
     </section>
   </template>
 </template>

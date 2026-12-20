@@ -47,7 +47,7 @@ export function formatRemaining(endsAt: string | null, now: number): string {
 }
 
 /**
- * 分钟级「剩余」时长：`3 天 4 小时 12 分` / `2 小时 5 分`（不带秒，为 0 的中间级省略）。
+ * 分钟级「剩余」时长：`12 Day 20 h 57 m`（不带秒，为 0 的中间级省略）。
  * 已到点或没有截止时间返回空串（调用方显示「已结束」）。
  */
 export function formatRemainingToMinute(endsAt: string | null, now: number): string {
@@ -62,9 +62,9 @@ export function formatRemainingToMinute(endsAt: string | null, now: number): str
   const minutes = totalMinutes % 60
   const parts: string[] = []
 
-  if (days > 0) parts.push(`${days} 天`)
-  if (hours > 0) parts.push(`${hours} 小时`)
-  if (minutes > 0 || parts.length === 0) parts.push(`${minutes} 分`)
+  if (days > 0) parts.push(`${days} Day`)
+  if (hours > 0) parts.push(`${hours} h`)
+  if (minutes > 0 || parts.length === 0) parts.push(`${minutes} m`)
 
   return parts.join(' ')
 }

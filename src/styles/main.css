@@ -994,15 +994,12 @@ section + section {
   font-variant-numeric: tabular-nums;
 }
 
-/* 当前阶段（左，宽）与已报名预览（右，窄）并排两框，高度一致 */
+/* 当前阶段（左，宽）与已报名选手预览（右，窄）+ 报名/投稿按钮 */
 .event-overview {
   display: grid;
   grid-template-columns: minmax(0, 2.4fr) minmax(10rem, 1fr);
   gap: 1rem;
-}
-
-.event-overview > .panel + .panel {
-  margin-top: 0;
+  margin-top: 1rem;
 }
 
 .event-stage {
@@ -1010,20 +1007,19 @@ section + section {
 }
 
 .event-stage__count {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.1rem 0.6rem;
-  margin: 0 0 0.9rem;
+  margin: 0 0 1rem;
 }
 
 .event-stage__prefix {
+  display: block;
+  margin-bottom: 0.15rem;
   color: var(--text-muted);
   font-size: 0.92rem;
   font-weight: 600;
 }
 
 .event-stage__count .countdown {
+  display: block;
   margin: 0;
 }
 
@@ -1031,9 +1027,23 @@ section + section {
   margin-top: 0;
 }
 
+.event-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 0;
+}
+
+.event-side__cta {
+  width: 100%;
+  margin-top: 0;
+}
+
 /* overflow: hidden 让自动最小高度为 0，高度只跟左侧走；内部 flex 撑满并滚动 */
 .event-registrants {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
@@ -1098,10 +1108,50 @@ section + section {
     display: block;
   }
 
+  .event-registrants {
+    flex: 0 0 auto;
+  }
+
   .event-registrants__body {
     max-height: 12rem;
     margin-top: 0.75rem;
   }
+}
+
+/* 排行榜 / 投稿须知：两按钮一行占满整行 */
+.event-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.event-links .btn {
+  width: 100%;
+  margin-top: 0;
+}
+
+/* 按钮行之后（受邀账号 / 作品墙）回到常规区块间距 */
+.event-links ~ section {
+  margin-top: clamp(2rem, 5vw, 3rem);
+}
+
+.btn--gold {
+  background: light-dark(#f5c518, #facc15);
+  color: #1a1400;
+}
+
+.btn--gold:hover:not(:disabled) {
+  background: light-dark(#eab308, #fde047);
+}
+
+.btn--red {
+  background: light-dark(#dc2626, #ef4444);
+  color: #fff;
+}
+
+.btn--red:hover:not(:disabled) {
+  background: light-dark(#b91c1c, #f87171);
 }
 
 .action-row {
