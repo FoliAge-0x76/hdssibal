@@ -4,8 +4,8 @@
 --   - RLS：只有管理员能读；写入走 service_role（API Key 绕过 RLS）
 --   - 见 REQUIREMENTS 10.6 / 12.8
 --
--- 附：邮件通知需求已移除（REQUIREMENTS 6.8 已删），原 schema 需要在控制台手工清理 ——
--- 当前 MCP 客户端不允许执行删表 / 删列（没有回收站的操作会被拦），两边都没动：
+-- 附：邮件通知需求已移除（REQUIREMENTS 6.8 已删），原 schema 已在控制台手工清理（2026-12-20 执行，
+-- 因为当时 MCP 客户端会拦下删表/删列；以下两句已执行完毕，仅作记录，不要重复放进迁移历史）：
 --
 --   drop table if exists public.notifications;
 --   alter table public.profiles drop column if exists notify_email;

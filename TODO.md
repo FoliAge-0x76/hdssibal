@@ -103,10 +103,10 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 - [x] CI：GitHub Actions 自动跑 `lint`、`format:check`、`typecheck` 与 `build`（`.github/workflows/ci.yml`）
 - [x] 云函数 + 定时任务：`works-audit`（SCF / Nodejs20.19，定时触发器 `weekly-audit` 每周一 03:00）—— 对比 `works` 桶与 `works` 表路径、清理超过 24h 宽限期的无主对象、报告缺失对象、统计总占用并在超阈值时告警，结果写 `storage_audits`（REQUIREMENTS 10.6、12.8；源码 `cloudfunctions/works-audit/`）
 - [x] 往届归档页 `/archive`：所有已结束活动按结束时间倒序（举办期间 / 作品数 / 冠军作品与均分 / 看榜单 / 回会场）；主页「往届赛果」与 `/events` 已结束分区都链到它
-- [ ] 邮件通知 —— **已按需求方要求从需求列表移除**（2026-12-20，REQUIREMENTS 6.9）；原 `notifications` 表与 `profiles.notify_email` 列待控制台手工 DROP（见 `db/migrations/0016_storage_audit.sql` 注释）
+- [x] 邮件通知 —— **已按需求方要求从需求列表移除**（2026-12-20，REQUIREMENTS 6.9）；遗留的 `public.notifications` 表与 `profiles.notify_email` 列已在控制台手工 DROP（2026-12-20，`pg_class` / `information_schema.columns` 均已查无）
 
 ### 3.1 还没做的（M7 与上线）
 
-- [ ] 上线前用**真实 GitHub 登录态**把三身份回归清单在浏览器里再走一遍（当前是 SQL 模拟）
+- [x] 上线前用**真实 GitHub 登录态**把三身份回归清单在浏览器里再走一遍（2026-12-20 用 KuroLeaf 账号实测，记录见 REQUIREMENTS 12.4）
 - [ ] 视觉与可访问性打磨（M7）：SEO 元信息、LCP、深/浅主题一致性
 - [ ] 部署上线：静态托管 + 自定义域名 + ICP 备案（REQUIREMENTS 12.9、10.3）

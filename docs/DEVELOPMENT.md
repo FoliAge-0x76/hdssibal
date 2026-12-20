@@ -425,14 +425,12 @@ npm run format:check # 只检查格式，CI 用这个
 
 ## 8. 当前进度与待补项（**开工前请先看这节**）
 
-项目处于 **M0–M6 已完成，M7（打磨）与上线待做**。脚手架、GitHub 登录、活动列表与会场页、活动申请审核、报名、投稿三件套（含投稿期内的编辑与删除）、评分与排行榜、作品墙分页与排序、评论长楼层折叠、往届归档页（`/archive`）、控制台管理后台（七页签，含存储巡检）都已跑通；每周的 Storage 对账与孤儿文件清理由云函数 `works-audit` 跑（部署与验证记录见 REQUIREMENTS 10.6）；工程侧有 ESLint / Prettier 与 CI。邮件通知已按需求方要求从需求列表移除（REQUIREMENTS 6.9）。剩下的是：
+项目处于 **M0–M6 已完成，三身份回归（含真实 GitHub 登录态）已通过，M7（打磨）与上线待做**。脚手架、GitHub 登录、活动列表与会场页、活动申请审核、报名、投稿三件套（含投稿期内的编辑与删除）、评分与排行榜、作品墙分页与排序、评论长楼层折叠、往届归档页（`/archive`）、控制台管理后台（七页签，含存储巡检）都已跑通；每周的 Storage 对账与孤儿文件清理由云函数 `works-audit` 跑（部署与验证记录见 REQUIREMENTS 10.6）；工程侧有 ESLint / Prettier 与 CI。邮件通知已按需求方要求从需求列表移除（REQUIREMENTS 6.9），遗留的 `public.notifications` 表与 `profiles.notify_email` 列已从控制台手工 DROP（2026-12-20）。三身份回归清单与真实登录态实测记录见 REQUIREMENTS 12.4。剩下的是：
 
 | 待补项 | 影响 |
 |---|---|
-| 真实登录态回归 | 三身份矩阵是 SQL 模拟（`set local role` + `request.jwt.claims`），上线前要在浏览器里用真实 GitHub 登录再走一遍 |
 | M7 打磨 | SEO 元信息、LCP、空/错状态收尾、深浅主题一致性 |
 | 静态站部署与备案 | 尚未部署到线上，也没绑域名（见 REQUIREMENTS 12.9、10.3） |
-| 遗留 schema 清理 | `public.notifications` 表与 `profiles.notify_email` 列（邮件需求移除后不再使用）需在 CloudBase 控制台手工 DROP，见 0016 注释 |
 
 > 本节列的是「**已知的、有意的缺口**」。每补齐一项就删掉对应行。
 > 具体待办与验收标准见仓库根的 [`TODO.md`](../TODO.md)，里程碑见 [`REQUIREMENTS.md`](./REQUIREMENTS.md) 第 13 章。

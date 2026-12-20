@@ -944,7 +944,27 @@ CloudFlare Pages 单静态文件 25 MiB 只作用于随代码发布的资源，�
 | 管理员 | 读 `audit_logs / event_requests` | 全部 | ✅ 17 / 5 行 |
 | 管理员 | `admin_set_work_status` / `admin_moderate_comment` / `admin_set_role` | 成功并写审计 | ✅ 见 8.11（早前实测） |
 
-> 以上用 SQL 模拟（`set local role` + `request.jwt.claims`），**不是**真实 GitHub 登录态。真实登录态下的回归路径（报名 → 投稿 → 评分 → 审核 → 删除申请）仍待上线前在浏览器里逐项走一遍。
+> 以上用 SQL 模拟（`set local role` + `request.jwt.claims`）。真实 GitHub 登录态的浏览器回归见下表。
+
+**真实登录态回归（2026-12-20，KuroLeaf 的 GitHub 账号在浏览器里走完三种身份）**
+
+| 身份 | 检查项 | 结果 |
+|---|---|---|
+| 管理员 | `/admin` 七个页签全部渲染；「存储巡检」读到真实 3 条记录（20 个对象 / 3.48 MB / 无主 0 / 缺失 0）；「审计日志」读到真实条目 | ✅ |
+| 管理员 | `/me` 显示「站点管理员」徽章，我的作品 5 件且每件带「修改 / 删除」 | ✅ |
+| 管理员 | `/works/:id` 作者操作行有「修改 / 下载（186.1 KB）/ 删除」，评价区读到 2 条真实评价（4.00 / 12 分 · 2 人） | ✅ |
+| 管理员 | `/events/2026-test` 作品墙 5 件带平均分角标，「最新投稿 / 评分最高」可切换；`/archive` 空态正常 | ✅ |
+| 管理员 | 真实写操作：作品管理里填原因下架「雨上がりのステップ」→ `works.status = hidden`、`audit_logs` 17→18（`set_work_status`，actor = KuroLeaf）；点「恢复上架」→ 回到 `published`、`audit_logs` 19 | ✅ |
+| 普通用户（临时把 KuroLeaf 的 role 改为 `user` 后刷新） | 页头下拉只剩「我的主页 / 登出」，没有「控制台」；直访 `/admin` 显示「只有站点管理员可以进入控制台」 | ✅ |
+| 普通用户 | `admin_set_work_status` 被拒（「只有站点管理员可以管理作品」）；`listAuditLogs` / `listStorageAudits` / `listPendingRequests` 各 0 行 | ✅ |
+| 普通用户 | `/me` 与 `/works/:id` 仍能看到本人的「修改 / 删除」；`listMyWorks` 5 行、`getRole` = `user` | ✅ |
+| 普通用户 | 替别人 `submitEventRequest` → RLS 拒绝（`new row violates row-level security policy`） | ✅ |
+| 普通用户 | 仍可读到 `listAdminWorks` 5 / `listAdminComments` 1 / `listAdminProfiles` 4 行 —— 这是 RLS 本就允许公开读的同一批数据（不含隐藏/已删除作品），且入口页已被挡住 | ✅ 符合预期 |
+| 匿名（页头点「登出」，真实清除凭证） | `/admin` 显示「只有站点管理员可以进入控制台」；`/me` 显示「登录后查看我的主页」；`/works/:id` 显示「作品详情与三件套下载需要登录后查看」 | ✅ |
+| 匿名 | `/events/2026-test` 作品墙 5 件与平均分角标可读、有「报名」按钮；`admin_set_work_status` 被拒；`listWorkComments` / `listWorkRatings` / `listAuditLogs` / `listStorageAudits` / `listPendingRequests` 各 0 行 | ✅ |
+
+> 备注：`works` / `events` / `profiles` 这些行在 RLS 上允许匿名读（作品墙与排行榜要用，「作品详情页需登录」是前端门槛，见 17.8），三件套文件本身由 `storage.objects` 的 RLS 拦截。
+> 测试后已把 KuroLeaf 恢复为 `admin`（临时 `disable trigger trg_profiles_guard_role` → 更新 → `enable`，已核对 `tgenabled = O`），数据基线为 `works` 5 / `ratings` 11 / `comments` 1 / `event_requests` 5 / `storage_audits` 3 / `audit_logs` 19（17 + 本次下架/恢复 2 条）。
 
 ### 12.5 评分被刷
 
