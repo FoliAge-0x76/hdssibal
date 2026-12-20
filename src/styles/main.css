@@ -764,7 +764,7 @@ section + section {
 
 .event-card__title {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.25rem;
   line-height: 1.35;
 }
 
@@ -859,6 +859,36 @@ section + section {
   flex: 1;
   gap: 0.6rem;
   min-width: 0;
+}
+
+/* 修改活动：圆形图标按钮，贴在标题行最右侧；平时透明，悬停才变白底 */
+.event-edit-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-left: auto;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.event-edit-btn .btn__icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.event-edit-btn:hover,
+.event-edit-btn:focus-visible {
+  border-color: transparent;
+  background: #fff;
+  color: #16182b;
 }
 
 /* 活动头像：三个菱形框；中央菱形装举办季节（随季节渐变），左下装赛事类型、右下装赛制 */
@@ -2041,30 +2071,6 @@ section + section {
 .work-wall__more {
   display: flex;
   justify-content: center;
-}
-
-/* 我的作品：投稿期内卡片下方多出一行「修改 / 删除」，卡片本身仍是 1:1 */
-.work-card-shell {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.work-card-shell > .work-card {
-  flex: 1 1 auto;
-}
-
-.work-card-shell__actions {
-  display: flex;
-  gap: 0.4rem;
-}
-
-.work-card-shell__actions .btn {
-  flex: 1 1 0;
-  min-height: 36px;
-  margin-top: 0;
-  padding-inline: 0.5rem;
-  font-size: 0.82rem;
 }
 
 /* --------------------------------------------------- 页面顶部通栏 banner */

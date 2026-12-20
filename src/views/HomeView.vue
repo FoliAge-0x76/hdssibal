@@ -9,9 +9,7 @@ import { buildArchiveEntries, pickEndedEvents, type ArchiveEntry } from '@/lib/a
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
 import { deriveEventState } from '@/lib/eventStatus'
 import { listEvents, type EventRecord } from '@/lib/rdb'
-import { useSessionStore } from '@/stores/session'
 
-const session = useSessionStore()
 const { now } = useNowClock()
 
 const events = ref<EventRecord[]>([])
@@ -30,11 +28,6 @@ const recent = computed(() => {
     .sort((a, b) => new Date(b.rating_closes_at).getTime() - new Date(a.rating_closes_at).getTime())
     .slice(0, 3)
 })
-
-/** 正在收稿的那一届，「我要投稿」直接跳到它的投稿页；没有就回活动列表 */
-const submitTarget = computed(() =>
-  events.value.find((event) => deriveEventState(event, now.value).canSubmit),
-)
 
 onMounted(async () => {
   if (!isCloudBaseConfigured()) {
@@ -56,14 +49,8 @@ onMounted(async () => {
 
 <template>
   <section class="hero">
-    <p class="hero__eyebrow">HD Ssibal Cup</p>
-    <h1 class="hero__title">
-      高清西八杯<br />
-      <em>在线比赛会场</em>
-    </h1>
-    <p class="hero__lead">
-      提交你的音游谱面作品，接受公众评分，实时查看排行榜。支持多届活动长期运营与往届归档。
-    </p>
+    <h1 class="hero__title">HD Ssibal Cup <em>高清西八杯</em></h1>
+    <p class="hero__lead">由个人维护的校内在线舞萌 DX 谱面创作赛活动会场</p>
   </section>
 
   <section aria-labelledby="recent-title">
@@ -93,31 +80,5 @@ onMounted(async () => {
     <ol class="archive-grid">
       <ArchiveCard v-for="item in archive" :key="item.event.id" :entry="item" />
     </ol>
-  </section>
-
-  <section class="panel panel--center" aria-labelledby="submit-title">
-    <h2 id="submit-title" class="panel__title">我要投稿</h2>
-    <p class="panel__text">
-      投稿包由三个文件组成：track.mp3、maidata.txt、bg.png / bg.jpg，合计不超过 10 MB。
-    </p>
-    <RouterLink
-      v-if="session.user && submitTarget"
-      class="btn"
-      :to="`/events/${submitTarget.slug}/submit`"
-    >
-      投稿到「{{ submitTarget.title }}」
-    </RouterLink>
-    <RouterLink v-else-if="session.user" class="btn btn--ghost" to="/events">
-      当前没有开放投稿的活动
-    </RouterLink>
-    <button
-      v-else
-      class="btn"
-      type="button"
-      :disabled="!session.configured || session.initializing || session.pending"
-      @click="session.signInWithGitHub()"
-    >
-      使用 GitHub 登录后投稿
-    </button>
   </section>
 </template>

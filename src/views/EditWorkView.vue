@@ -2,12 +2,13 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { useNowClock } from '@/composables/useNowClock'
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
 import { deriveEventState } from '@/lib/eventStatus'
 import { parseMaidata, pickDifficultyLevels, type MaidataMeta } from '@/lib/maidata'
 import { getEventById, getWorkById, type EventRecord, type WorkRecord } from '@/lib/rdb'
-import { updateWorkSubmission } from '@/lib/submission'
+import { deleteWorkSubmission, updateWorkSubmission } from '@/lib/submission'
 import {
   FILE_HINTS,
   FILE_ROLES,
@@ -42,6 +43,29 @@ const thumbBlob = ref<Blob | null>(null)
 const saving = ref(false)
 const stage = ref('')
 const saveError = ref<string | null>(null)
+
+const confirmDeleteOpen = ref(false)
+const deleting = ref(false)
+const deleteError = ref<string | null>(null)
+
+/** 投稿期内删除自己的作品：删完回会场页（没有活动信息就回我的主页） */
+async function confirmDelete(): Promise<void> {
+  confirmDeleteOpen.value = false
+  const current = work.value
+  if (!current) return
+
+  deleting.value = true
+  deleteError.value = null
+  try {
+    await deleteWorkSubmission(current)
+    const slug = event.value?.slug
+    await router.replace(slug ? `/events/${slug}` : '/me')
+  } catch (caught) {
+    deleteError.value = caught instanceof Error ? caught.message : '删除作品失败'
+  } finally {
+    deleting.value = false
+  }
+}
 
 const state = computed(() => (event.value ? deriveEventState(event.value, now.value) : null))
 const canEditNow = computed(() => Boolean(state.value?.canSubmit))
@@ -263,5 +287,40 @@ watch([id, () => session.userId], ([value]) => void load(value))
         </div>
       </section>
     </form>
+
+    <p v-if="deleteError" class="notice notice--error" role="status">{{ deleteError }}</p>
+
+    <section class="panel" aria-labelledby="delete-work-title">
+      <h2 id="delete-work-title" class="panel__title">删除作品</h2>
+      <p class="panel__text">
+        会连同三件套与缩略图一起删除，已收到的评价也会一并消失，且不可恢复。
+      </p>
+      <div class="action-row">
+        <button
+          class="btn btn--red"
+          type="button"
+          :disabled="deleting"
+          @click="confirmDeleteOpen = true"
+        >
+          <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18" />
+            <path d="M8 6V4h8v2" />
+            <path d="M19 6l-1 14H6L5 6" />
+            <path d="M10 11v6M14 11v6" />
+          </svg>
+          {{ deleting ? '删除中…' : '删除作品' }}
+        </button>
+      </div>
+    </section>
+
+    <ConfirmDialog
+      v-if="confirmDeleteOpen"
+      :title="`删除《${work.title}》？`"
+      message="会连同三件套与缩略图一起删除，已收到的评价也会一并消失，且不可恢复。"
+      confirm-label="删除作品"
+      danger
+      @confirm="confirmDelete"
+      @cancel="confirmDeleteOpen = false"
+    />
   </template>
 </template>

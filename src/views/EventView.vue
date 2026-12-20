@@ -2,7 +2,6 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
-import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import EventAvatar from '@/components/EventAvatar.vue'
 import { useNowClock } from '@/composables/useNowClock'
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
@@ -16,7 +15,6 @@ import {
   listRegistrants,
   listWorkWall,
   registerForEvent,
-  submitEventRequest,
   type EventRecord,
   type EventRequest,
   type Registrant,
@@ -43,7 +41,6 @@ const myRequests = ref<EventRequest[]>([])
 const loading = ref(true)
 const notFound = ref(false)
 const error = ref<string | null>(cloudbaseConfigError?.message ?? null)
-const busy = ref(false)
 
 const slug = computed(() => String(route.params.slug ?? ''))
 const hasMoreWorks = computed(() => works.value.length < wallTotal.value)
@@ -185,41 +182,6 @@ async function load(currentSlug: string): Promise<void> {
   }
 }
 
-const confirmDeleteOpen = ref(false)
-
-function askDelete(): void {
-  if (!event.value || !session.userId) return
-  confirmDeleteOpen.value = true
-}
-
-async function confirmDelete(): Promise<void> {
-  if (!event.value || !session.userId) return
-  confirmDeleteOpen.value = false
-
-  busy.value = true
-  error.value = null
-  try {
-    await submitEventRequest({
-      kind: 'delete',
-      requesterId: session.userId,
-      targetEventId: event.value.id,
-      payload: {
-        title: event.value.title,
-        signup_opens_at: event.value.signup_opens_at,
-        submit_opens_at: event.value.submit_opens_at,
-        signup_closes_at: event.value.signup_closes_at,
-        submit_closes_at: event.value.submit_closes_at,
-        rating_closes_at: event.value.rating_closes_at,
-      },
-    })
-    myRequests.value = await listMyRequests(session.userId)
-  } catch (caught) {
-    error.value = caught instanceof Error ? caught.message : '提交删除申请失败'
-  } finally {
-    busy.value = false
-  }
-}
-
 onMounted(() => void load(slug.value))
 watch(slug, (value) => void load(value))
 
@@ -265,6 +227,18 @@ function formatDate(value: string): string {
             <h1 class="hero__title">{{ event.title }}</h1>
             <p v-if="event.subtitle" class="hero__lead">{{ event.subtitle }}</p>
           </div>
+          <RouterLink
+            v-if="canManage"
+            class="event-edit-btn"
+            :to="`/events/${event.slug}/edit`"
+            aria-label="修改活动"
+            title="修改活动"
+          >
+            <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+          </RouterLink>
         </div>
 
         <div class="event-hero__status">
@@ -275,25 +249,6 @@ function formatDate(value: string): string {
           <span v-if="event.review_status !== 'published'" class="badge">
             审核状态：{{ event.review_status }}
           </span>
-        </div>
-
-        <div v-if="canManage" class="action-row">
-          <RouterLink class="btn btn--white" :to="`/events/${event.slug}/edit`">
-            <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 20h9" />
-              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-            </svg>
-            修改活动
-          </RouterLink>
-          <button class="btn btn--red" type="button" :disabled="busy" @click="askDelete">
-            <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3 6h18" />
-              <path d="M8 6V4h8v2" />
-              <path d="M19 6l-1 14H6L5 6" />
-              <path d="M10 11v6M14 11v6" />
-            </svg>
-            申请删除
-          </button>
         </div>
 
         <p v-if="pendingRequest" class="notice" role="status">
@@ -550,14 +505,4 @@ function formatDate(value: string): string {
       <p v-else class="panel panel--muted panel__text">本届还没有作品，第一个投稿吧。</p>
     </section>
   </template>
-
-  <ConfirmDialog
-    v-if="confirmDeleteOpen && event"
-    title="申请删除活动"
-    :message="`确定申请删除「${event.title}」？提交后需要站点管理员审核通过。`"
-    confirm-label="申请删除"
-    danger
-    @confirm="confirmDelete"
-    @cancel="confirmDeleteOpen = false"
-  />
 </template>

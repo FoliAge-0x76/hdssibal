@@ -2,7 +2,6 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { useNowClock } from '@/composables/useNowClock'
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
 import { deriveEventState } from '@/lib/eventStatus'
@@ -18,7 +17,6 @@ import {
 } from '@/lib/rdb'
 import { preloadImage } from '@/lib/seo'
 import { createWorkThumbUrls } from '@/lib/storage'
-import { deleteWorkSubmission } from '@/lib/submission'
 import { useSessionStore } from '@/stores/session'
 
 type HonorRank = 1 | 2 | 3
@@ -146,34 +144,6 @@ watch(
   () => session.userId,
   () => void load(),
 )
-
-/** 投稿期内（canSubmit）作者才能改 / 删自己的作品，截止后只读 */
-function canModify(work: MyWork): boolean {
-  const event = events.value[work.event_id]
-  return Boolean(event && deriveEventState(event, now.value).canSubmit)
-}
-
-const confirmWork = ref<MyWork | null>(null)
-const deletingId = ref<string | null>(null)
-const actionError = ref<string | null>(null)
-
-async function confirmDelete(): Promise<void> {
-  const work = confirmWork.value
-  confirmWork.value = null
-  if (!work) return
-
-  deletingId.value = work.id
-  actionError.value = null
-  try {
-    await deleteWorkSubmission(work)
-  } catch (caught) {
-    actionError.value = caught instanceof Error ? caught.message : '删除作品失败'
-  } finally {
-    deletingId.value = null
-  }
-  // 行可能已被删掉但文件没清干净：无论成败都重新读一次，保证界面与库一致
-  await load()
-}
 </script>
 
 <template>
@@ -268,84 +238,46 @@ async function confirmDelete(): Promise<void> {
     <section aria-labelledby="my-works-title">
       <h2 id="my-works-title" class="section-title">我的作品（{{ works.length }}）</h2>
 
-      <p v-if="actionError" class="notice notice--error" role="status">{{ actionError }}</p>
-
       <div v-if="works.length" class="work-grid">
-        <div v-for="work in works" :key="work.id" class="work-card-shell">
-          <article class="work-card">
-            <RouterLink
-              class="work-card__cover"
-              :to="`/works/${work.id}`"
-              :aria-label="`${work.title} 详情`"
-            >
-              <img
-                v-if="work.thumb_path && thumbUrls[work.thumb_path]"
-                :src="thumbUrls[work.thumb_path]"
-                :alt="`${work.title} 封面`"
-                loading="lazy"
-              />
-              <span v-else>{{ work.title.slice(0, 1) }}</span>
-            </RouterLink>
+        <article v-for="work in works" :key="work.id" class="work-card">
+          <RouterLink
+            class="work-card__cover"
+            :to="`/works/${work.id}`"
+            :aria-label="`${work.title} 详情`"
+          >
+            <img
+              v-if="work.thumb_path && thumbUrls[work.thumb_path]"
+              :src="thumbUrls[work.thumb_path]"
+              :alt="`${work.title} 封面`"
+              loading="lazy"
+            />
+            <span v-else>{{ work.title.slice(0, 1) }}</span>
+          </RouterLink>
 
-            <span v-if="work.status !== 'published'" class="work-card__flag">
-              {{ STATUS_LABEL[work.status] }}
-            </span>
+          <span v-if="work.status !== 'published'" class="work-card__flag">
+            {{ STATUS_LABEL[work.status] }}
+          </span>
 
-            <div class="work-card__info">
-              <p v-if="work.difficulties?.length" class="work-card__diffs">
-                <span
-                  v-for="item in work.difficulties"
-                  :key="item.index"
-                  class="diff-box diff-box--sm"
-                  :class="`diff-box--${item.index}`"
-                >
-                  {{ difficultyLabel(item.index, item.level, work.difficulties.length) }}
-                </span>
-              </p>
-              <h3 class="work-card__title">
-                <RouterLink :to="`/works/${work.id}`">{{ work.title }}</RouterLink>
-              </h3>
-              <p class="work-card__author">{{ events[work.event_id]?.title ?? '未知活动' }}</p>
-            </div>
-          </article>
-
-          <div v-if="canModify(work)" class="work-card-shell__actions">
-            <RouterLink class="btn btn--ghost" :to="`/works/${work.id}/edit`">
-              <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 20h9" />
-                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-              </svg>
-              修改
-            </RouterLink>
-            <button
-              class="btn btn--red"
-              type="button"
-              :disabled="deletingId === work.id"
-              @click="confirmWork = work"
-            >
-              <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 6h18" />
-                <path d="M8 6V4h8v2" />
-                <path d="M19 6l-1 14H6L5 6" />
-                <path d="M10 11v6M14 11v6" />
-              </svg>
-              删除
-            </button>
+          <div class="work-card__info">
+            <p v-if="work.difficulties?.length" class="work-card__diffs">
+              <span
+                v-for="item in work.difficulties"
+                :key="item.index"
+                class="diff-box diff-box--sm"
+                :class="`diff-box--${item.index}`"
+              >
+                {{ difficultyLabel(item.index, item.level, work.difficulties.length) }}
+              </span>
+            </p>
+            <h3 class="work-card__title">
+              <RouterLink :to="`/works/${work.id}`">{{ work.title }}</RouterLink>
+            </h3>
+            <p class="work-card__author">{{ events[work.event_id]?.title ?? '未知活动' }}</p>
           </div>
-        </div>
+        </article>
       </div>
 
       <p v-else class="panel panel--muted panel__text">你还没有投稿过作品。</p>
     </section>
   </template>
-
-  <ConfirmDialog
-    v-if="confirmWork"
-    :title="`删除《${confirmWork.title}》？`"
-    message="会连同三件套与缩略图一起删除，已收到的评价也会一并消失，且不可恢复。"
-    confirm-label="删除作品"
-    danger
-    @confirm="confirmDelete"
-    @cancel="confirmWork = null"
-  />
 </template>

@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ImageCropDialog from '@/components/ImageCropDialog.vue'
 import { useSessionStore } from '@/stores/session'
 import {
@@ -200,6 +201,41 @@ async function onSubmit(): Promise<void> {
     error.value = caught instanceof Error ? caught.message : '提交失败'
   } finally {
     submitting.value = false
+  }
+}
+
+const confirmDeleteOpen = ref(false)
+const deleting = ref(false)
+const deleteError = ref<string | null>(null)
+
+/** 申请删除活动：提交申请后回会场页（仍需管理员审核） */
+async function confirmDelete(): Promise<void> {
+  confirmDeleteOpen.value = false
+  const target = source.value
+  const userId = session.userId
+  if (!target || !userId) return
+
+  deleting.value = true
+  deleteError.value = null
+  try {
+    await submitEventRequest({
+      kind: 'delete',
+      requesterId: userId,
+      targetEventId: target.id,
+      payload: {
+        title: target.title,
+        signup_opens_at: target.signup_opens_at,
+        submit_opens_at: target.submit_opens_at,
+        signup_closes_at: target.signup_closes_at,
+        submit_closes_at: target.submit_closes_at,
+        rating_closes_at: target.rating_closes_at,
+      },
+    })
+    await router.push(`/events/${target.slug}`)
+  } catch (caught) {
+    deleteError.value = caught instanceof Error ? caught.message : '提交删除申请失败'
+  } finally {
+    deleting.value = false
   }
 }
 
@@ -486,6 +522,41 @@ onMounted(async () => {
       </div>
     </section>
   </form>
+
+  <template v-if="session.user && isEdit && source">
+    <p v-if="deleteError" class="notice notice--error" role="status">{{ deleteError }}</p>
+
+    <section class="panel" aria-labelledby="delete-event-title">
+      <h2 id="delete-event-title" class="panel__title">申请删除活动</h2>
+      <p class="panel__text">提交后需要站点管理员审核通过才会下架；审核期间线上内容不变。</p>
+      <div class="action-row">
+        <button
+          class="btn btn--red"
+          type="button"
+          :disabled="deleting"
+          @click="confirmDeleteOpen = true"
+        >
+          <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18" />
+            <path d="M8 6V4h8v2" />
+            <path d="M19 6l-1 14H6L5 6" />
+            <path d="M10 11v6M14 11v6" />
+          </svg>
+          {{ deleting ? '提交中…' : '申请删除' }}
+        </button>
+      </div>
+    </section>
+  </template>
+
+  <ConfirmDialog
+    v-if="confirmDeleteOpen && source"
+    title="申请删除活动"
+    :message="`确定申请删除「${source.title}」？提交后需要站点管理员审核通过。`"
+    confirm-label="申请删除"
+    danger
+    @confirm="confirmDelete"
+    @cancel="confirmDeleteOpen = false"
+  />
 
   <ImageCropDialog
     v-if="cropSrc"
