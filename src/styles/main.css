@@ -933,20 +933,54 @@ section + section {
 }
 
 .radio-list__item {
+  position: relative;
   display: flex;
-  gap: 0.55rem;
+  gap: 0.7rem;
   align-items: flex-start;
-  padding: 0.6rem 0.8rem;
+  padding: 0.7rem 0.9rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--bg);
   cursor: pointer;
 }
 
-/* 单选圆点与首行文字对齐，而不是被浏览器默认外边距推歪 */
+/* 单选圆点不显示，选中态靠整框发光 + 标题变色表达；输入框仍保留供键盘与读屏使用 */
 .radio-list__item input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.radio-list__item:focus-within {
+  border-color: var(--accent);
+}
+
+.radio-list__icon {
   flex: none;
-  margin: 0.2rem 0 0;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-top: 0.1rem;
+  color: var(--text-muted);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.radio-list__item--active {
+  border-color: var(--accent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 38%, transparent);
+}
+
+.radio-list__item--active strong {
+  color: var(--accent);
+}
+
+.radio-list__item--active .radio-list__icon {
+  color: var(--accent);
 }
 
 .radio-list__item small {

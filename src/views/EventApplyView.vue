@@ -322,8 +322,38 @@ onMounted(async () => {
       <div class="field" role="radiogroup" aria-labelledby="format-label">
         <span id="format-label" class="field__label">赛制形式</span>
         <div class="radio-list">
-          <label v-for="item in EVENT_FORMATS" :key="item.value" class="radio-list__item">
+          <label
+            v-for="item in EVENT_FORMATS"
+            :key="item.value"
+            class="radio-list__item"
+            :class="{ 'radio-list__item--active': form.format === item.value }"
+          >
             <input v-model="form.format" type="radio" :value="item.value" />
+            <svg
+              v-if="item.value === 'solo_normal'"
+              class="radio-list__icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
+            </svg>
+            <svg
+              v-else-if="item.value === 'solo_no_name'"
+              class="radio-list__icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
+              <path d="M3 3l18 18" />
+            </svg>
+            <svg v-else class="radio-list__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="9" cy="8" r="3.4" />
+              <path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1" />
+              <circle cx="17.5" cy="9.5" r="2.6" />
+              <path d="M17.5 15a4.5 4.5 0 0 1 4.5 4.5V20" />
+            </svg>
             <span>
               <strong>{{ item.label }}</strong>
               <small>{{ item.hint }}</small>
