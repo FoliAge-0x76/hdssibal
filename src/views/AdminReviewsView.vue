@@ -99,25 +99,25 @@ watch(
 
 <template>
   <section class="hero">
-    <p class="hero__eyebrow">Admin</p>
-    <h1 class="hero__title">活动审核</h1>
-    <p class="hero__lead">通过后活动才会出现在列表；驳回时请写明原因，申请人能看到。</p>
+    <p class="hero__eyebrow">Console</p>
+    <h1 class="hero__title">控制台</h1>
   </section>
 
   <p v-if="session.initializing" class="notice" role="status">正在确认登录状态…</p>
 
   <p v-else-if="!session.isAdmin" class="notice" role="status">
-    只有站点管理员可以进入审核页。
+    只有站点管理员可以进入控制台。
   </p>
 
   <template v-else>
     <p v-if="error" class="notice notice--error" role="status">{{ error }}</p>
     <p v-else-if="loading" class="notice" role="status">正在加载待审核申请…</p>
     <p v-else-if="pendingCount === 0" class="panel panel--muted panel__text">
-      没有待审核的申请。
+      没有待审核的内容。
     </p>
 
-    <section v-else class="review-list">
+    <section v-else class="review-list" aria-labelledby="pending-title">
+      <h2 id="pending-title" class="section-title">待审核的活动申请（{{ pendingCount }}）</h2>
       <article v-for="request in requests" :key="request.id" class="panel">
         <div class="review-head">
           <span class="event-state event-state--soon">{{ kindLabel[request.kind] }}</span>
@@ -174,6 +174,9 @@ watch(
             :disabled="busyId === request.id"
             @click="approve(request)"
           >
+            <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
             通过
           </button>
           <button
@@ -182,6 +185,9 @@ watch(
             :disabled="busyId === request.id"
             @click="reject(request)"
           >
+            <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
             驳回
           </button>
           <RouterLink
@@ -189,6 +195,11 @@ watch(
             class="btn btn--ghost"
             :to="`/events/${request.target_event_id}`"
           >
+            <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+              <path d="M15 3h6v6" />
+              <path d="M10 14 21 3" />
+            </svg>
             查看目标活动
           </RouterLink>
         </div>

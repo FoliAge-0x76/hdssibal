@@ -65,7 +65,7 @@ onMounted(async () => {
       >
         登录后申请创建活动
       </button>
-      <RouterLink v-if="session.isAdmin" class="btn btn--ghost" to="/admin/reviews">
+      <RouterLink v-if="session.isAdmin" class="btn btn--ghost" to="/admin">
         活动审核
       </RouterLink>
     </div>
