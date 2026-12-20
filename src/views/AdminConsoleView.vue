@@ -6,10 +6,11 @@ import AdminCommentsPanel from '@/components/AdminCommentsPanel.vue'
 import AdminExportPanel from '@/components/AdminExportPanel.vue'
 import AdminReviewsPanel from '@/components/AdminReviewsPanel.vue'
 import AdminRolesPanel from '@/components/AdminRolesPanel.vue'
+import AdminStoragePanel from '@/components/AdminStoragePanel.vue'
 import AdminWorksPanel from '@/components/AdminWorksPanel.vue'
 import { useSessionStore } from '@/stores/session'
 
-type TabKey = 'reviews' | 'works' | 'comments' | 'roles' | 'export' | 'audit'
+type TabKey = 'reviews' | 'works' | 'comments' | 'roles' | 'export' | 'audit' | 'storage'
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'reviews', label: '活动审核' },
@@ -18,6 +19,7 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: 'roles', label: '角色管理' },
   { key: 'export', label: '结果导出' },
   { key: 'audit', label: '审计日志' },
+  { key: 'storage', label: '存储巡检' },
 ]
 
 const session = useSessionStore()
@@ -55,6 +57,7 @@ const tab = ref<TabKey>('reviews')
     <AdminCommentsPanel v-else-if="tab === 'comments'" />
     <AdminRolesPanel v-else-if="tab === 'roles'" />
     <AdminExportPanel v-else-if="tab === 'export'" />
-    <AdminAuditPanel v-else />
+    <AdminAuditPanel v-else-if="tab === 'audit'" />
+    <AdminStoragePanel v-else />
   </template>
 </template>

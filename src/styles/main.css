@@ -1586,6 +1586,70 @@ section + section {
   word-break: break-word;
 }
 
+/* 控制台：存储巡检页签（最近一次巡检的统计条 + 历史表） */
+.storage-audit__hint {
+  margin-bottom: 1rem;
+  font-size: 0.85rem;
+}
+
+.storage-audit__summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.storage-audit__stat {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+}
+
+.storage-audit__label {
+  margin: 0 0 0.2rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.storage-audit__value {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.storage-audit__value--time {
+  font-size: 0.95rem;
+}
+
+.storage-audit__table-wrap {
+  overflow-x: auto;
+}
+
+.storage-audit__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.storage-audit__table th,
+.storage-audit__table td {
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.storage-audit__table th {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.storage-audit__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
 .event-hero__status {
   display: flex;
   flex-wrap: wrap;

@@ -1002,3 +1002,49 @@ export async function listAuditLogs(limit = 60): Promise<AuditLogRecord[]> {
   if (error) throw toError('读取审计日志', error)
   return data ?? []
 }
+
+/** 控制台：存储巡检记录（云函数 works-audit 定时写入，管理员 RLS 可读）。 */
+export type StorageAuditDetail = {
+  graceHours?: number
+  alertBytes?: number
+  dryRun?: boolean
+  orphanPaths?: string[]
+  missingPaths?: string[]
+}
+
+export type StorageAudit = {
+  id: string
+  ran_at: string
+  bucket: string
+  object_count: number
+  total_bytes: number
+  tracked_count: number
+  orphan_count: number
+  orphan_bytes: number
+  orphan_deleted: number
+  missing_count: number
+  over_threshold: boolean
+  detail: StorageAuditDetail | null
+}
+
+export async function listStorageAudits(limit = 12): Promise<StorageAudit[]> {
+  const { data, error } = (await client()
+    .from('storage_audits')
+    .select(
+      'id,ran_at,bucket,object_count,total_bytes,tracked_count,orphan_count,orphan_bytes,orphan_deleted,missing_count,over_threshold,detail',
+    )
+    .order('ran_at', { ascending: false })
+    .limit(limit)) as Result<StorageAudit[]>
+
+  if (error) throw toError('读取存储巡检记录', error)
+  return (data ?? []).map((row) => ({
+    ...row,
+    object_count: Number(row.object_count),
+    total_bytes: Number(row.total_bytes),
+    tracked_count: Number(row.tracked_count),
+    orphan_count: Number(row.orphan_count),
+    orphan_bytes: Number(row.orphan_bytes),
+    orphan_deleted: Number(row.orphan_deleted),
+    missing_count: Number(row.missing_count),
+  }))
+}

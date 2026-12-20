@@ -1,0 +1,10 @@
+{
+  "name": "works-audit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "云存储对账与孤儿文件巡检（每周定时触发器）",
+  "main": "index.js",
+  "engines": {
+    "node": ">=20"
+  }
+}
