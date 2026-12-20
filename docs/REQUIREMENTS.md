@@ -733,7 +733,7 @@ GitHub Pages ──GitHub Actions 自动构建──▶ 静态站点（https://f
 | 5 | 把站点来源（`localhost:5173` 与生产域名，**不带协议**）加入 CloudBase **安全来源** | 云开发控制台 → 环境 → 安全来源；否则登录会报 CORS / 来源不合法 |
 | 6 | 身份源 Id 填 `github`（默认）；若要给本地/线上各一个身份源，用 `VITE_AUTH_PROVIDER` 指定另一个 Id | 不一致时 `signInWithOAuth` 找不到身份源 |
 
-> 现在只有**一个** GitHub OAuth App + CloudBase 身份源 `github`（2026-12-20 回调改成 `https://foliage-0x76.github.io/hdssibal/`，线上直接用默认 `github` 即可）。副作用：本地 `http://localhost:5173` 登录会报 `Invalid Redirect URI`；本地要登录就另建一个 dev App（回调 `http://localhost:5173/`）+ 身份源 `github-dev`，在 `.env.local` 设置 `VITE_AUTH_PROVIDER=github-dev`。
+> 现在线上只用**一个** GitHub OAuth App + CloudBase 默认身份源 `github`（2026-12-20 回调改成 `https://foliage-0x76.github.io/hdssibal/`）。副作用：本地 `http://localhost:5173` 登录会报 `Invalid Redirect URI`。本地想登录要另建 dev App（回调 `http://localhost:5173/`）+ 第二个身份源 `github-dev`（控制台加不了第二个 GitHub，改用 `manageAppAuth addProvider` 的 API 建；2026-12-20 已建好并验证 `provider/uri` 可用），在 `.env.local` 设 `VITE_AUTH_PROVIDER=github-dev`。
 
 ### 10.3 部署流水线（**当前采用：GitHub Pages，免备案**）
 

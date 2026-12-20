@@ -348,7 +348,9 @@ npm run format:check # 只检查格式，CI 用这个
 1. 仓库 **Settings → Pages → Build and deployment → Source** 选 **GitHub Actions**（不选的话 deploy job 会失败）。
 2. **CORS：体验版加不了安全域名 → 用云函数做反向代理**。2026-12-20 实测：`foliage-0x76.github.io` 不在 CloudBase「安全来源」白名单里时，网关对它的预检直接 **403**；而「安全来源」的增删被体验版套餐拦住（`manageEnv addSecurityDomain` 与控制台都报「当前套餐无法执行此操作」）。`localhost` 是平台特例，所以本地开发不受影响。解决方式见下面的「api-proxy」小节。
 3. **线上登录**：GitHub OAuth App 的 Homepage URL 与 Authorization callback URL 都填 `https://foliage-0x76.github.io/hdssibal/`（2026-12-20 已把原来那个 App 改成这个地址，CloudBase 里默认 `github` 身份源直接可用，**不需要**再建第二个身份源）。
-   - 副作用：本地 `http://localhost:5173` 的登录会因回调地址不匹配而失败（GitHub 报 `Invalid Redirect URI`）。想本地也能登录就再建一个 dev OAuth App（回调 `http://localhost:5173/`）+ CloudBase 身份源 `github-dev`，然后在 `.env.local` 里设 `VITE_AUTH_PROVIDER=github-dev`（`.env.local` 不进仓库，线上构建不受影响）。
+   - 副作用：本地 `http://localhost:5173` 的登录会因回调地址不匹配而失败（GitHub 报 `Invalid Redirect URI`）。
+   - 想让本地也能登录：再建一个 dev OAuth App（回调 `http://localhost:5173/`）+ 第二个 CloudBase 身份源 `github-dev`，在 `.env.local` 里设 `VITE_AUTH_PROVIDER=github-dev`（`.env.local` 不进仓库，线上不受影响）。
+     **注意控制台里 GitHub 只有固定的一项、加不了第二个**（2026-12-20 实测），但 CloudBase API 允许额外的 OAuth 身份源：已用 `manageAppAuth addProvider`（`providerType=OAUTH`、`providerId=github-dev`）建好并通过 `provider_id=github-dev` 的 `provider/uri` 验证；把 dev App 的 Client ID / Secret 用 `updateProvider` 填给它即可（当前它暂时复用线上 App 的凭据，所以本地登录仍会失败，直到换成 dev App 的凭据）。
 4. 上线验收：打开 `https://foliage-0x76.github.io/hdssibal/` → 直接访问 `/hdssibal/events/2026-test` 刷新不白屏 → 登录 → `/admin` 七页签 → 报名 / 投稿 / 评分 / 评论 / 删除自己作品 走一遍。
 
 **api-proxy：给 GitHub Pages 用的 CORS 反向代理（过渡方案）**
