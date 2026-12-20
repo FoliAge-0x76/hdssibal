@@ -410,6 +410,22 @@ export async function updateWork(id: string, patch: WorkUpdateInput): Promise<vo
 }
 
 /**
+ * 删除自己的作品（RLS：works_delete_own_before_close，投稿截止后拦下来）。
+ * 只删 works 行 —— 三件套对象由调用方清理（见 submission.ts 的 deleteWorkSubmission）。
+ *
+ * RLS 拦下时不会报错、只是删掉 0 行，所以回读被删的 id 判断是否真的删掉了。
+ */
+export async function deleteWork(id: string): Promise<boolean> {
+  const { data, error } = (await client()
+    .from('works')
+    .delete()
+    .eq('id', id)
+    .select('id')) as Result<{ id: string }[]>
+  if (error) throw toError('删除作品', error)
+  return Boolean(data?.length)
+}
+
+/**
  * 老作品的一次性回填：详情页解析完 maidata.txt 后，库里还没有难度就顺手写一次。
  * RPC 只在 works.difficulties IS NULL 时生效，写完后再调用是空操作。
  */
@@ -610,6 +626,8 @@ export type MyWork = {
   event_id: string
   title: string
   description: string | null
+  track_path: string
+  chart_path: string
   thumb_path: string | null
   bg_path: string
   difficulties: WorkDifficulty[] | null
@@ -621,7 +639,9 @@ export type MyWork = {
 export async function listMyWorks(userId: string): Promise<MyWork[]> {
   const { data, error } = (await client()
     .from('works')
-    .select('id,event_id,title,description,thumb_path,bg_path,difficulties,status,created_at')
+    .select(
+      'id,event_id,title,description,track_path,chart_path,thumb_path,bg_path,difficulties,status,created_at',
+    )
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(100)) as Result<MyWork[]>

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { zipSync, type Zippable } from 'fflate'
 
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
 import { useNowClock } from '@/composables/useNowClock'
 import { deriveEventState } from '@/lib/eventStatus'
@@ -23,10 +24,12 @@ import {
 } from '@/lib/rdb'
 import { formatStars, MAX_POINTS, MAX_STARS, starFill, starTier } from '@/lib/stars'
 import { createWorkDownloadUrl, createWorkThumbUrls } from '@/lib/storage'
+import { deleteWorkSubmission } from '@/lib/submission'
 import { formatBytes } from '@/lib/workFiles'
 import { useSessionStore } from '@/stores/session'
 
 const route = useRoute()
+const router = useRouter()
 const session = useSessionStore()
 const { now } = useNowClock()
 
@@ -370,6 +373,29 @@ function formatDate(value: string): string {
     minute: '2-digit',
   })
 }
+
+const confirmDeleteOpen = ref(false)
+const deleteBusy = ref(false)
+const deleteError = ref<string | null>(null)
+
+/** 投稿期内删除自己的作品：删完回会场页（没有活动信息就回我的主页） */
+async function confirmDelete(): Promise<void> {
+  confirmDeleteOpen.value = false
+  const current = work.value
+  if (!current) return
+
+  deleteBusy.value = true
+  deleteError.value = null
+  try {
+    await deleteWorkSubmission(current)
+    const slug = event.value?.slug
+    await router.replace(slug ? `/events/${slug}` : '/me')
+  } catch (caught) {
+    deleteError.value = caught instanceof Error ? caught.message : '删除作品失败'
+  } finally {
+    deleteBusy.value = false
+  }
+}
 </script>
 
 <template>
@@ -512,6 +538,21 @@ function formatDate(value: string): string {
         </svg>
         {{ zipBusy ? '打包中…' : `下载（${formatBytes(work.total_bytes)}）` }}
       </button>
+      <button
+        v-if="canEdit"
+        class="btn btn--red"
+        type="button"
+        :disabled="deleteBusy"
+        @click="confirmDeleteOpen = true"
+      >
+        <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 6h18" />
+          <path d="M8 6V4h8v2" />
+          <path d="M19 6l-1 14H6L5 6" />
+          <path d="M10 11v6M14 11v6" />
+        </svg>
+        删除
+      </button>
     </div>
 
     <p v-if="linkError" class="notice notice--error work-actions__error" role="status">
@@ -519,6 +560,9 @@ function formatDate(value: string): string {
     </p>
     <p v-if="zipError" class="notice notice--error work-actions__error" role="status">
       {{ zipError }}
+    </p>
+    <p v-if="deleteError" class="notice notice--error work-actions__error" role="status">
+      {{ deleteError }}
     </p>
 
     <section class="panel" aria-labelledby="reviews-title">
@@ -629,4 +673,14 @@ function formatDate(value: string): string {
       </form>
     </section>
   </template>
+
+  <ConfirmDialog
+    v-if="confirmDeleteOpen && work"
+    :title="`删除《${work.title}》？`"
+    message="会连同三件套与缩略图一起删除，已收到的评价也会一并消失，且不可恢复。"
+    confirm-label="删除作品"
+    danger
+    @confirm="confirmDelete"
+    @cancel="confirmDeleteOpen = false"
+  />
 </template>

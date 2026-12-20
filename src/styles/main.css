@@ -1883,6 +1883,30 @@ section + section {
   font-weight: 600;
 }
 
+/* 我的作品：投稿期内卡片下方多出一行「修改 / 删除」，卡片本身仍是 1:1 */
+.work-card-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.work-card-shell > .work-card {
+  flex: 1 1 auto;
+}
+
+.work-card-shell__actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.work-card-shell__actions .btn {
+  flex: 1 1 0;
+  min-height: 36px;
+  margin-top: 0;
+  padding-inline: 0.5rem;
+  font-size: 0.82rem;
+}
+
 /* --------------------------------------------------- 页面顶部通栏 banner */
 /*
  * 个人主页（背景图）与活动会场（封面）共用：图像突破内容栏、通栏铺满页面顶部，

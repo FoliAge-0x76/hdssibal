@@ -1,12 +1,13 @@
 import {
   createWork,
+  deleteWork,
   findWorkByTrackSha,
   updateWork,
   type WorkDifficulty,
   type WorkRecord,
   type WorkUpdateInput,
 } from './rdb'
-import { removeWorkObjects, replaceWorkObject, uploadWorkObject } from './storage'
+import { purgeWorkObjects, removeWorkObjects, replaceWorkObject, uploadWorkObject } from './storage'
 import { sha256Hex, sumBytes } from './workFiles'
 
 export type SubmitWorkInput = {
@@ -205,4 +206,34 @@ export async function updateWorkSubmission(input: UpdateWorkInput): Promise<void
   }
 
   if (stalePath) await removeWorkObjects([stalePath])
+}
+
+/** 删除作品要用到的行字段：三件套 + 缩略图路径 */
+export type DeletableWork = Pick<
+  WorkRecord,
+  'id' | 'track_path' | 'chart_path' | 'bg_path' | 'thumb_path'
+>
+
+/**
+ * 投稿期内删除自己的作品（RLS：works_delete_own_before_close，截止后被库拦下）。
+ *
+ * 先删行再清理对象：行没了才不会留下「有记录没文件」的坏数据（评分与评论随外键级联删除），
+ * 文件清理失败只是留几个孤儿对象，提示用户重试即可。
+ */
+export async function deleteWorkSubmission(work: DeletableWork): Promise<void> {
+  const removed = await deleteWork(work.id)
+  if (!removed) {
+    throw new Error('没能删除这件作品：投稿期可能已经结束，或者它不是你的作品')
+  }
+
+  const paths = [work.track_path, work.chart_path, work.bg_path, work.thumb_path ?? '']
+  try {
+    await purgeWorkObjects(paths)
+  } catch (caught) {
+    throw new Error(
+      caught instanceof Error
+        ? `作品已删除，但${caught.message}，请稍后重试清理`
+        : '作品已删除，但文件清理失败',
+    )
+  }
 }
