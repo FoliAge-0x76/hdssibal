@@ -782,6 +782,21 @@ section + section {
   margin-bottom: 1.5rem;
 }
 
+/* 封面下部淡出到页面底色，与下方信息区自然衔接 */
+.event-hero__banner {
+  position: relative;
+}
+
+.event-hero__banner::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 55%;
+  background: linear-gradient(to bottom, transparent, var(--bg));
+  pointer-events: none;
+}
+
 .event-hero__body {
   display: grid;
   gap: 0.6rem;

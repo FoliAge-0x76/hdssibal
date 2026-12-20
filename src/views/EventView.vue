@@ -198,7 +198,6 @@ function formatDate(value: string): string {
       </div>
 
       <div class="event-hero__body">
-        <p class="hero__eyebrow">Event</p>
         <h1 class="hero__title">{{ event.title }}</h1>
         <p v-if="event.subtitle" class="hero__lead">{{ event.subtitle }}</p>
 
