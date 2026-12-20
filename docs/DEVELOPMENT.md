@@ -350,7 +350,8 @@ npm run format:check # 只检查格式，CI 用这个
 3. **线上登录**：GitHub OAuth App 的 Homepage URL 与 Authorization callback URL 都填 `https://foliage-0x76.github.io/hdssibal/`（2026-12-20 已把原来那个 App 改成这个地址，CloudBase 里默认 `github` 身份源直接可用，**不需要**再建第二个身份源）。
    - 副作用：本地 `http://localhost:5173` 的登录会因回调地址不匹配而失败（GitHub 报 `Invalid Redirect URI`）。
    - 想让本地也能登录：再建一个 dev OAuth App（回调 `http://localhost:5173/`）+ 第二个 CloudBase 身份源 `github-dev`，在 `.env.local` 里设 `VITE_AUTH_PROVIDER=github-dev`（`.env.local` 不进仓库，线上不受影响）。
-     **注意控制台里 GitHub 只有固定的一项、加不了第二个**（2026-12-20 实测），但 CloudBase API 允许额外的 OAuth 身份源：已用 `manageAppAuth addProvider`（`providerType=OAUTH`、`providerId=github-dev`）建好并通过 `provider_id=github-dev` 的 `provider/uri` 验证；把 dev App 的 Client ID / Secret 用 `updateProvider` 填给它即可（当前它暂时复用线上 App 的凭据，所以本地登录仍会失败，直到换成 dev App 的凭据）。
+     **注意控制台里 GitHub 只有固定的一项、加不了第二个**（2026-12-20 实测），但 CloudBase API 允许额外的 OAuth 身份源：已用 `manageAppAuth addProvider`（`providerType=OAUTH`、`providerId=github-dev`、config 带 dev App 的 ClientId / ClientSecret 与 GitHub 的四个 endpoint / RequestParametersMap）建好；`POST provider/uri` 分别返回 dev App（client_id `Ov23li…`、回调 localhost）与线上 App（client_id `Ov23li…`、回调 pages），**本地/线上互不干扰**（2026-12-20 已用 dev App 配好并实测本地授权页可达）。
+     换凭据时注意：`updateProvider` 的 config 不认 `ClientId` / `AuthorizationEndpoint` 这些字段（报 `not recognized`），所以改法是 **`deleteProvider` → `addProvider` 重建**。dev App 的 Client Secret 只在云开发控制台 / 本机环境里，不进仓库。
 4. 上线验收：打开 `https://foliage-0x76.github.io/hdssibal/` → 直接访问 `/hdssibal/events/2026-test` 刷新不白屏 → 登录 → `/admin` 七页签 → 报名 / 投稿 / 评分 / 评论 / 删除自己作品 走一遍。
 
 **api-proxy：给 GitHub Pages 用的 CORS 反向代理（过渡方案）**
