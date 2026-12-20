@@ -789,6 +789,41 @@ export async function getRole(userId: string): Promise<'user' | 'admin'> {
   return data?.[0]?.role ?? 'user'
 }
 
+/**
+ * 主催（或管理员）直接修改已上架活动的信息（RLS：events_update_owner / events_admin_write）。
+ * 赛制（competition_type / format）在该届已有投稿后会被数据库触发器拦下，见 0017。
+ */
+export async function updateEventDirect(id: string, payload: EventRequestPayload): Promise<void> {
+  const { error } = (await client()
+    .from('events')
+    .update({
+      title: payload.title,
+      subtitle: payload.subtitle ?? null,
+      cover_url: payload.cover_url ?? null,
+      rules_md: payload.rules_md ?? null,
+      signup_opens_at: payload.signup_opens_at,
+      submit_opens_at: payload.submit_opens_at,
+      signup_closes_at: payload.signup_closes_at,
+      submit_closes_at: payload.submit_closes_at,
+      rating_closes_at: payload.rating_closes_at,
+      competition_type: payload.competition_type ?? 'chart_creation',
+      format: payload.format,
+      is_invitational: payload.is_invitational ?? false,
+      invite_accounts: payload.invite_accounts ?? [],
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', id)) as Result<unknown>
+
+  if (error) throw toError('保存活动', error)
+}
+
+/** 该届已收到的投稿数（用于锁定赛制：≥1 即锁定，见 0017 的 event_work_count）。 */
+export async function getEventWorkCount(eventId: string): Promise<number> {
+  const { data, error } = await client().rpc('event_work_count', { p_event_id: eventId })
+  if (error) throw toError('读取投稿数量', error)
+  return Number(data ?? 0)
+}
+
 export async function submitEventRequest(input: {
   kind: EventRequestKind
   requesterId: string

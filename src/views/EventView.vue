@@ -23,6 +23,7 @@ import {
   type WorkWallItem,
   type WorkWallSort,
 } from '@/lib/rdb'
+import { preloadImage, setPageMeta } from '@/lib/seo'
 import { createWorkThumbUrls } from '@/lib/storage'
 import { useSessionStore } from '@/stores/session'
 
@@ -159,6 +160,14 @@ async function load(currentSlug: string): Promise<void> {
     }
 
     event.value = found
+    setPageMeta({
+      title: found.title,
+      description: found.subtitle || found.summary || null,
+      image: found.cover_url,
+      path: `/events/${found.slug}`,
+    })
+    preloadImage(found.cover_url)
+
     const [wallItems, registrantList] = await Promise.all([
       fetchWall(found.id),
       listRegistrants(found.id),
@@ -274,7 +283,7 @@ function formatDate(value: string): string {
               <path d="M12 20h9" />
               <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
             </svg>
-            申请修改
+            修改活动
           </RouterLink>
           <button class="btn btn--red" type="button" :disabled="busy" @click="askDelete">
             <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">

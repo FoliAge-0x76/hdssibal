@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import ImageCropDialog from '@/components/ImageCropDialog.vue'
@@ -14,11 +14,12 @@ import {
 import { renderMarkdown } from '@/lib/markdown'
 import {
   getEventBySlug,
+  getEventWorkCount,
   submitEventRequest,
+  updateEventDirect,
   type EventFormat,
   type EventRecord,
   type EventRequestPayload,
-  type EventRequestKind,
 } from '@/lib/rdb'
 import { uploadEventCover, validateCover, validateCoverType } from '@/lib/storage'
 
@@ -37,6 +38,10 @@ const submitting = ref(false)
 const uploading = ref(false)
 const error = ref<string | null>(null)
 const coverError = ref<string | null>(null)
+
+/** 该届已收到的投稿数：≥1 之后赛制与比赛类型锁定（数据库触发器同样会拦） */
+const workCount = ref(0)
+const formatLocked = computed(() => isEdit.value && workCount.value > 0)
 
 const form = ref({
   title: '',
@@ -177,28 +182,55 @@ async function onSubmit(): Promise<void> {
     invite_accounts: form.value.isInvitational ? inviteAccounts.value : [],
   }
 
-  const kind: EventRequestKind = isEdit.value ? 'update' : 'create'
-  if (!isEdit.value) payload.slug = slugify(payload.title)
-
   try {
-    await submitEventRequest({
-      kind,
-      requesterId: userId,
-      targetEventId: isEdit.value ? (source.value?.id ?? null) : null,
-      payload,
-    })
-    router.push(isEdit.value && source.value ? `/events/${source.value.slug}` : '/events')
+    if (isEdit.value && source.value) {
+      await updateEventDirect(source.value.id, payload)
+      router.push(`/events/${source.value.slug}`)
+    } else {
+      payload.slug = slugify(payload.title)
+      await submitEventRequest({
+        kind: 'create',
+        requesterId: userId,
+        targetEventId: null,
+        payload,
+      })
+      router.push('/events')
+    }
   } catch (caught) {
-    error.value = caught instanceof Error ? caught.message : '提交申请失败'
+    error.value = caught instanceof Error ? caught.message : '提交失败'
   } finally {
     submitting.value = false
   }
+}
+
+/** 深链打开编辑页时先等 session.init() 出结果，否则 userId / isAdmin 还是空的 */
+function waitForSession(): Promise<void> {
+  if (!session.initializing) return Promise.resolve()
+
+  return new Promise((resolve) => {
+    const stop = watch(
+      () => session.initializing,
+      (value) => {
+        if (value) return
+        stop()
+        resolve()
+      },
+      { immediate: true },
+    )
+  })
 }
 
 onMounted(async () => {
   if (!isEdit.value) return
 
   try {
+    await waitForSession()
+
+    if (!session.userId) {
+      error.value = '请先用 GitHub 登录后再修改活动'
+      return
+    }
+
     const event = await getEventBySlug(editSlug.value)
     if (!event) {
       error.value = '找不到要修改的活动'
@@ -226,6 +258,12 @@ onMounted(async () => {
       isInvitational: event.is_invitational,
       inviteText: (event.invite_accounts ?? []).join('\n'),
     }
+
+    try {
+      workCount.value = await getEventWorkCount(event.id)
+    } catch {
+      workCount.value = 0
+    }
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : '读取活动失败'
   } finally {
@@ -236,8 +274,8 @@ onMounted(async () => {
 
 <template>
   <section class="hero">
-    <p class="hero__eyebrow">{{ isEdit ? 'Edit Request' : 'New Event' }}</p>
-    <h1 class="hero__title">{{ isEdit ? '申请修改活动' : '申请创建活动' }}</h1>
+    <p class="hero__eyebrow">{{ isEdit ? 'Edit Event' : 'New Event' }}</p>
+    <h1 class="hero__title">{{ isEdit ? '修改活动' : '申请创建活动' }}</h1>
   </section>
 
   <p v-if="error" class="notice notice--error" role="status">{{ error }}</p>
@@ -359,9 +397,13 @@ onMounted(async () => {
     <section class="panel">
       <h2 class="panel__title">赛制</h2>
 
+      <p v-if="formatLocked" class="notice" role="status">
+        该活动已收到 {{ workCount }} 件投稿，比赛类型与赛制形式已锁定，不能再修改。
+      </p>
+
       <label class="field">
         <span class="field__label">比赛类型</span>
-        <select v-model="form.competitionType" class="field__input">
+        <select v-model="form.competitionType" class="field__input" :disabled="formatLocked">
           <option v-for="item in COMPETITION_TYPES" :key="item.value" :value="item.value">
             {{ item.label }}
           </option>
@@ -377,7 +419,12 @@ onMounted(async () => {
             class="radio-list__item"
             :class="{ 'radio-list__item--active': form.format === item.value }"
           >
-            <input v-model="form.format" type="radio" :value="item.value" />
+            <input
+              v-model="form.format"
+              type="radio"
+              :value="item.value"
+              :disabled="formatLocked"
+            />
             <svg
               v-if="item.value === 'solo_normal'"
               class="radio-list__icon"
@@ -430,10 +477,11 @@ onMounted(async () => {
 
     <section class="panel">
       <h2 class="panel__title">提交</h2>
-      <p class="panel__text">提交后状态为「待审核」，站点管理员通过后才会出现在活动列表。</p>
+      <p v-if="isEdit" class="panel__text">保存后立即生效，无需管理员审核。</p>
+      <p v-else class="panel__text">提交后状态为「待审核」，站点管理员通过后才会出现在活动列表。</p>
       <div class="action-row">
         <button class="btn" type="submit" :disabled="!canSubmit">
-          {{ submitting ? '提交中…' : isEdit ? '提交修改申请' : '提交创建申请' }}
+          {{ submitting ? '提交中…' : isEdit ? '保存修改' : '提交创建申请' }}
         </button>
       </div>
     </section>

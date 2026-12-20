@@ -15,6 +15,8 @@ export async function fetchGitHubAvatar(login: string | null): Promise<string | 
   try {
     const response = await fetch(endpoint, {
       headers: { Accept: 'application/vnd.github+json' },
+      // 网络不通时（GitHub API 被墙 / 超时）别把登录初始化卡住，3 秒后直接走兜底头像
+      signal: AbortSignal.timeout(3000),
     })
     if (!response.ok) return fallbackAvatar(key)
     const data = (await response.json()) as { avatar_url?: unknown }
