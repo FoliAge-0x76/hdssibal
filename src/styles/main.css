@@ -796,48 +796,77 @@ section + section {
   min-width: 0;
 }
 
-/* 活动头像：三个菱形框分别装赛事类型、赛制、举办季节；只有季节菱形随季节换色 */
+/* 活动头像：三个菱形框；中央菱形装举办季节（随季节渐变），左下装赛事类型、右下装赛制 */
 .event-avatar {
   flex: none;
   width: clamp(56px, 12vw, 76px);
   height: clamp(56px, 12vw, 76px);
+  /* 赛事类型 / 赛制两个菱形在深色主题为白色，浅色主题改用深墨色保证可见 */
   color: light-dark(#16182b, #fff);
+  /* 季节菱形图标的对比色：深色主题的渐变偏亮用深色，浅色主题的渐变偏深用白色 */
+  --season-ink: light-dark(#fff, #0b0d17);
+  stroke: currentColor;
   overflow: visible;
 }
 
-.event-avatar__frame {
+/* 季节渐变的两端：浅色主题取较深一档，深色主题取较亮一档 */
+.event-avatar--spring {
+  --season-start: light-dark(#f472b6, #fbcfe8);
+  --season-end: light-dark(#be185d, #f472b6);
+}
+
+.event-avatar--summer {
+  --season-start: light-dark(#22c55e, #86efac);
+  --season-end: light-dark(#15803d, #22c55e);
+}
+
+.event-avatar--autumn {
+  --season-start: light-dark(#f59e0b, #fcd34d);
+  --season-end: light-dark(#b91c1c, #f87171);
+}
+
+.event-avatar--winter {
+  --season-start: light-dark(#38bdf8, #a5f3fc);
+  --season-end: light-dark(#1d4ed8, #38bdf8);
+}
+
+.event-avatar__stop-start {
+  stop-color: var(--season-start);
+}
+
+.event-avatar__stop-end {
+  stop-color: var(--season-end);
+}
+
+.event-avatar__frame,
+.event-avatar__icon {
   fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
   stroke-linejoin: round;
 }
 
+.event-avatar__frame {
+  stroke-width: 2.2;
+}
+
+/* 季节菱形整体填充渐变 */
+.event-avatar__frame--filled {
+  fill: inherit;
+}
+
 .event-avatar__icon {
-  fill: none;
-  stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .event-avatar__icon--sm {
   stroke-width: 2.5;
 }
 
-.event-avatar__diamond--spring {
-  color: light-dark(#db2777, #f472b6);
-}
-
-.event-avatar__diamond--summer {
-  color: light-dark(#16a34a, #4ade80);
-}
-
-.event-avatar__diamond--autumn {
-  color: light-dark(#d97706, #fb923c);
-}
-
-.event-avatar__diamond--winter {
-  color: light-dark(#0284c7, #38bdf8);
+/* 季节图标是实心剪影，用对比色，而不是继承菱形的渐变描边 */
+.event-avatar__diamond--season .event-avatar__icon {
+  color: var(--season-ink);
+  fill: currentColor;
+  stroke: none;
 }
 
 /* 封面下部淡出到页面底色，与下方信息区自然衔接 */
