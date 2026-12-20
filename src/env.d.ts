@@ -17,6 +17,12 @@ interface ImportMetaEnv {
   readonly VITE_CLOUDBASE_COVERS_BUCKET: string
   /** 投稿三件套 bucket 名（PG 模式云存储），留空用默认值 works */
   readonly VITE_CLOUDBASE_WORKS_BUCKET: string
+  /**
+   * CloudBase 里 GitHub 身份源的 Id，留空用默认值 github。
+   * 生产域名与 localhost 不能共用同一个 GitHub OAuth App 的回调地址，
+   * 所以在 CloudBase 里另建一个身份源（如 github-prod）给线上用，本地仍用 github。
+   */
+  readonly VITE_AUTH_PROVIDER?: string
 }
 
 interface ImportMeta {

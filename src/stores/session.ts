@@ -177,8 +177,8 @@ export const useSessionStore = defineStore('session', () => {
 
     try {
       const { data, error: signInError } = await getCloudBase().auth.signInWithOAuth({
-        // 必须与 CloudBase 控制台里身份源的 Id 一致（默认 github）
-        provider: 'github',
+        // 必须与 CloudBase 控制台里身份源的 Id 一致（默认 github；生产可用 VITE_AUTH_PROVIDER 指定第二个身份源）
+        provider: import.meta.env.VITE_AUTH_PROVIDER?.trim() || 'github',
         options: {
           // 必须加入 CloudBase 控制台的「安全域名」
           redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}`,

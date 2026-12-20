@@ -47,12 +47,23 @@ function setCanonical(href: string): void {
   link.setAttribute('href', href)
 }
 
+/**
+ * 规范链接：站点可能部署在子路径下（GitHub Pages 项目页 /hdssibal/），
+ * 调用方传的是路由路径（如 /events/2026-test），这里统一把 BASE_URL 补回去。
+ */
+function canonicalUrl(path?: string | null): string {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+  const pathname = path ?? window.location.pathname
+  const relative = base && pathname.startsWith(base) ? pathname.slice(base.length) : pathname
+  return `${window.location.origin}${base}${relative.startsWith('/') ? relative : `/${relative}`}`
+}
+
 /** 写入一个页面的 title / description / OpenGraph / Twitter Card / canonical。 */
 export function setPageMeta(meta: PageMeta = {}): void {
   const title = meta.title ? `${meta.title} · ${SITE_NAME}` : SITE_NAME
   const description = meta.description?.trim() || SITE_DESCRIPTION
   const image = meta.image?.trim() || null
-  const url = `${window.location.origin}${meta.path ?? window.location.pathname}`
+  const url = canonicalUrl(meta.path)
 
   document.title = title
 
