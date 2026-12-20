@@ -852,7 +852,7 @@ section + section {
 }
 
 .event-avatar__icon--sm {
-  stroke-width: 3;
+  stroke-width: 2.7;
 }
 
 /* 季节图标是渐充实心剪影（渐变填充由内联 style 给出），不再描边 */

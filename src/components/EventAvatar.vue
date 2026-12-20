@@ -53,10 +53,10 @@ const seasonIconGradient = `url(#${uid}-season-icon)`
       <linearGradient
         :id="`${uid}-season-frame`"
         gradientUnits="userSpaceOnUse"
-        x1="11"
-        y1="4.3"
-        x2="53"
-        y2="46.3"
+        x1="14"
+        y1="12"
+        x2="50"
+        y2="48"
       >
         <stop offset="0" class="event-avatar__stop-start" />
         <stop offset="1" class="event-avatar__stop-end" />
@@ -79,12 +79,12 @@ const seasonIconGradient = `url(#${uid}-season-icon)`
       <path
         class="event-avatar__frame"
         :style="{ stroke: seasonFrameGradient }"
-        d="M32 4.3 53 25.3 32 46.3 11 25.3Z"
+        d="M32 12 50 30 32 48 14 30Z"
       />
       <g
         class="event-avatar__icon event-avatar__icon--lg"
         :style="{ fill: seasonIconGradient }"
-        transform="translate(32 25.3) scale(0.9) translate(-12 -12)"
+        transform="translate(32 30) scale(0.82) translate(-12 -12)"
       >
         <template v-if="season === 'spring'">
           <!-- 春：樱花 -->
@@ -136,12 +136,12 @@ const seasonIconGradient = `url(#${uid}-season-icon)`
       </g>
     </g>
 
-    <!-- 左下菱形：赛事类型（左顶点与中央菱形左顶点对齐） -->
+    <!-- 左侧小菱形：赛事类型（沿中央菱形左上边的延长线摆放，中间留出间隔） -->
     <g class="event-avatar__diamond">
-      <path class="event-avatar__frame" d="M20.4 41.2 29.8 50.6 20.4 60 11 50.6Z" />
+      <path class="event-avatar__frame" d="M11 33 1.5 42.5 11 52 20.5 42.5Z" />
       <g
         class="event-avatar__icon event-avatar__icon--sm"
-        transform="translate(20.4 50.6) scale(0.55) translate(-12 -12)"
+        transform="translate(11 42.5) scale(0.56) translate(-12 -12)"
       >
         <template v-if="typeKind === 'competitive'">
           <!-- 竞技赛：奖杯 -->
@@ -160,12 +160,12 @@ const seasonIconGradient = `url(#${uid}-season-icon)`
       </g>
     </g>
 
-    <!-- 右下菱形：赛制（右顶点与中央菱形右顶点对齐） -->
+    <!-- 右侧小菱形：赛制（沿中央菱形右上边的延长线摆放，中间留出间隔） -->
     <g class="event-avatar__diamond">
-      <path class="event-avatar__frame" d="M43.6 41.2 53 50.6 43.6 60 34.2 50.6Z" />
+      <path class="event-avatar__frame" d="M53 33 62.5 42.5 53 52 43.5 42.5Z" />
       <g
         class="event-avatar__icon event-avatar__icon--sm"
-        transform="translate(43.6 50.6) scale(0.55) translate(-12 -12)"
+        transform="translate(53 42.5) scale(0.56) translate(-12 -12)"
       >
         <template v-if="formatKind === 'team'">
           <!-- 团队战：两人 -->
