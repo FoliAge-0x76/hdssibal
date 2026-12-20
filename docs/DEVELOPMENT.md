@@ -339,7 +339,7 @@ npm run format:check # 只检查格式，CI 用这个
 | 子路径 | 项目页挂在 `/hdssibal/`：`vite.config.ts` 生产构建默认 `base: '/hdssibal/'`，可用 `VITE_BASE` 覆盖（换自有域名时设为 `/`） |
 | 深链回退 | GitHub Pages 不支持重写 → 构建时把 `index.html` 复制成 `404.html`（`vite.config.ts` 里的 `spaFallback404`）。深链能正常显示，**但 HTTP 状态码是 404** |
 | 缓存 / 响应头 | 不可配置：全站 `Cache-Control: max-age=600`（部署后最多 10 分钟生效），也加不了 CSP 等自定义头 |
-| 构建变量 | 公开的 `VITE_*` 直接写在 workflow 的 `env` 里（它们本来就会进 `dist/*.js`）；`VITE_AUTH_PROVIDER=github-prod` 指定线上用的第二个 GitHub 身份源 |
+| 构建变量 | 公开的 `VITE_*` 直接写在 workflow 的 `env` 里（它们本来就会进 `dist/*.js`）；`VITE_AUTH_PROVIDER` 线上留空 = 用默认 `github` 身份源 |
 | robots.txt | `public/robots.txt` 在子路径下不会生效（爬虫只读站点根 `/robots.txt`），换自有域名后才起作用 |
 | 回滚 | Actions 里重跑旧 commit 的 workflow，或 revert 后 push |
 
@@ -347,10 +347,8 @@ npm run format:check # 只检查格式，CI 用这个
 
 1. 仓库 **Settings → Pages → Build and deployment → Source** 选 **GitHub Actions**（不选的话 deploy job 会失败）。
 2. **CORS：体验版加不了安全域名 → 用云函数做反向代理**。2026-12-20 实测：`foliage-0x76.github.io` 不在 CloudBase「安全来源」白名单里时，网关对它的预检直接 **403**；而「安全来源」的增删被体验版套餐拦住（`manageEnv addSecurityDomain` 与控制台都报「当前套餐无法执行此操作」）。`localhost` 是平台特例，所以本地开发不受影响。解决方式见下面的「api-proxy」小节。
-3. **线上登录**还需要一个生产用的 GitHub OAuth App 与 CloudBase 身份源（因为一个 OAuth App 只能登记一个回调地址，`localhost:5173` 与 pages 域名不能共用）：
-   - GitHub → Settings → Developer settings → OAuth Apps → New OAuth App：Homepage URL / Authorization callback URL 都填 `https://foliage-0x76.github.io/hdssibal/`；
-   - 云开发控制台 → 身份认证 → 登录方式 → 第三方登录 → 新增一个 GitHub 身份源，**Id 填 `github-prod`**（要和 workflow 里的 `VITE_AUTH_PROVIDER` 一致），Client ID / Secret 填刚才那个 App 的；
-   - 本地开发继续用原来的 `github` 身份源与 `http://localhost:5173/` 回调，互不影响。
+3. **线上登录**：GitHub OAuth App 的 Homepage URL 与 Authorization callback URL 都填 `https://foliage-0x76.github.io/hdssibal/`（2026-12-20 已把原来那个 App 改成这个地址，CloudBase 里默认 `github` 身份源直接可用，**不需要**再建第二个身份源）。
+   - 副作用：本地 `http://localhost:5173` 的登录会因回调地址不匹配而失败（GitHub 报 `Invalid Redirect URI`）。想本地也能登录就再建一个 dev OAuth App（回调 `http://localhost:5173/`）+ CloudBase 身份源 `github-dev`，然后在 `.env.local` 里设 `VITE_AUTH_PROVIDER=github-dev`（`.env.local` 不进仓库，线上构建不受影响）。
 4. 上线验收：打开 `https://foliage-0x76.github.io/hdssibal/` → 直接访问 `/hdssibal/events/2026-test` 刷新不白屏 → 登录 → `/admin` 七页签 → 报名 / 投稿 / 评分 / 评论 / 删除自己作品 走一遍。
 
 **api-proxy：给 GitHub Pages 用的 CORS 反向代理（过渡方案）**

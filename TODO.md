@@ -112,5 +112,6 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 - [x] M7 打磨：SEO 元信息（`src/lib/seo.ts`：每路由独立 title / description / OpenGraph / Twitter Card / canonical + `public/robots.txt`）、LCP（活动封面与主页背景预加载 `preloadImage`、作品封面 `fetchpriority="high"`）、深浅主题逐页核对、`AbortSignal.timeout(3000)` 让 GitHub 头像兜底查询不再卡住登录初始化
 - [x] 部署上线（GitHub Pages，免 ICP 备案）：`.github/workflows/deploy.yml` 在 push `main` 时构建并发布到 `https://foliage-0x76.github.io/hdssibal/`（`base: /hdssibal/` + 构建期复制 `404.html` 做深链回退，见 DEVELOPMENT 5.4）
 - [x] CORS 过渡方案：体验版加不了安全域名 → 新增云函数 `api-proxy`（`cloudfunctions/api-proxy/`）+ HTTP 网关路由（`…-1306999884.ap-shanghai.app.tcloudbase.com` 的 `/` → SCF api-proxy），前端构建注入 `VITE_API_PROXY`，`cloudbase.ts` 用 `registerEndPointWithKey` 改端点；本地预览已验通 rdb / storage / GitHub 登录全链路（2026-12-20）
-- [ ] 线上登录（差最后一步，需人工在网页操作）：新建生产 GitHub OAuth App（回调 `https://foliage-0x76.github.io/hdssibal/`）→ 在 CloudBase 新增身份源 Id `github-prod`（e2e 验收：线上登录 → `/admin` → 报名/投稿/评分/评论/删除作品）
+- [ ] 线上登录（差最后一步）：GitHub OAuth App 回调已改为 `https://foliage-0x76.github.io/hdssibal/`（用默认 `github` 身份源，不用再建 github-prod）；待做线上 e2e 验收：登录 → `/admin` → 报名/投稿/评分/评论/删除作品
+- [ ] （可选）本地 dev 登录：另建 dev OAuth App（回调 `http://localhost:5173/`）+ CloudBase 身份源 `github-dev`，在 `.env.local` 设 `VITE_AUTH_PROVIDER=github-dev`
 - [ ] 环境升到个人版后可退役 api-proxy（把 `foliage-0x76.github.io` 加进安全来源、删 workflow 的 `VITE_API_PROXY`、删路由与云函数）
