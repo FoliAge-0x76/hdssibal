@@ -48,15 +48,6 @@ const rulesHtml = computed(() =>
   event.value?.rules_md ? renderMarkdown(event.value.rules_md) : '',
 )
 
-const actions = computed(() => {
-  if (!state.value) return []
-  const list: string[] = []
-  if (state.value.canSignup) list.push('现在可以报名')
-  if (state.value.canSubmit) list.push('现在可以投稿')
-  if (state.value.canRate) list.push('现在可以评分')
-  return list
-})
-
 const isOwner = computed(
   () => Boolean(session.userId) && event.value?.owner_id === session.userId,
 )
@@ -205,8 +196,6 @@ function formatDate(value: string): string {
         </span>
       </div>
 
-      <p class="event-hero__hint">{{ state.hint }}</p>
-
       <div v-if="canManage" class="action-row">
         <RouterLink class="btn btn--ghost" :to="`/events/${event.slug}/edit`">申请修改</RouterLink>
         <button class="btn btn--ghost" type="button" :disabled="busy" @click="requestDelete">
@@ -220,31 +209,62 @@ function formatDate(value: string): string {
       </p>
     </section>
 
-    <section class="panel panel--countdown" aria-labelledby="countdown-title">
-      <h2 id="countdown-title" class="panel__title">当前阶段倒计时</h2>
-      <p class="countdown" :class="`countdown--${state.tone}`">{{ remaining || '—' }}</p>
-      <p class="panel__text">
-        {{ state.hint }}
-        <template v-if="actions.length">（{{ actions.join(' · ') }}）</template>
-      </p>
-    </section>
+    <section class="panel event-schedule" aria-labelledby="countdown-title">
+      <div class="event-schedule__grid">
+        <div class="event-schedule__main">
+          <h2 id="countdown-title" class="panel__title">当前阶段倒计时</h2>
+          <p class="countdown" :class="`countdown--${state.tone}`">{{ remaining || '—' }}</p>
 
-    <section class="panel" aria-labelledby="timeline-title">
-      <h2 id="timeline-title" class="panel__title">时间轴</h2>
-      <ol class="timeline">
-        <li
-          v-for="step in timeline"
-          :key="step.label"
-          class="timeline__item"
-          :class="`timeline__item--${step.state}`"
-        >
-          <span class="timeline__dot" aria-hidden="true"></span>
-          <div class="timeline__body">
-            <p class="timeline__label">{{ step.label }}</p>
-            <p class="timeline__time">{{ formatDate(step.at) }}</p>
+          <h3 class="event-schedule__subtitle">时间轴</h3>
+          <ol class="timeline">
+            <li
+              v-for="step in timeline"
+              :key="step.label"
+              class="timeline__item"
+              :class="`timeline__item--${step.state}`"
+            >
+              <span class="timeline__dot" aria-hidden="true"></span>
+              <div class="timeline__body">
+                <p class="timeline__label">{{ step.label }}</p>
+                <p class="timeline__time">{{ formatDate(step.at) }}</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+
+        <aside class="event-schedule__registrants" aria-labelledby="registrants-preview-title">
+          <RouterLink
+            id="registrants-preview-title"
+            class="event-schedule__registrants-title"
+            :to="`/events/${event.slug}/registrants`"
+          >
+            已报名（{{ registrants.length }}）<span aria-hidden="true"> ›</span>
+          </RouterLink>
+
+          <div class="event-schedule__registrants-body">
+            <ul v-if="registrants.length" class="registrant-preview">
+              <li v-for="item in registrants" :key="item.user_id" class="registrant">
+                <img
+                  v-if="item.profiles?.avatar_url"
+                  class="registrant__avatar"
+                  :src="item.profiles.avatar_url"
+                  alt=""
+                  loading="lazy"
+                />
+                <span
+                  v-else
+                  class="registrant__avatar registrant__avatar--empty"
+                  aria-hidden="true"
+                ></span>
+                <span class="registrant__name">
+                  {{ item.profiles?.display_name ?? item.profiles?.github_login ?? '匿名选手' }}
+                </span>
+              </li>
+            </ul>
+            <p v-else class="panel__text">还没有人报名。</p>
           </div>
-        </li>
-      </ol>
+        </aside>
+      </div>
     </section>
 
     <section v-if="event.is_invitational" class="panel" aria-labelledby="invite-title">
@@ -306,28 +326,6 @@ function formatDate(value: string): string {
         </RouterLink>
         <RouterLink class="btn btn--ghost" to="/about">先看投稿须知</RouterLink>
       </div>
-    </section>
-
-    <section aria-labelledby="registrants-title">
-      <h2 id="registrants-title" class="section-title">已报名（{{ registrants.length }}）</h2>
-
-      <ul v-if="registrants.length" class="registrant-list">
-        <li v-for="item in registrants" :key="item.user_id" class="registrant">
-          <img
-            v-if="item.profiles?.avatar_url"
-            class="registrant__avatar"
-            :src="item.profiles.avatar_url"
-            alt=""
-            loading="lazy"
-          />
-          <span v-else class="registrant__avatar registrant__avatar--empty" aria-hidden="true"></span>
-          <span class="registrant__name">
-            {{ item.profiles?.display_name ?? item.profiles?.github_login ?? '匿名选手' }}
-          </span>
-        </li>
-      </ul>
-
-      <p v-else class="panel panel--muted panel__text">还没有人报名。</p>
     </section>
 
     <section aria-labelledby="wall-title">

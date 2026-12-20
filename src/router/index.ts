@@ -47,6 +47,11 @@ const router = createRouter({
       component: () => import('@/views/LeaderboardView.vue'),
     },
     {
+      path: '/events/:slug/registrants',
+      name: 'event-registrants',
+      component: () => import('@/views/RegistrantsView.vue'),
+    },
+    {
       path: '/works/:id',
       name: 'work',
       component: () => import('@/views/WorkView.vue'),

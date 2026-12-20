@@ -709,6 +709,27 @@ section + section {
   color: var(--text);
 }
 
+/* 报名名单详情页：竖排列表 + 报名时间 */
+.registrant-list--detail {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.registrant-list--detail .registrant {
+  padding: 0.45rem 0.8rem 0.45rem 0.45rem;
+  border-radius: var(--radius);
+}
+
+.registrant__time {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
 /* 表单 */
 .apply-form {
   display: grid;
@@ -902,15 +923,6 @@ section + section {
   align-items: center;
 }
 
-.event-hero__hint {
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
-
-.panel--countdown {
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
-}
-
 .countdown {
   margin: 0.35rem 0 0.5rem;
   font-size: clamp(1.8rem, 6vw, 2.6rem);
@@ -980,6 +992,95 @@ section + section {
   color: var(--text-muted);
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
+}
+
+/* 倒计时 + 时间轴合一；右侧一列是报名选手预览（与面板等高，内容多时内部滚动） */
+.event-schedule {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+
+.event-schedule__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(9rem, 14rem);
+  gap: 1rem 1.75rem;
+}
+
+.event-schedule__main {
+  min-width: 0;
+}
+
+.event-schedule__subtitle {
+  margin: 1.25rem 0 0;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.event-schedule__registrants {
+  position: relative;
+  padding-left: 1.4rem;
+  border-left: 1px solid var(--border);
+}
+
+.event-schedule__registrants-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.event-schedule__registrants-title:hover {
+  color: var(--accent);
+}
+
+/* 绝对定位让预览不撑高格子，高度跟着左侧内容走（即与整个框等高） */
+.event-schedule__registrants-body {
+  position: absolute;
+  top: 2rem;
+  right: 0;
+  bottom: 0;
+  left: 1.4rem;
+  overflow-y: auto;
+}
+
+.registrant-preview {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.registrant-preview .registrant {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+
+.registrant-preview .registrant__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .event-schedule__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .event-schedule__registrants {
+    padding: 0.9rem 0 0;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+
+  .event-schedule__registrants-body {
+    position: static;
+    max-height: 12rem;
+    margin-top: 0.6rem;
+  }
 }
 
 .action-row {
