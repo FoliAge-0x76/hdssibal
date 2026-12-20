@@ -62,6 +62,14 @@ export function isCloudBaseConfigured(): boolean {
 let app: ReturnType<typeof cloudbase.init> | null = null
 
 /**
+ * 可选：把所有 CloudBase 请求交给自建的反向代理（云函数 api-proxy）。
+ *
+ * 只在「前端域名不在 CloudBase 安全来源白名单里」时用（例如静态站在 GitHub Pages 而环境是体验版套餐，
+ * 加不了安全域名）。设置后 SDK 的网关地址被改写到代理，由代理补 CORS 头并转发回 CloudBase 网关。
+ */
+const apiProxy = import.meta.env.VITE_API_PROXY?.trim()
+
+/**
  * 懒加载单例。缺配置时抛错而不是返回 undefined；
  * 静态页面不依赖后端，因此不会因为没配环境变量就整站白屏。
  */
@@ -78,6 +86,22 @@ export function getCloudBase(): ReturnType<typeof cloudbase.init> {
         detectSessionInUrl: true,
       },
     })
+
+    if (apiProxy) {
+      const host = apiProxy.replace(/^https?:\/\//, '').replace(/\/+$/, '')
+      // registerEndPointWithKey 在类型声明里没暴露（运行时有），这里按最小形状取一次
+      const sdk = cloudbase as unknown as {
+        registerEndPointWithKey?: (props: {
+          key: 'GATEWAY' | 'CLOUD_API'
+          url?: string
+          protocol?: 'http' | 'https'
+        }) => void
+      }
+      // GATEWAY 负责 rdb / storage（默认 https://<env>.api.tcloudbasegateway.com/v1），
+      // CLOUD_API 负责 auth（默认 https://<env>.api.tcloudbasegateway.com）。
+      sdk.registerEndPointWithKey?.({ key: 'GATEWAY', url: `//${host}/v1`, protocol: 'https' })
+      sdk.registerEndPointWithKey?.({ key: 'CLOUD_API', url: `//${host}`, protocol: 'https' })
+    }
   }
 
   return app

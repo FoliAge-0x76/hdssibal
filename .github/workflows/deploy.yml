@@ -41,6 +41,8 @@ jobs:
           VITE_AUTH_PROVIDER: github-prod
           # 站点在 GitHub Pages 项目页的子路径下
           VITE_BASE: /hdssibal/
+          # 体验版套餐加不了安全域名 → 所有请求经云函数 api-proxy 转发（见 docs/DEVELOPMENT.md 5.4）
+          VITE_API_PROXY: https://hdussibal-hub-d4gxun6ord88517e8-1306999884.ap-shanghai.app.tcloudbase.com
 
       - uses: actions/configure-pages@v5
 

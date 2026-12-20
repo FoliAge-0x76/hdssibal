@@ -23,6 +23,11 @@ interface ImportMetaEnv {
    * 所以在 CloudBase 里另建一个身份源（如 github-prod）给线上用，本地仍用 github。
    */
   readonly VITE_AUTH_PROVIDER?: string
+  /**
+   * 可选：CloudBase 请求的反向代理根地址（云函数 api-proxy 的网关域名）。
+   * 仅在前端域名不在 CloudBase 安全来源白名单里时用，见 docs/DEVELOPMENT.md 5.4。
+   */
+  readonly VITE_API_PROXY?: string
 }
 
 interface ImportMeta {

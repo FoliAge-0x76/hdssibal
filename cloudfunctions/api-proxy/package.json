@@ -1,0 +1,10 @@
+{
+  "name": "api-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CloudBase 网关的 CORS 反向代理（给不在安全域名白名单里的前端用）",
+  "main": "index.js",
+  "engines": {
+    "node": ">=20"
+  }
+}
