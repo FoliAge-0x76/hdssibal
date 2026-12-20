@@ -12,6 +12,7 @@ import {
   type EventRecord,
   type MyRating,
 } from '@/lib/rdb'
+import { starTier } from '@/lib/stars'
 import { useSessionStore } from '@/stores/session'
 
 const SCORES = [1, 2, 3, 4, 5]
@@ -148,7 +149,12 @@ watch(() => session.userId, () => void load())
           <p class="my-ratings__time">修改于 {{ formatDate(row.updated_at) }}</p>
         </div>
 
-        <div class="rating" role="group" :aria-label="`${row.workTitle} 我的评分`">
+        <div
+          class="rating"
+          :class="`rating--${starTier(row.score)}`"
+          role="group"
+          :aria-label="`${row.workTitle} 我的评分`"
+        >
           <button
             v-for="score in SCORES"
             :key="score"

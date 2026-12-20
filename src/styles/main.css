@@ -25,6 +25,11 @@
   --danger: light-dark(#b91c1c, #fca5a5);
   --danger-soft: light-dark(#fee2e2, #3f1d24);
 
+  /* 评分星级配色：1–2 星青绿 / 3–4 星橙 / 5 星金 */
+  --star-low: light-dark(#0d9488, #2dd4bf);
+  --star-mid: light-dark(#ea580c, #fb923c);
+  --star-top: light-dark(#ca8a04, #facc15);
+
   --radius: 10px;
   --radius-lg: 20px;
   --radius-pill: 999px;
@@ -1436,9 +1441,21 @@ section + section {
 }
 
 .rating-stars {
-  color: var(--accent);
+  color: var(--star-low);
   font-size: 0.95rem;
   letter-spacing: 0.12em;
+}
+
+.rating-stars--low {
+  color: var(--star-low);
+}
+
+.rating-stars--mid {
+  color: var(--star-mid);
+}
+
+.rating-stars--top {
+  color: var(--star-top);
 }
 
 .rating-stars__off {
@@ -1448,10 +1465,22 @@ section + section {
 
 /* 评价条目里的星级 */
 .comment__stars {
-  color: var(--accent);
+  color: var(--star-low);
   font-size: 0.85rem;
   letter-spacing: 0.12em;
   line-height: 1;
+}
+
+.comment__stars--low {
+  color: var(--star-low);
+}
+
+.comment__stars--mid {
+  color: var(--star-mid);
+}
+
+.comment__stars--top {
+  color: var(--star-top);
 }
 
 .comment__stars-off {
@@ -1483,7 +1512,19 @@ section + section {
 }
 
 .rating__star--on {
-  color: var(--accent);
+  color: var(--star-low);
+}
+
+.rating--low .rating__star--on {
+  color: var(--star-low);
+}
+
+.rating--mid .rating__star--on {
+  color: var(--star-mid);
+}
+
+.rating--top .rating__star--on {
+  color: var(--star-top);
 }
 
 .rating__star:disabled {

@@ -20,6 +20,7 @@ import {
   type WorkRating,
   type WorkRecord,
 } from '@/lib/rdb'
+import { starTier } from '@/lib/stars'
 import { createWorkDownloadUrl, createWorkThumbUrls } from '@/lib/storage'
 import { formatBytes } from '@/lib/workFiles'
 import { useSessionStore } from '@/stores/session'
@@ -466,7 +467,11 @@ function formatDate(value: string): string {
       <div class="reviews-head">
         <h2 id="reviews-title" class="panel__title">评价（{{ reviews.length }}）</h2>
         <p v-if="ratingCount" class="reviews-head__avg">
-          <span class="rating-stars" aria-hidden="true">
+          <span
+            class="rating-stars"
+            :class="`rating-stars--${starTier(avgStars)}`"
+            aria-hidden="true"
+          >
             <span>{{ '✦'.repeat(avgStars) }}</span>
             <span class="rating-stars__off">{{ '✦'.repeat(5 - avgStars) }}</span>
           </span>
@@ -492,6 +497,7 @@ function formatDate(value: string): string {
               <span
                 v-if="item.score"
                 class="comment__stars"
+                :class="`comment__stars--${starTier(item.score)}`"
                 :aria-label="`${item.score} 星`"
               >{{ '✦'.repeat(item.score) }}<span class="comment__stars-off">{{ '✦'.repeat(5 - item.score) }}</span></span>
               <span class="comment__time">{{ formatDate(item.at) }}</span>
@@ -505,7 +511,7 @@ function formatDate(value: string): string {
       <form class="comment-form" @submit.prevent="submitReview">
         <p class="comment-form__title">我的评价</p>
 
-        <div class="rating" role="group" aria-label="我的评分">
+        <div class="rating" :class="`rating--${starTier(draftScore)}`" role="group" aria-label="我的评分">
           <button
             v-for="score in RATING_SCORES"
             :key="score"
