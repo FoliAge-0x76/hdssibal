@@ -35,13 +35,13 @@ export const SEASON_LABELS: Record<SeasonKey, string> = {
   winter: '冬季',
 }
 
-/** 按举办时间判断季节：3–5 春、6–8 夏、9–11 秋、12–2 冬（按本地时间算）。 */
+/** 按举办时间的月份判断季节：2–4 春、5–7 夏、8–10 秋、11–1 冬（按本地时间算）。 */
 export function seasonOf(iso: string | null | undefined): SeasonKey {
   const date = new Date(iso ?? '')
   const month = Number.isNaN(date.getTime()) ? 0 : date.getMonth()
-  if (month >= 2 && month <= 4) return 'spring'
-  if (month >= 5 && month <= 7) return 'summer'
-  if (month >= 8 && month <= 10) return 'autumn'
+  if (month >= 1 && month <= 3) return 'spring'
+  if (month >= 4 && month <= 6) return 'summer'
+  if (month >= 7 && month <= 9) return 'autumn'
   return 'winter'
 }
 
