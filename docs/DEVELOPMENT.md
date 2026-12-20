@@ -334,7 +334,7 @@ npm run format:check # 只检查格式，CI 用这个
 
 | 项 | 值 |
 |---|---|
-| 站点地址 | `https://folyage-0x76.github.io/hdssibal/` |
+| 站点地址 | `https://foliage-0x76.github.io/hdssibal/` |
 | 触发方式 | push `main` 或手动 `workflow_dispatch` → `.github/workflows/deploy.yml`（build → `upload-pages-artifact` → `deploy-pages`） |
 | 子路径 | 项目页挂在 `/hdssibal/`：`vite.config.ts` 生产构建默认 `base: '/hdssibal/'`，可用 `VITE_BASE` 覆盖（换自有域名时设为 `/`） |
 | 深链回退 | GitHub Pages 不支持重写 → 构建时把 `index.html` 复制成 `404.html`（`vite.config.ts` 里的 `spaFallback404`）。深链能正常显示，**但 HTTP 状态码是 404** |
@@ -346,12 +346,31 @@ npm run format:check # 只检查格式，CI 用这个
 **一次性人工配置（首次上线，⚠️ 必须你在网页上点）**
 
 1. 仓库 **Settings → Pages → Build and deployment → Source** 选 **GitHub Actions**（不选的话 deploy job 会失败）。
-2. 云开发控制台 → 环境 → **安全来源**：线上域名 `folyage-0x76.github.io` 需要在这里（不带协议）。⚠️ 2026-12-20 用 API 添加时报 `当前套餐无法执行此操作`（体验版套餐的限制），所以先没加上 —— 本地开发用 `localhost:5173` 时本来也不在名单里，登录照样通；**线上如果登录报 CORS / 域名不合法，就来这里手动加**（控制台加不进则需升套餐）。
+2. **CORS：体验版加不了安全域名 → 用云函数做反向代理**。2026-12-20 实测：`foliage-0x76.github.io` 不在 CloudBase「安全来源」白名单里时，网关对它的预检直接 **403**；而「安全来源」的增删被体验版套餐拦住（`manageEnv addSecurityDomain` 与控制台都报「当前套餐无法执行此操作」）。`localhost` 是平台特例，所以本地开发不受影响。解决方式见下面的「api-proxy」小节。
 3. **线上登录**还需要一个生产用的 GitHub OAuth App 与 CloudBase 身份源（因为一个 OAuth App 只能登记一个回调地址，`localhost:5173` 与 pages 域名不能共用）：
-   - GitHub → Settings → Developer settings → OAuth Apps → New OAuth App：Homepage URL / Authorization callback URL 都填 `https://folyage-0x76.github.io/hdssibal/`；
+   - GitHub → Settings → Developer settings → OAuth Apps → New OAuth App：Homepage URL / Authorization callback URL 都填 `https://foliage-0x76.github.io/hdssibal/`；
    - 云开发控制台 → 身份认证 → 登录方式 → 第三方登录 → 新增一个 GitHub 身份源，**Id 填 `github-prod`**（要和 workflow 里的 `VITE_AUTH_PROVIDER` 一致），Client ID / Secret 填刚才那个 App 的；
    - 本地开发继续用原来的 `github` 身份源与 `http://localhost:5173/` 回调，互不影响。
-4. 上线验收：打开 `https://folyage-0x76.github.io/hdssibal/` → 直接访问 `/hdssibal/events/2026-test` 刷新不白屏 → 登录 → `/admin` 七页签 → 报名 / 投稿 / 评分 / 评论 / 删除自己作品 走一遍。
+4. 上线验收：打开 `https://foliage-0x76.github.io/hdssibal/` → 直接访问 `/hdssibal/events/2026-test` 刷新不白屏 → 登录 → `/admin` 七页签 → 报名 / 投稿 / 评分 / 评论 / 删除自己作品 走一遍。
+
+**api-proxy：给 GitHub Pages 用的 CORS 反向代理（过渡方案）**
+
+前端构建时注入 `VITE_API_PROXY`（workflow 里已写），`src/lib/cloudbase.ts` 会用 SDK 的 `registerEndPointWithKey` 把 `GATEWAY`（rdb / storage）与 `CLOUD_API`（auth）都指向代理；代理把请求原样转发到 CloudBase 网关并补 CORS 头。
+
+| 项 | 值 |
+|---|---|
+| 源码 | [`cloudfunctions/api-proxy/`](../cloudfunctions/api-proxy/index.js)（零依赖 Node，`exports.main`） |
+| 类型 / 运行时 | Event 式 SCF 云函数 / Nodejs20.19 / 256 MB / 超时 20 s / 入口 `index.main` |
+| 环境变量 | `UPSTREAM=https://<envId>.api.tcloudbasegateway.com`、`ALLOWED_ORIGINS=https://foliage-0x76.github.io,http://localhost:5173,http://localhost:4173` |
+| 网关路由 | `hdussibal-hub-d4gxun6ord88517e8-1306999884.ap-shanghai.app.tcloudbase.com` 的 `/` → 上游 SCF `api-proxy`；**启用路径透传**、关闭跨域校验（`enableSafeDomain=false`，CORS 头改由函数自己回）、关闭访问鉴权 |
+| 行为 | 剥掉 `Origin / Referer / Cookie` 再转发（免得网关当浏览器请求）；只处理 JSON / 文本，响应去掉 `content-encoding` / `content-disposition`（默认域名会给非导航请求加 `Content-Disposition: attachment`） |
+| 权限 | 代理不做任何鉴权，权限仍由 CloudBase 的 JWT + RLS 决定 |
+
+- 改代理代码后的上线方式与 `works-audit` 一样（5.3：`getFunctionUploadUrl` → PUT zip → `updateFunctionCode` 带 `code`），zip 根目录就是 `index.js` + `package.json`。
+- 换了前端域名（比如以后买自有域名）要同步改 `ALLOWED_ORIGINS` 与 workflow 里的 `VITE_API_PROXY` 无关（代理地址不变）。
+- **以后把环境升到个人版**（可以做安全域名 + 自定义域名）后，这个代理就可以退役：删掉 workflow 里的 `VITE_API_PROXY`、把域名加进「安全来源」、删掉路由与云函数即可。
+
+> 另外两个被否掉的做法：① **CloudBase 默认域名托管**（`manageApps` 的 `*.webapps.tcloudbase.com` 或静态托管的 `*.tcloudbaseapp.com`）：白名单里本来就有，接口能通，但每个新访客都会先弹腾讯云「风险提醒」中间页（测试域名、内容未审核），且深链直接返回 COS 的 `404 NoSuchKey`（没有 SPA 回退）；② 升级套餐到个人版（¥39.9/月，超出预算）。
 
 > `public/_redirects` 只对 Cloudflare Pages 有意义，GitHub Pages 不看它（留着无害，万一换托管还可用）。
 > **云函数 `works-audit` 不在 `npm run build` 里**，前端上线不影响它；它的部署见 5.3。

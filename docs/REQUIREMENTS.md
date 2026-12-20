@@ -709,7 +709,7 @@ CloudBase（PG 模式）在架构上与 Supabase 对齐，迁移成本低：
 GitHub 仓库 (FoliAge-0x76/hdssibal)
         │  git push
         ▼
-GitHub Pages ──GitHub Actions 自动构建──▶ 静态站点（https://folyage-0x76.github.io/hdssibal/，境外节点、免 ICP 备案）
+GitHub Pages ──GitHub Actions 自动构建──▶ 静态站点（https://foliage-0x76.github.io/hdssibal/，境外节点、免 ICP 备案）
         │
         │ 浏览器直接调用（只带公开的匿名密钥）
         ▼
@@ -727,21 +727,22 @@ GitHub Pages ──GitHub Actions 自动构建──▶ 静态站点（https://f
 | 步骤 | 操作 | 位置 |
 |---|---|---|
 | 1 | 新建 OAuth App | GitHub → Settings → Developer settings → OAuth Apps |
-| 2 | Homepage URL 填站点地址 | 本地 App 填 `http://localhost:5173/`；线上 App 填 `https://folyage-0x76.github.io/hdssibal/` |
-| 3 | **Authorization callback URL** 填**本站地址** `http://localhost:5173/`（线上 App 填 `https://folyage-0x76.github.io/hdssibal/`） | 必须与前端 `redirectTo`（`origin + BASE_URL`）完全一致；CloudBase 会把 `redirectTo` 原样透传成 GitHub 的 `redirect_uri`；一个 App 只能登记一个回调，所以本地与线上要两个 App |
+| 2 | Homepage URL 填站点地址 | 本地 App 填 `http://localhost:5173/`；线上 App 填 `https://foliage-0x76.github.io/hdssibal/` |
+| 3 | **Authorization callback URL** 填**本站地址** `http://localhost:5173/`（线上 App 填 `https://foliage-0x76.github.io/hdssibal/`） | 必须与前端 `redirectTo`（`origin + BASE_URL`）完全一致；CloudBase 会把 `redirectTo` 原样透传成 GitHub 的 `redirect_uri`；一个 App 只能登记一个回调，所以本地与线上要两个 App |
 | 4 | 抄下 Client ID / 生成 Client Secret | 填入 CloudBase「身份认证 → 登录方式 → 第三方登录 → OAuth 身份源」的配置 |
 | 5 | 把站点来源（`localhost:5173` 与生产域名，**不带协议**）加入 CloudBase **安全来源** | 云开发控制台 → 环境 → 安全来源；否则登录会报 CORS / 来源不合法 |
 | 6 | 身份源 Id 填 `github`（本地）/ `github-prod`（线上，前端由 `VITE_AUTH_PROVIDER` 指定） | 不一致时 `signInWithOAuth` 找不到身份源 |
 
-> 现在有两套：本地 `github`（回调 `http://localhost:5173/`，`VITE_AUTH_PROVIDER` 留空即默认）、线上 `github-prod`（回调 `https://folyage-0x76.github.io/hdssibal/`，workflow 里注入）。安全来源里已有 `localhost:5173` 与 `folyage-0x76.github.io`。
+> 现在有两套：本地 `github`（回调 `http://localhost:5173/`，`VITE_AUTH_PROVIDER` 留空即默认）、线上 `github-prod`（回调 `https://foliage-0x76.github.io/hdssibal/`，workflow 里注入）。安全来源里已有 `localhost:5173` 与 `foliage-0x76.github.io`。
 
 ### 10.3 部署流水线（**当前采用：GitHub Pages，免备案**）
 
-> **2026-12-20 定稿**：静态站托管在 **GitHub Pages**（公开仓库 + GitHub Free，境外节点 → 不需要 ICP 备案）。推送 `main` 后由 `.github/workflows/deploy.yml` 自动构建并发布到 `https://folyage-0x76.github.io/hdssibal/`；站点在子路径 `/hdssibal/` 下（`vite.config.ts` 的 `base` 可在部署时用 `VITE_BASE` 覆盖），深链回退靠构建时生成的 `404.html`（HTTP 状态码是 404，页面正常）。完整清单见 [`DEVELOPMENT.md`](./DEVELOPMENT.md) 5.4。
+> **2026-12-20 定稿**：静态站托管在 **GitHub Pages**（公开仓库 + GitHub Free，境外节点 → 不需要 ICP 备案）。推送 `main` 后由 `.github/workflows/deploy.yml` 自动构建并发布到 `https://foliage-0x76.github.io/hdssibal/`；站点在子路径 `/hdssibal/` 下（`vite.config.ts` 的 `base` 可在部署时用 `VITE_BASE` 覆盖），深链回退靠构建时生成的 `404.html`（HTTP 状态码是 404，页面正常）。完整清单见 [`DEVELOPMENT.md`](./DEVELOPMENT.md) 5.4。
 
 - 构建变量（`VITE_CLOUDBASE_ENV_ID` / `REGION` / `PUBLISHABLE_KEY`、`VITE_AUTH_PROVIDER=github-prod`、`VITE_BASE=/hdssibal/`）写在 workflow 的 `env` 里：它们都是**公开值**（会原样进 `dist/*.js`），service_role 级别的 API Key 绝不能出现在这里。
-- 线上登录用**第二个** GitHub OAuth App + CloudBase 第二个身份源 `github-prod`（回调 `https://folyage-0x76.github.io/hdssibal/`），本地开发仍用 `github` + `http://localhost:5173/`。
+- 线上登录用**第二个** GitHub OAuth App + CloudBase 第二个身份源 `github-prod`（回调 `https://foliage-0x76.github.io/hdssibal/`），本地开发仍用 `github` + `http://localhost:5173/`。
 - GitHub Pages 的固有限制：全站固定缓存 10 分钟、不能设自定义响应头、深链返回 404 状态码、`robots.txt` 在子路径下不生效。
+- **CORS 过渡方案（api-proxy）**：体验版套餐不允许把 `foliage-0x76.github.io` 加进 CloudBase「安全来源」（网关会对它的预检返回 403），于是用一个 Event 云函数 `api-proxy` + HTTP 网关路由做反向代理：前端构建注入 `VITE_API_PROXY`，`src/lib/cloudbase.ts` 用 SDK 的 `registerEndPointWithKey` 把 `GATEWAY` 与 `CLOUD_API` 都指向该网关域名，由函数补 CORS 头并转发回 CloudBase 网关。环境升级到个人版（可加安全域名）后即可退役。细节见 DEVELOPMENT 5.4。
 - 备选路径（都不是必须的）：**Cloudflare Pages**（`_redirects` 已就绪，需 CF 账号与 wrangler 授权）或 **CloudBase 静态托管**（默认域名免备案但有访问提示中间页；自定义域名需 ICP 备案）。换托管只改 workflow 的发布步骤，代码侧只差 `VITE_BASE` 与 404 副本。
 
 ### 10.4 首个管理员引导
