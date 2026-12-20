@@ -12,6 +12,7 @@
 | [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) | 需求报告：业务流程、页面结构、数据模型、技术选型、里程碑 | 所有人         |
 | [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)   | 开发环境准备与协作指南                                   | **参与开发者** |
 | [`TODO.md`](TODO.md)                           | 待办清单与验收标准                                       | 参与开发者     |
+| [`docs/final-report/`](docs/final-report/README.md) | 终期验收材料：大报告 / 项目执行记录 / 团队沟通记录的骨架与写作要求 | 全组           |
 
 ## 技术栈
 
