@@ -799,12 +799,10 @@ section + section {
 /* 活动头像：三个菱形框；中央菱形装举办季节（随季节渐变），左下装赛事类型、右下装赛制 */
 .event-avatar {
   flex: none;
-  width: clamp(56px, 12vw, 76px);
-  height: clamp(56px, 12vw, 76px);
+  width: clamp(60px, 12.5vw, 84px);
+  height: clamp(60px, 12.5vw, 84px);
   /* 赛事类型 / 赛制两个菱形在深色主题为白色，浅色主题改用深墨色保证可见 */
   color: light-dark(#16182b, #fff);
-  /* 季节菱形图标的对比色：深色主题的渐变偏亮用深色，浅色主题的渐变偏深用白色 */
-  --season-ink: light-dark(#fff, #0b0d17);
   stroke: currentColor;
   overflow: visible;
 }
@@ -848,24 +846,18 @@ section + section {
   stroke-width: 2.2;
 }
 
-/* 季节菱形整体填充渐变 */
-.event-avatar__frame--filled {
-  fill: inherit;
-}
-
 .event-avatar__icon {
   stroke-width: 2;
   stroke-linecap: round;
 }
 
 .event-avatar__icon--sm {
-  stroke-width: 2.5;
+  stroke-width: 3;
 }
 
-/* 季节图标是实心剪影，用对比色，而不是继承菱形的渐变描边 */
+/* 季节图标是渐充实心剪影（渐变填充由内联 style 给出），不再描边 */
 .event-avatar__diamond--season .event-avatar__icon {
-  color: var(--season-ink);
-  fill: currentColor;
+  color: var(--season-end);
   stroke: none;
 }
 

@@ -36,7 +36,8 @@ const label = computed(
 )
 
 const uid = useId()
-const seasonGradient = `url(#${uid}-season)`
+const seasonFrameGradient = `url(#${uid}-season-frame)`
+const seasonIconGradient = `url(#${uid}-season-icon)`
 </script>
 
 <template>
@@ -48,29 +49,42 @@ const seasonGradient = `url(#${uid}-season)`
     :aria-label="label"
   >
     <defs>
-      <!-- 季节菱形的渐变（按 64 网格坐标从左上到右下） -->
+      <!-- 季节渐变：外框用 64 网格坐标，图标用自身 24 网格坐标 -->
       <linearGradient
-        :id="`${uid}-season`"
+        :id="`${uid}-season-frame`"
         gradientUnits="userSpaceOnUse"
-        x1="13.5"
-        y1="4"
-        x2="50.5"
-        y2="41"
+        x1="11"
+        y1="4.3"
+        x2="53"
+        y2="46.3"
+      >
+        <stop offset="0" class="event-avatar__stop-start" />
+        <stop offset="1" class="event-avatar__stop-end" />
+      </linearGradient>
+      <linearGradient
+        :id="`${uid}-season-icon`"
+        gradientUnits="userSpaceOnUse"
+        x1="2"
+        y1="2"
+        x2="22"
+        y2="22"
       >
         <stop offset="0" class="event-avatar__stop-start" />
         <stop offset="1" class="event-avatar__stop-end" />
       </linearGradient>
     </defs>
 
-    <!-- 主菱形（中央）：举办季节，菱形与图标用季节渐变 / 对比色 -->
-    <g
-      class="event-avatar__diamond event-avatar__diamond--season"
-      :style="{ stroke: seasonGradient, fill: seasonGradient }"
-    >
-      <path class="event-avatar__frame event-avatar__frame--filled" d="M32 4 50.5 22.5 32 41 13.5 22.5Z" />
+    <!-- 主菱形（中央）：举办季节，渐变外框 + 渐充实心图标 -->
+    <g class="event-avatar__diamond event-avatar__diamond--season">
+      <path
+        class="event-avatar__frame"
+        :style="{ stroke: seasonFrameGradient }"
+        d="M32 4.3 53 25.3 32 46.3 11 25.3Z"
+      />
       <g
         class="event-avatar__icon event-avatar__icon--lg"
-        transform="translate(32 22.5) scale(0.85) translate(-12 -12)"
+        :style="{ fill: seasonIconGradient }"
+        transform="translate(32 25.3) scale(0.9) translate(-12 -12)"
       >
         <template v-if="season === 'spring'">
           <!-- 春：樱花 -->
@@ -122,12 +136,12 @@ const seasonGradient = `url(#${uid}-season)`
       </g>
     </g>
 
-    <!-- 左下菱形：赛事类型 -->
+    <!-- 左下菱形：赛事类型（左顶点与中央菱形左顶点对齐） -->
     <g class="event-avatar__diamond">
-      <path class="event-avatar__frame" d="M17.5 35.5 30 48 17.5 60.5 5 48Z" />
+      <path class="event-avatar__frame" d="M20.4 41.2 29.8 50.6 20.4 60 11 50.6Z" />
       <g
         class="event-avatar__icon event-avatar__icon--sm"
-        transform="translate(17.5 48) scale(0.68) translate(-12 -12)"
+        transform="translate(20.4 50.6) scale(0.55) translate(-12 -12)"
       >
         <template v-if="typeKind === 'competitive'">
           <!-- 竞技赛：奖杯 -->
@@ -146,12 +160,12 @@ const seasonGradient = `url(#${uid}-season)`
       </g>
     </g>
 
-    <!-- 右下菱形：赛制 -->
+    <!-- 右下菱形：赛制（右顶点与中央菱形右顶点对齐） -->
     <g class="event-avatar__diamond">
-      <path class="event-avatar__frame" d="M46.5 35.5 59 48 46.5 60.5 34 48Z" />
+      <path class="event-avatar__frame" d="M43.6 41.2 53 50.6 43.6 60 34.2 50.6Z" />
       <g
         class="event-avatar__icon event-avatar__icon--sm"
-        transform="translate(46.5 48) scale(0.68) translate(-12 -12)"
+        transform="translate(43.6 50.6) scale(0.55) translate(-12 -12)"
       >
         <template v-if="formatKind === 'team'">
           <!-- 团队战：两人 -->
