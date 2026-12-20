@@ -1047,6 +1047,12 @@ section + section {
   cursor: pointer;
 }
 
+/* 主页背景图：3:1 宽幅 */
+.cover-drop--banner {
+  max-width: 100%;
+  aspect-ratio: 3 / 1;
+}
+
 .cover-drop__preview {
   display: block;
   width: 100%;
@@ -1526,6 +1532,210 @@ section + section {
   margin: 0.15rem 0 0;
   color: rgb(255 255 255 / 78%);
   font-size: 0.78rem;
+}
+
+/* 我的作品：未上架（已隐藏 / 已下架）角标 */
+.work-card__flag {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: rgb(4 8 20 / 78%);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------- 个人主页 */
+.profile-header {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  box-shadow: 0 0 32px var(--glow-color);
+}
+
+.profile-header__banner {
+  display: grid;
+  place-items: center;
+  height: clamp(7.5rem, 16vw, 12.5rem);
+  border-bottom: 1px solid var(--border);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.profile-header__banner--empty {
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+}
+
+.profile-header__banner-hint {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.profile-header__body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  padding: 1rem clamp(1.1rem, 3vw, 1.75rem) clamp(1.1rem, 3vw, 1.75rem);
+}
+
+.profile-header__avatar {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  margin-top: -3.2rem;
+  border: 3px solid var(--bg-elevated);
+  border-radius: 50%;
+  background: var(--surface);
+  object-fit: cover;
+}
+
+.profile-header__avatar--empty {
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  font-size: 1.9rem;
+  font-weight: 800;
+}
+
+.profile-header__identity {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.profile-header__name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.profile-role {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, var(--accent), var(--accent-alt));
+  color: var(--accent-contrast);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.profile-header__uid {
+  margin: 0.2rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-header__edit {
+  margin-top: 0;
+}
+
+.profile-header__bio {
+  flex: 1 1 100%;
+  margin: 0.35rem 0 0;
+  color: var(--text);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.profile-header__bio--empty {
+  color: var(--text-muted);
+}
+
+/* 荣誉墙 */
+.honor-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.honor {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+}
+
+.honor__medal {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.honor__body {
+  min-width: 0;
+}
+
+.honor__event {
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.honor__detail {
+  margin: 0.15rem 0 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.honor--1 {
+  border-color: var(--medal-gold-line);
+  background: var(--medal-gold-bg);
+}
+
+.honor--1 .honor__medal,
+.honor--1 .honor__event {
+  color: var(--medal-gold-text);
+}
+
+.honor--2 {
+  border-color: var(--medal-silver-line);
+  background: var(--medal-silver-bg);
+}
+
+.honor--2 .honor__medal,
+.honor--2 .honor__event {
+  color: var(--medal-silver-text);
+}
+
+.honor--3 {
+  border-color: var(--medal-bronze-line);
+  background: var(--medal-bronze-bg);
+}
+
+.honor--3 .honor__medal,
+.honor--3 .honor__event {
+  color: var(--medal-bronze-text);
 }
 
 /* Markdown 正文（活动规则） */

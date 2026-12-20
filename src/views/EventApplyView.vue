@@ -417,6 +417,7 @@ onMounted(async () => {
   <ImageCropDialog
     v-if="cropSrc"
     :src="cropSrc"
+    heading="裁剪活动封面（16:9）"
     :file-name="cropFileName"
     @confirm="onCropConfirm"
     @cancel="closeCrop"

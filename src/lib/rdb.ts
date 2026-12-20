@@ -547,6 +547,76 @@ export async function getProfile(id: string): Promise<ProfileLite | null> {
   return data?.[0] ?? null
 }
 
+/** 完整档案（个人主页 / 资料编辑）。 */
+export type ProfileRecord = {
+  id: string
+  github_login: string | null
+  display_name: string
+  avatar_url: string | null
+  role: 'user' | 'admin'
+  bio: string | null
+  banner_url: string | null
+  created_at: string
+}
+
+export async function getProfileRecord(id: string): Promise<ProfileRecord | null> {
+  const { data, error } = (await client()
+    .from('profiles')
+    .select('id,github_login,display_name,avatar_url,role,bio,banner_url,created_at')
+    .eq('id', id)
+    .limit(1)) as Result<ProfileRecord[]>
+
+  if (error) throw toError('读取个人资料', error)
+  return data?.[0] ?? null
+}
+
+export type ProfileUpdateInput = {
+  displayName: string
+  bio: string | null
+  bannerUrl: string | null
+}
+
+/** 修改自己的昵称 / 个人介绍 / 主页背景图（RLS 限本人）。 */
+export async function updateProfile(id: string, patch: ProfileUpdateInput): Promise<void> {
+  const { error } = (await client()
+    .from('profiles')
+    .update({
+      display_name: patch.displayName,
+      bio: patch.bio,
+      banner_url: patch.bannerUrl,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', id)) as Result<unknown>
+
+  if (error) throw toError('保存个人资料', error)
+}
+
+/** 「我的主页」里展示的作品条目（含未上架状态）。 */
+export type MyWork = {
+  id: string
+  event_id: string
+  title: string
+  description: string | null
+  thumb_path: string | null
+  bg_path: string
+  difficulties: WorkDifficulty[] | null
+  status: 'published' | 'hidden' | 'removed'
+  created_at: string
+}
+
+/** 我投稿过的全部作品（RLS：works_select_own）。 */
+export async function listMyWorks(userId: string): Promise<MyWork[]> {
+  const { data, error } = (await client()
+    .from('works')
+    .select('id,event_id,title,description,thumb_path,bg_path,difficulties,status,created_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(100)) as Result<MyWork[]>
+
+  if (error) throw toError('读取我的作品', error)
+  return data ?? []
+}
+
 /** 某届排行榜（数据库聚合 + 排序，匿名也可读；只含已有评分的作品）。 */
 export async function getEventLeaderboard(eventId: string): Promise<LeaderboardRow[]> {
   const { data, error } = await client().rpc('event_leaderboard', { p_event_id: eventId })
@@ -588,26 +658,56 @@ export async function listRegistrants(eventId: string): Promise<Registrant[]> {
   return data ?? []
 }
 
-/** 首次登录时把 GitHub 资料写进 profiles，作为主催 / 报名展示名。 */
+/**
+ * 登录后把 GitHub 资料写进 profiles。
+ * 已有档案只同步 GitHub 登录名与头像，保留用户在个人资料里改过的展示名。
+ */
 export async function syncProfile(input: {
   id: string
   githubLogin: string | null
   displayName: string
   avatarUrl: string | null
 }): Promise<void> {
+  const existing = (await client()
+    .from('profiles')
+    .select('id')
+    .eq('id', input.id)
+    .limit(1)) as Result<{ id: string }[]>
+
+  if (existing.data && existing.data.length > 0) {
+    const { error } = (await client()
+      .from('profiles')
+      .update({
+        github_login: input.githubLogin,
+        avatar_url: input.avatarUrl,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', input.id)) as Result<unknown>
+
+    if (error) throw toError('同步用户档案', error)
+    return
+  }
+
   const { error } = (await client()
     .from('profiles')
-    .upsert(
-      {
-        id: input.id,
-        github_login: input.githubLogin,
-        display_name: input.displayName,
-        avatar_url: input.avatarUrl,
-      },
-      { onConflict: 'id' },
-    )) as Result<unknown>
+    .insert({
+      id: input.id,
+      github_login: input.githubLogin,
+      display_name: input.displayName,
+      avatar_url: input.avatarUrl,
+    })) as Result<unknown>
 
-  if (error) throw toError('同步用户档案', error)
+  if (error) {
+    // 并发首次登录可能同时插入，退回到只更新 GitHub 字段
+    const { error: retryError } = (await client()
+      .from('profiles')
+      .update({
+        github_login: input.githubLogin,
+        avatar_url: input.avatarUrl,
+      })
+      .eq('id', input.id)) as Result<unknown>
+    if (retryError) throw toError('同步用户档案', error)
+  }
 }
 
 export async function getRole(userId: string): Promise<'user' | 'admin'> {

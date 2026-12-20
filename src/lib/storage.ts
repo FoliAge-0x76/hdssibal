@@ -94,6 +94,22 @@ export async function uploadEventCover(file: File): Promise<string> {
   return data.publicUrl
 }
 
+/** 上传个人主页背景图（沿用 covers 桶，前缀 profile-banners/）。 */
+export async function uploadProfileBanner(file: File): Promise<string> {
+  const ext = EXT_BY_TYPE[file.type] ?? 'webp'
+  const path = `profile-banners/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`
+  const { error } = await bucket(COVERS_BUCKET).upload(path, file, { contentType: file.type })
+  if (error) {
+    throw new Error(
+      `背景图上传失败：${error.message ?? '未知错误'}。请确认已执行迁移 0011（profile-banners 写入策略）。`,
+    )
+  }
+
+  const { data } = bucket(COVERS_BUCKET).getPublicUrl(path)
+  if (!data?.publicUrl) throw new Error('背景图已上传，但没能拿到访问地址')
+  return data.publicUrl
+}
+
 /** 上传三件套 / 缩略图。路径固定为 `{workId}/{固定文件名}`。 */
 export async function uploadWorkObject(
   path: string,

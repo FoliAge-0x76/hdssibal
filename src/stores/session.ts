@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import { cloudbaseConfigError, getCloudBase, isCloudBaseConfigured } from '@/lib/cloudbase'
-import { getRole, syncProfile } from '@/lib/rdb'
+import { getProfileRecord, getRole, syncProfile } from '@/lib/rdb'
 
 /** CloudBase 的 OAuth 用户把资料放在 user_metadata 里，字段名与 GitHub 的略有差异。 */
 type CloudBaseUserMetadata = {
@@ -53,15 +53,22 @@ export const useSessionStore = defineStore('session', () => {
 
   const metadata = computed<CloudBaseUserMetadata>(() => user.value?.user_metadata ?? {})
 
-  const displayName = computed(
+  const githubName = computed(
     () =>
       metadata.value.name ??
       metadata.value.nickName ??
       metadata.value.username ??
       '已登录用户',
   )
+  const githubAvatar = computed(() => metadata.value.avatarUrl ?? metadata.value.picture ?? null)
 
-  const avatarUrl = computed(() => metadata.value.avatarUrl ?? metadata.value.picture ?? null)
+  /** profiles 里用户自己改过的资料（优先于 GitHub 资料） */
+  const profileDisplayName = ref<string | null>(null)
+  const profileAvatarUrl = ref<string | null>(null)
+
+  const displayName = computed(() => profileDisplayName.value ?? githubName.value)
+
+  const avatarUrl = computed(() => profileAvatarUrl.value ?? githubAvatar.value)
 
   /** 站点角色：来自 profiles.role，不能用前端任何字段代替。 */
   const role = ref<'user' | 'admin'>('user')
@@ -69,6 +76,26 @@ export const useSessionStore = defineStore('session', () => {
 
   let unsubscribe: (() => void) | null = null
   let initialized = false
+
+  /** 重新读取 profiles（个人资料保存后刷新顶栏昵称 / 角色）。 */
+  async function refreshProfile(): Promise<void> {
+    const userId = resolveUserId(user.value, session.value)
+    if (!userId) {
+      profileDisplayName.value = null
+      profileAvatarUrl.value = null
+      role.value = 'user'
+      return
+    }
+
+    try {
+      const profile = await getProfileRecord(userId)
+      profileDisplayName.value = profile?.display_name ?? null
+      profileAvatarUrl.value = profile?.avatar_url ?? null
+      if (profile?.role) role.value = profile.role
+    } catch {
+      // 资料读取失败不影响登录态，顶栏退回 GitHub 资料
+    }
+  }
 
   /**
    * 登录后把 GitHub 资料同步进 profiles（后续展示名、主催归属都依赖它），
@@ -79,6 +106,8 @@ export const useSessionStore = defineStore('session', () => {
     const userId = resolveUserId(currentUser, nextSession)
     if (!userId) {
       role.value = 'user'
+      profileDisplayName.value = null
+      profileAvatarUrl.value = null
       return
     }
 
@@ -86,10 +115,11 @@ export const useSessionStore = defineStore('session', () => {
       await syncProfile({
         id: userId,
         githubLogin: metadata.value.user_name ?? metadata.value.username ?? null,
-        displayName: displayName.value,
-        avatarUrl: avatarUrl.value,
+        displayName: githubName.value,
+        avatarUrl: githubAvatar.value,
       })
       role.value = await getRole(userId)
+      await refreshProfile()
     } catch (caught) {
       error.value = toMessage(caught)
     }
@@ -171,6 +201,8 @@ export const useSessionStore = defineStore('session', () => {
     try {
       await getCloudBase().auth.signOut()
       role.value = 'user'
+      profileDisplayName.value = null
+      profileAvatarUrl.value = null
     } catch (caught) {
       error.value = `退出登录失败：${toMessage(caught)}`
     } finally {
@@ -200,6 +232,7 @@ export const useSessionStore = defineStore('session', () => {
     init,
     signInWithGitHub,
     signOut,
+    refreshProfile,
     dispose,
   }
 })

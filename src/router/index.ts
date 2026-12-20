@@ -67,6 +67,11 @@ const router = createRouter({
       component: () => import('@/views/MeView.vue'),
     },
     {
+      path: '/me/edit',
+      name: 'me-edit',
+      component: () => import('@/views/ProfileEditView.vue'),
+    },
+    {
       path: '/me/ratings',
       name: 'my-ratings',
       component: () => import('@/views/MyRatingsView.vue'),

@@ -3,6 +3,9 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 
 const props = defineProps<{
   src: string
+  /** 裁剪比例（宽 / 高），默认 16:9 */
+  aspect?: number
+  heading?: string
   fileName?: string
 }>()
 
@@ -11,8 +14,8 @@ const emit = defineEmits<{
   (e: 'cancel'): void
 }>()
 
-/** 活动封面固定 16:9 */
-const ASPECT = 16 / 9
+const aspect = props.aspect && props.aspect > 0 ? props.aspect : 16 / 9
+const heading = props.heading ?? '裁剪图片'
 const MAX_OUTPUT_WIDTH = 1600
 const MIN_SIZE = 48
 
@@ -55,8 +58,8 @@ function measureImage(): void {
 
 function fitCropToImage(): void {
   if (!imageRect.w || !imageRect.h) return
-  const width = Math.min(imageRect.w, imageRect.h * ASPECT)
-  const height = width / ASPECT
+  const width = Math.min(imageRect.w, imageRect.h * aspect)
+  const height = width / aspect
   crop.w = width
   crop.h = height
   crop.x = imageRect.x + (imageRect.w - width) / 2
@@ -73,8 +76,8 @@ function onResize(): void {
   if (!loaded.value) return
   measureImage()
   // 窗口尺寸变化后把裁剪框钳回图片范围内，保持比例
-  crop.w = Math.min(crop.w, imageRect.w, imageRect.h * ASPECT)
-  crop.h = crop.w / ASPECT
+  crop.w = Math.min(crop.w, imageRect.w, imageRect.h * aspect)
+  crop.h = crop.w / aspect
   crop.x = clamp(crop.x, imageRect.x, imageRect.x + imageRect.w - crop.w)
   crop.y = clamp(crop.y, imageRect.y, imageRect.y + imageRect.h - crop.h)
 }
@@ -103,13 +106,13 @@ function onPointerMove(event: PointerEvent): void {
 
   const maxWidth = Math.min(
     imageRect.x + imageRect.w - drag.rect.x,
-    (imageRect.y + imageRect.h - drag.rect.y) * ASPECT,
+    (imageRect.y + imageRect.h - drag.rect.y) * aspect,
   )
   const byX = drag.rect.w + dx
-  const byY = (drag.rect.h + dy) * ASPECT
+  const byY = (drag.rect.h + dy) * aspect
   const width = clamp(Math.max(byX, byY), Math.min(MIN_SIZE, maxWidth), maxWidth)
   crop.w = width
-  crop.h = width / ASPECT
+  crop.h = width / aspect
 }
 
 function onPointerUp(event: PointerEvent): void {
@@ -147,8 +150,8 @@ async function confirm(): Promise<void> {
     const sourceW = crop.w * scale
     const sourceH = crop.h * scale
 
-    const outWidth = Math.max(ASPECT * 90, Math.round(Math.min(MAX_OUTPUT_WIDTH, sourceW)))
-    const outHeight = Math.round(outWidth / ASPECT)
+    const outWidth = Math.max(aspect * 90, Math.round(Math.min(MAX_OUTPUT_WIDTH, sourceW)))
+    const outHeight = Math.round(outWidth / aspect)
 
     const canvas = document.createElement('canvas')
     canvas.width = outWidth
@@ -187,7 +190,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="crop-dialog" role="dialog" aria-modal="true" aria-labelledby="crop-dialog-title">
     <div class="crop-dialog__panel">
-      <h2 id="crop-dialog-title" class="panel__title">裁剪活动封面（16:9）</h2>
+      <h2 id="crop-dialog-title" class="panel__title">{{ heading }}</h2>
       <p class="panel__text">拖动选框移动位置，拖右下角手柄调整大小；框外内容会被裁掉。</p>
 
       <div ref="stageEl" class="crop-stage">
@@ -195,7 +198,7 @@ onBeforeUnmount(() => {
           ref="imgEl"
           class="crop-stage__img"
           :src="src"
-          alt="待裁剪的活动封面"
+          alt="待裁剪的图片"
           draggable="false"
           @load="onImageLoad"
         />
@@ -226,7 +229,7 @@ onBeforeUnmount(() => {
           <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M20 6 9 17l-5-5" />
           </svg>
-          {{ busy ? '处理中…' : '使用裁剪后的封面' }}
+          {{ busy ? '处理中…' : '使用裁剪后的图片' }}
         </button>
         <button class="btn btn--ghost" type="button" :disabled="busy" @click="emit('cancel')">
           取消
