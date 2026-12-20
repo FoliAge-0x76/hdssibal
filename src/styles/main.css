@@ -782,6 +782,64 @@ section + section {
   margin-bottom: 1.5rem;
 }
 
+/* 标题行：活动头像（三菱形徽章）在左，标题与副标题在右 */
+.event-hero__head {
+  display: flex;
+  gap: clamp(0.85rem, 2.2vw, 1.35rem);
+  align-items: center;
+}
+
+.event-hero__heading {
+  display: grid;
+  flex: 1;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+/* 活动头像：三个菱形框分别装赛事类型、赛制、举办季节；只有季节菱形随季节换色 */
+.event-avatar {
+  flex: none;
+  width: clamp(56px, 12vw, 76px);
+  height: clamp(56px, 12vw, 76px);
+  color: light-dark(#16182b, #fff);
+  overflow: visible;
+}
+
+.event-avatar__frame {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+.event-avatar__icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.event-avatar__icon--sm {
+  stroke-width: 2.5;
+}
+
+.event-avatar__diamond--spring {
+  color: light-dark(#db2777, #f472b6);
+}
+
+.event-avatar__diamond--summer {
+  color: light-dark(#16a34a, #4ade80);
+}
+
+.event-avatar__diamond--autumn {
+  color: light-dark(#d97706, #fb923c);
+}
+
+.event-avatar__diamond--winter {
+  color: light-dark(#0284c7, #38bdf8);
+}
+
 /* 封面下部淡出到页面底色，与下方信息区自然衔接 */
 .event-hero__banner {
   position: relative;

@@ -12,8 +12,37 @@ export function formatLabel(value: string): string {
   return EVENT_FORMATS.find((item) => item.value === value)?.label ?? value
 }
 
+/** 历史 / 预留的赛事类型（暂时没有对应的表单选项，仅用于展示与图标判断） */
+const COMPETITION_LABEL_FALLBACK: Record<string, string> = {
+  competitive: '竞技赛',
+  arena: '竞技赛',
+}
+
 export function competitionLabel(value: string): string {
-  return COMPETITION_TYPES.find((item) => item.value === value)?.label ?? value
+  return (
+    COMPETITION_TYPES.find((item) => item.value === value)?.label ??
+    COMPETITION_LABEL_FALLBACK[value] ??
+    value
+  )
+}
+
+export type SeasonKey = 'spring' | 'summer' | 'autumn' | 'winter'
+
+export const SEASON_LABELS: Record<SeasonKey, string> = {
+  spring: '春季',
+  summer: '夏季',
+  autumn: '秋季',
+  winter: '冬季',
+}
+
+/** 按举办时间判断季节：3–5 春、6–8 夏、9–11 秋、12–2 冬（按本地时间算）。 */
+export function seasonOf(iso: string | null | undefined): SeasonKey {
+  const date = new Date(iso ?? '')
+  const month = Number.isNaN(date.getTime()) ? 0 : date.getMonth()
+  if (month >= 2 && month <= 4) return 'spring'
+  if (month >= 5 && month <= 7) return 'summer'
+  if (month >= 8 && month <= 10) return 'autumn'
+  return 'winter'
 }
 
 /** ISO 时间 → datetime-local 输入框需要的本地时间字符串。 */

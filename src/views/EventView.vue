@@ -2,10 +2,11 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
+import EventAvatar from '@/components/EventAvatar.vue'
 import { useNowClock } from '@/composables/useNowClock'
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
-import { buildTimeline, deriveEventState, formatRemainingToMinute } from '@/lib/eventStatus'
 import { competitionLabel, formatLabel } from '@/lib/eventOptions'
+import { buildTimeline, deriveEventState, formatRemainingToMinute } from '@/lib/eventStatus'
 import { difficultyLabel } from '@/lib/maidata'
 import { renderMarkdown } from '@/lib/markdown'
 import {
@@ -198,8 +199,17 @@ function formatDate(value: string): string {
       </div>
 
       <div class="event-hero__body">
-        <h1 class="hero__title">{{ event.title }}</h1>
-        <p v-if="event.subtitle" class="hero__lead">{{ event.subtitle }}</p>
+        <div class="event-hero__head">
+          <EventAvatar
+            :competition-type="event.competition_type"
+            :format="event.format"
+            :date="event.submit_opens_at || event.signup_opens_at"
+          />
+          <div class="event-hero__heading">
+            <h1 class="hero__title">{{ event.title }}</h1>
+            <p v-if="event.subtitle" class="hero__lead">{{ event.subtitle }}</p>
+          </div>
+        </div>
 
         <div class="event-hero__status">
           <span class="event-state" :class="`event-state--${state.tone}`">{{ state.badge }}</span>
