@@ -169,7 +169,7 @@
 
 | 路由 | 页面 | 需要登录 | 主要内容 |
 |---|---|:--:|---|
-| `/` | 主页 | ❌ | Hero 区、**最近的活动**（进行中优先，最多 3 个）、往届归档入口、平台规则入口 |
+| `/` | 主页 | ❌ | Hero 区、**最近的活动**（进行中优先，最多 3 个）、**往届赛果**（最近 3 届已结束：作品数 + 冠军作品与均分 + 看榜单 / 回会场）、**我要投稿**（未登录点按钮直接触发 GitHub 登录，已登录且有一届在收稿时跳到它的投稿页） |
 | `/events` | 活动列表 | ❌ | 全部活动，按进行中 / 已结束分组 |
 | `/events/:slug` | 活动页 | ❌ | **活动封面作为通栏 banner 铺满页面顶部**（与个人主页背景图同一套布局：无圆角、紧贴页头、未设置封面时显示渐变占位），下方是**活动头像（三菱形：中央季节菱形为渐变外框 + 实心图标，左右两个小菱形沿中央菱形上斜边延长线摆放并与中央菱形留有间隔；左为赛事类型、右为赛制）** + 标题 / 副标题 / 状态徽章与主办操作（申请修改 / 申请删除）、**活动详情**、**当前阶段（阶段名 + 剩余时间 + 时间轴）与已报名选手预览左右两框**（右框下方为「报名 / 投稿」按钮）、**排行榜（黄）/ 投稿须知（红）整行双按钮**、**作品墙** |
 | `/events/:slug/leaderboard` | 排行榜 | ❌ | 名次、封面、标题、作者、平均分、评分数 |
@@ -209,6 +209,8 @@
 - 分页 / 无限滚动（每页 24 件）。
 - 空状态：「本届还没有作品，第一个投稿吧」。
 - **不做**关键词搜索与多维筛选（需求已明确排除）。
+
+> **实现（2026-12-20）**：作品墙走 `public.event_work_wall(p_event_id, p_sort, p_limit, p_offset)`（`db/migrations/0014_work_wall.sql`，`SECURITY DEFINER`、`grant execute` 给 `anon, authenticated`）：与 `event_leaderboard` 同口径，只吐 `rating_count / avg_score` 两个聚合值，不暴露逐条评分；`p_sort` 为 `new`（投稿时间倒序）或 `score`（平均分降序 → 评分数降序 → 投稿时间升序，未评分的排最后）；窗口计数 `count(*) over ()` 一次给出总数。会场页右上角是「最新投稿 / 评分最高」切换，底部是「加载更多（还剩 N 件）」，卡片右上角在有人评分时显示平均分角标 `✦ 9.50 · 2 人`。
 
 ---
 
@@ -643,6 +645,7 @@ v1.2 起不再有外链域名白名单表，改为 **两个 bucket + 固定路�
 - `events.review_status` 取 `pending` / `published` / `rejected` / `removed`，**只有 `published` 会出现在列表与会场页**。
 - 审核通过由数据库函数 `approve_event_request` / `reject_event_request` 完成（`SECURITY DEFINER` + `is_admin()` 校验），写库与审计日志在同一事务内。
 - 这两个函数必须返回 `void`：`@cloudbase/js-sdk` 的 `rdb().rpc()` 会把成功响应当 JSON 解析，返回标量（如 `uuid`）时会误报解析错误（见 DEVELOPMENT 4.3、7）。
+- **谁能提交申请**（`event_requests_insert_own_pending`，`db/migrations/0015_event_request_owner_guard.sql` 加固）：`create` 任何登录用户都可以；`update` / `delete` 必须 `target_event_id` 指向的活动 `owner_id = auth.uid()`（管理员不受限）。2026-12-20 的三身份回归发现旧策略只校验了 `requester_id = auth.uid()`，任何人都能替别人的活动提交删除申请，已收紧。
 
 ### 8.12 控制台写操作 RPC（`db/migrations/0013_admin_console.sql`）
 
@@ -950,10 +953,30 @@ CloudFlare Pages 单静态文件 25 MiB 只作用于随代码发布的资源，�
 
 **缓解**：
 
-- 每条策略都明确 `USING`（可读哪些行）与 `WITH CHECK`（可写成什么样）两侧；
+- 每条策略都明确 `USING`（可读哪些行）与 `WITH CHECK`（能写成什么样）两侧；
 - 角色判定统一走 `profiles.role` 的子查询，不信任前端传来的任何角色字段；
 - 建立**三身份回归测试清单**（匿名 / 普通用户 / 管理员），每次改策略后逐条手工验证；
 - 禁止在生产环境直接改策略，走迁移脚本 + 本地验证。
+
+**三身份回归清单（2026-12-20 实测，全部用事务回滚跑，未留脏数据）**
+
+| 身份 | 检查项 | 期望 | 结果 |
+|---|---|---|---|
+| 匿名 | 读 `works / events / profiles / registrations` | 可读（作品墙与报名名单公开） | ✅ 可读 |
+| 匿名 | 读 `ratings / comments / audit_logs / event_requests / notifications` | 0 行 | ✅ 全 0 |
+| 匿名 | 写 `comments`（发评论） | 拒绝 | ✅ `permission denied for table comments` |
+| 普通用户 | 读 `ratings / comments` | 可读 | ✅ 可读 |
+| 普通用户 | 读 `audit_logs / event_requests / notifications` | 0 行 | ✅ 全 0 |
+| 普通用户 | 改 `events`、改他人 `works`、隐藏 `comments`、删 `audit_logs` | 各 0 行 | ✅ 0 / 0 / 0 / 0 |
+| 普通用户 | 改自己的 `profiles.role = 'admin'` | 拒绝 | ✅ 「只有管理员可以修改角色」 |
+| 普通用户 | 调 `admin_set_work_status` | 拒绝 | ✅ 「只有站点管理员可以管理作品」 |
+| 普通用户 | 替别人提 `event_requests`（`requester_id` ≠ 自己） | 拒绝 | ✅ RLS 拒绝 |
+| 普通用户 | 替别人提「申请删除」（`requester_id` = 自己，但活动不是自己的） | 拒绝 | ✅ 收紧 `event_requests_insert_own_pending` 后 RLS 拒绝（见 8.10、0015） |
+| 普通用户 | 删除自己作品（投稿期内 / 截止后 / 换人） | 5 / 0 / 0 行 | ✅ 见 17.10 |
+| 管理员 | 读 `audit_logs / event_requests` | 全部 | ✅ 17 / 5 行 |
+| 管理员 | `admin_set_work_status` / `admin_moderate_comment` / `admin_set_role` | 成功并写审计 | ✅ 见 8.12（早前实测） |
+
+> 以上用 SQL 模拟（`set local role` + `request.jwt.claims`），**不是**真实 GitHub 登录态。真实登录态下的回归路径（报名 → 投稿 → 评分 → 审核 → 删除申请）仍待上线前在浏览器里逐项走一遍。
 
 ### 12.5 评分被刷
 

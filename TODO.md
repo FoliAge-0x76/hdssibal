@@ -71,18 +71,18 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 - [x] 活动申请与审核流（`event_requests` 表、审核 RPC、`/events/new`、`/admin/reviews`，见 REQUIREMENTS 8.10）
 - [x] 云存储 `covers` bucket + RLS（`db/migrations/0004_event_cover_storage.sql`）；活动封面上传与卡片展示已实测
 - [x] 把 migration `0003_event_requests` 的 SQL 补进 `db/migrations/`（2026-12-20 用 `managePgDatabase action=migrationDetail` 取回，见 `db/migrations/0003_event_requests.sql`；注意其中 `approve_event_request` 的返回类型已由 0005 改为 void）
-- [ ] 三身份回归（匿名 / 普通用户 / 管理员逐项验证越权被拒）—— 目前用 SQL / 事务回滚模拟验证过：未报名不可上传、缺文件不可发布、不能改/插他人的评分；删除自己作品的三个分支（本人在投稿期内可删 5/5、把活动时间推到过去后 0/5、换 uid 0/5）已在 2026-12-20 验证
+- [x] 三身份回归（匿名 / 普通用户 / 管理员逐项验证越权被拒）—— 2026-12-20 用 `set local role` + `request.jwt.claims` + 事务回滚跑了一遍完整矩阵（见 REQUIREMENTS 12.4 的清单）：匿名读不到评分 / 评论 / 审计 / 申请且不能写评论；普通用户改不了活动与他人作品、提不了角色、调不了控制台 RPC、替别人提不了申请；管理员全量可见。**顺带发现并修掉一处策略缺口**：`event_requests_insert_own_pending` 没有限定 `target_event_id` 归主催所有，任何登录用户都能替别人的活动提交删除申请，已由 `db/migrations/0015_event_request_owner_guard.sql` 收紧
 - [x] Storage：建 `works` bucket + RLS + 发布校验触发器（`db/migrations/0006_works_storage.sql`）
 - [x] `src/lib/storage.ts` 扩展为三件套适配层（`uploadWorkObject` / `removeWorkObjects` / `createWorkDownloadUrl` / `getWorkThumbUrl`）
 - [x] 活动列表页 `/events` 与活动会场页 `/events/:slug`（封面 + 倒计时 + 五时间点时间轴 + 规则渲染 + 报名名单 + 作品墙 + 缩略图）
 - [x] 主页「最近的活动」区块
 - [x] 活动申请表单 `/events/new`：标题、副标题、封面上传、Markdown 详情、五时间点、比赛类型、赛制、邀请赛名单
 - [x] 活动审核页 `/admin/reviews`：待审队列、通过 / 驳回
-- [ ] 活动会场页的「申请删除」完整回归（入口与待审提示已有，确认弹窗 2026-12-20 补上；尚未用真实登录态走完「申请 → 管理员通过 → 活动变成 removed」）
+- [x] 活动会场页的「申请删除」完整回归（2026-12-20 用 SQL 事务走完「主催提申请 → 管理员 `approve_event_request` 通过 → 活动 `review_status` 变 `removed`、申请变 `approved`、写入 1 条审计」，已回滚）
 - [x] 作品详情页 `/works/:id`（1:1 封面居左 + 标题/元信息居右、简介；下方独立操作行「返回会场 / 下载（体积）」；再下方评论区）
 - [x] 评论区（读取 + 发表，走后端 `comments` 表与 RLS）：列表带头像/昵称/时间，发表限已登录用户
 - [x] 管理后台：`/admin` 控制台的评论管理页签（隐藏 / 取消隐藏 / 删除，FR-7.4），删除前弹站内确认弹窗
-- [ ] 长楼层折叠（FR-7.3）
+- [x] 长楼层折叠（FR-7.3）：单条留言超过 120 字折叠为「展开全文 / 收起」，评价列表默认只显示前 5 条，底部「展开其余 N 条评价 / 收起」
 - [x] 详情页从 `maidata.txt` 解析元信息（曲目作者 / 谱面作者 / 难度 / BPM）—— `src/lib/maidata.ts`
 - [x] 投稿不再手填标题，改用 maidata `&title`；详情页难度改为彩色数字框（majdata 风格），eyebrow 改为 Chart
 - [x] 作品墙封面改 1:1、缩略图生成改 1:1（400×400 WebP）
@@ -93,6 +93,8 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 - [x] 报名按钮与报名写入（`registrations`，受报名窗口 RLS 约束）
 - [x] 投稿期内编辑自己的作品（`/works/:id/edit`，按件替换文件重新校验、PUT 覆盖对象）
 - [x] 投稿期内删除自己的作品（`deleteWorkSubmission()`：先删 `works` 行再清理三件套与缩略图；入口在 `/me` 我的作品卡片与作品详情页，均走站内确认弹窗）
+- [x] 作品墙分页与排序切换（`event_work_wall` RPC 见 `db/migrations/0014_work_wall.sql`；会场页「最新投稿 / 评分最高」切换 + 「加载更多（还剩 N 件）」+ 卡片平均分角标，每页 24 件）
+- [x] 主页「往届赛果」入口：最近 3 届已结束活动（作品数 + 冠军作品与均分 + 看榜单 / 回会场），与「我要投稿」行动号召一起补上，并去掉过期的「会场正在搭建中」面板
 - [ ] 存储用量与出网监控 + R2 切换预案（阈值见 REQUIREMENTS 12.8）
 - [x] 管理后台（`/admin` 六页签：活动审核 / 作品管理 / 评论管理 / 角色管理 / 结果导出 / 审计日志；下架、删除并清理文件、角色授予、审计留痕，见 `db/migrations/0013_admin_console.sql`）
 - [x] 删除类操作统一站内确认弹窗（`ConfirmDialog.vue`，见 NFR-A.6）
@@ -102,9 +104,9 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 
 ### 3.1 还没做的（M6 / M7 与上线）
 
-- [ ] 作品墙分页与排序切换（现在固定按投稿时间倒序、最多 48 件）
-- [ ] 往届归档页（`/events` 已有「已结束」分区，但没有独立归档页与往届筛选）
-- [ ] 邮件通知 3 类（投稿成功 / 评审结果 / 中奖通知）——需要先定邮件服务（REQUIREMENTS 11.3）
+- [ ] 邮件通知 3 类（投稿成功 / 截止前提醒 / 结果公布）——需要先定邮件服务（REQUIREMENTS 11.3 首选 Resend）
 - [ ] 云函数 + 定时任务：存储对账与孤儿文件巡检（REQUIREMENTS 10.6、12.8）
+- [ ] 往届归档页（可选增强）：`/events` 的「已结束」分区 + 主页「往届赛果」已经能翻查往届作品与榜单，是否再做一个独立归档页待定
+- [ ] 上线前用**真实 GitHub 登录态**把三身份回归清单在浏览器里再走一遍（当前是 SQL 模拟）
 - [ ] 视觉与可访问性打磨（M7）：SEO 元信息、LCP、深/浅主题一致性
 - [ ] 部署上线：静态托管 + 自定义域名 + ICP 备案（REQUIREMENTS 12.9、10.3）
