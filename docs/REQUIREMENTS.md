@@ -550,6 +550,7 @@
 **唯一约束**：`(work_id, user_id)` —— 一人一作品一条评分（修改 = 覆盖）。
 **校验**：`score BETWEEN 1 AND 5`。
 **榜单查询**：按 `event_id` 分组，对 `score` 求平均与计数，按平均降序。
+**实现约定**：排行榜对访客开放，但逐条评分（含评分人）不应给匿名看，因此榜单走一个 SECURITY DEFINER 聚合函数 `public.event_leaderboard(p_event_id uuid)`（`db/migrations/0007_leaderboard.sql`）：只返回 `work_id / rank_no / rating_count / avg_score / has_author`，排序（平均分降序 → 评分数降序 → 投稿时间升序）由数据库完成，`grant execute` 给 `anon, authenticated`；`ratings` 表的 SELECT 策略仍只给 `authenticated`（登录用户读详情页评分与「我的评分」）。
 
 ### 8.6 `comments`（评论）
 

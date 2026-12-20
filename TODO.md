@@ -84,10 +84,13 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 - [x] 详情页从 `maidata.txt` 解析元信息（曲目作者 / 谱面作者 / 难度 / BPM）—— `src/lib/maidata.ts`
 - [x] 投稿不再手填标题，改用 maidata `&title`；详情页难度改为彩色数字框（majdata 风格），eyebrow 改为 Chart
 - [x] 作品墙封面改 1:1、缩略图生成改 1:1（400×400 WebP）
-- [ ] 排行榜页 `/events/:slug/leaderboard`
+- [x] 评分控件（作品详情页 1–5 星，一人一作品一条，评分期外锁定）与「含作者评分」标注
+- [x] 排行榜页 `/events/:slug/leaderboard`：数据库聚合函数 `event_leaderboard`（匿名可读）、平均分/评分数/并列规则、无评分分组
+- [x] 我的评分页 `/me/ratings`（查看与修改自己给出的评分）
 - [x] 投稿页 `/events/:slug/submit`：三件套选择、文件名/类型/UTF-8/总容量校验、缩略图生成、SHA-256 查重、失败回滚
 - [x] 报名按钮与报名写入（`registrations`，受报名窗口 RLS 约束）
-- [ ] 投稿期内编辑 / 删除自己的作品（替换文件重新校验）
+- [x] 投稿期内编辑自己的作品（`/works/:id/edit`，按件替换文件重新校验、PUT 覆盖对象）
+- [ ] 投稿期内删除自己的作品（软改 status 或真删行 + 清理 Storage 对象）
 - [ ] 存储用量与出网监控 + R2 切换预案（阈值见 REQUIREMENTS 12.8）
 - [x] 按 v1.2 更新 Mermaid 图（E-R 图去掉 `link_domains`；投稿时序图与投稿表单图改为三件套）
 - [ ] ESLint + Prettier 配置

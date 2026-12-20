@@ -22,6 +22,7 @@ const year = new Date().getFullYear()
         <nav class="site-nav" aria-label="主导航">
           <RouterLink to="/">主页</RouterLink>
           <RouterLink to="/events">活动</RouterLink>
+          <RouterLink v-if="session.user" to="/me/ratings">我的评分</RouterLink>
           <RouterLink to="/about">投稿须知</RouterLink>
         </nav>
 

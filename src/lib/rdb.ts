@@ -77,6 +77,31 @@ export type WorkComment = {
   profiles: { display_name: string; avatar_url: string | null; github_login: string | null } | null
 }
 
+export type WorkRating = {
+  id: string
+  work_id: string
+  user_id: string
+  score: number
+  updated_at: string
+}
+
+/** 排行榜一行（数据库聚合，匿名也可读，见 db/migrations/0007_leaderboard.sql）。 */
+export type LeaderboardRow = {
+  work_id: string
+  rank_no: number
+  rating_count: number
+  avg_score: number
+  has_author: boolean
+}
+
+export type MyRating = {
+  id: string
+  work_id: string
+  event_id: string
+  score: number
+  updated_at: string
+}
+
 export type EventRequestKind = 'create' | 'update' | 'delete'
 
 export type EventRequestPayload = {
@@ -408,6 +433,100 @@ export async function createWorkComment(input: {
     })) as Result<unknown>
 
   if (error) throw toError('发表评论', error)
+}
+
+/** 某件作品的全部评分（登录用户可读，详情页用来算平均分与回显自己的评分）。 */
+export async function listWorkRatings(workId: string): Promise<WorkRating[]> {
+  const { data, error } = (await client()
+    .from('ratings')
+    .select('id,work_id,user_id,score,updated_at')
+    .eq('work_id', workId)
+    .limit(500)) as Result<WorkRating[]>
+
+  if (error) throw toError('读取评分', error)
+  return data ?? []
+}
+
+/**
+ * 提交或修改评分（FR-5.2：一人一作品只有一条）。
+ * 写入窗口、作品状态与本人身份由 ratings 的 RLS 强制（评分截止后自动拒绝）。
+ */
+export async function saveWorkRating(input: {
+  workId: string
+  eventId: string
+  userId: string
+  score: number
+}): Promise<void> {
+  const own = (await client()
+    .from('ratings')
+    .select('id')
+    .eq('work_id', input.workId)
+    .eq('user_id', input.userId)
+    .limit(1)) as Result<{ id: string }[]>
+
+  if (own.error) throw toError('读取评分', own.error)
+
+  const updatedAt = new Date().toISOString()
+
+  if (own.data?.length) {
+    const { error } = (await client()
+      .from('ratings')
+      .update({ score: input.score, updated_at: updatedAt })
+      .eq('work_id', input.workId)
+      .eq('user_id', input.userId)) as Result<unknown>
+    if (error) throw toError('修改评分', error)
+    return
+  }
+
+  const { error } = (await client()
+    .from('ratings')
+    .insert({
+      work_id: input.workId,
+      event_id: input.eventId,
+      user_id: input.userId,
+      score: input.score,
+    })) as Result<unknown>
+
+  if (!error) return
+
+  if (/duplicate key|unique/i.test(error.message ?? '')) {
+    const { error: retryError } = (await client()
+      .from('ratings')
+      .update({ score: input.score, updated_at: updatedAt })
+      .eq('work_id', input.workId)
+      .eq('user_id', input.userId)) as Result<unknown>
+    if (!retryError) return
+    throw toError('修改评分', retryError)
+  }
+  throw toError('提交评分', error)
+}
+
+/** 某届排行榜（数据库聚合 + 排序，匿名也可读；只含已有评分的作品）。 */
+export async function getEventLeaderboard(eventId: string): Promise<LeaderboardRow[]> {
+  const { data, error } = await client().rpc('event_leaderboard', { p_event_id: eventId })
+  if (error) throw toError('读取排行榜', error)
+
+  const rows = (data as LeaderboardRow[] | null) ?? []
+  return rows.map((row) => ({
+    ...row,
+    rank_no: Number(row.rank_no),
+    rating_count: Number(row.rating_count),
+    avg_score: Number(row.avg_score),
+    has_author: Boolean(row.has_author),
+  }))
+}
+
+/** 我给过的全部评分（「我的评分」页自己再取作品标题与活动）。 */
+export async function listMyRatings(userId: string): Promise<MyRating[]> {
+  const { data, error } = (await client()
+    .from('ratings')
+    .select('id,work_id,event_id,score,updated_at')
+    .eq('user_id', userId)
+    .order('updated_at', { ascending: false })
+    .limit(200)) as Result<MyRating[]>
+
+  if (error) throw toError('读取我的评分', error)
+  return data ?? []
 }
 
 /** 已报名用户（含档案信息），用于活动页展示。 */

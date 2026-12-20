@@ -12,8 +12,11 @@ import {
   getEventById,
   getWorkById,
   listWorkComments,
+  listWorkRatings,
+  saveWorkRating,
   type EventRecord,
   type WorkComment,
+  type WorkRating,
   type WorkRecord,
 } from '@/lib/rdb'
 import { createWorkDownloadUrl, createWorkThumbUrls } from '@/lib/storage'
@@ -47,6 +50,11 @@ const commentBody = ref('')
 const commentBusy = ref(false)
 const commentError = ref<string | null>(null)
 
+const ratings = ref<WorkRating[]>([])
+const ratingBusy = ref(false)
+const ratingError = ref<string | null>(null)
+const RATING_SCORES = [1, 2, 3, 4, 5]
+
 const id = computed(() => String(route.params.id ?? ''))
 const isOwner = computed(() => Boolean(session.userId) && work.value?.user_id === session.userId)
 /** 个人无名战：隐藏作者署名 */
@@ -54,6 +62,26 @@ const anonymousEvent = computed(() => event.value?.format === 'solo_no_name')
 /** 投稿期内，谱面作者本人可以修改作品 */
 const canEdit = computed(
   () => isOwner.value && Boolean(event.value && deriveEventState(event.value, now.value).canSubmit),
+)
+/** 评分期为「投稿开始 ～ 评分截止」（FR-5.3） */
+const canRateNow = computed(
+  () => Boolean(event.value && deriveEventState(event.value, now.value).canRate),
+)
+const ratingHint = computed(() => {
+  if (!event.value || canRateNow.value) return ''
+  return now.value < new Date(event.value.submit_opens_at).getTime() ? '评分尚未开始' : '评分已截止'
+})
+const myScore = computed(
+  () => ratings.value.find((item) => item.user_id === session.userId)?.score ?? 0,
+)
+const ratingCount = computed(() => ratings.value.length)
+const avgScore = computed(() =>
+  ratingCount.value
+    ? ratings.value.reduce((sum, item) => sum + Number(item.score), 0) / ratingCount.value
+    : 0,
+)
+const hasAuthorRating = computed(
+  () => Boolean(work.value && ratings.value.some((item) => item.user_id === work.value!.user_id)),
 )
 /** 标题以 maidata 的 &title（曲名）为准，拿不到才退回库里的 title */
 const displayTitle = computed(
@@ -135,8 +163,10 @@ async function load(currentId: string): Promise<void> {
     await Promise.all([loadLinks(found), loadThumb(found)])
     if (session.user) {
       comments.value = await listWorkComments(found.id).catch(() => [])
+      ratings.value = await listWorkRatings(found.id).catch(() => [])
     } else {
       comments.value = []
+      ratings.value = []
     }
     if (urls.value.chart) await loadMeta(urls.value.chart)
   } catch (caught) {
@@ -213,6 +243,26 @@ async function submitComment(): Promise<void> {
     commentError.value = caught instanceof Error ? caught.message : '发表评论失败'
   } finally {
     commentBusy.value = false
+  }
+}
+
+async function rate(score: number): Promise<void> {
+  if (!work.value || !session.userId || ratingBusy.value || !canRateNow.value) return
+
+  ratingBusy.value = true
+  ratingError.value = null
+  try {
+    await saveWorkRating({
+      workId: work.value.id,
+      eventId: work.value.event_id,
+      userId: session.userId,
+      score,
+    })
+    ratings.value = await listWorkRatings(work.value.id)
+  } catch (caught) {
+    ratingError.value = caught instanceof Error ? caught.message : '评分失败'
+  } finally {
+    ratingBusy.value = false
   }
 }
 
@@ -301,6 +351,37 @@ function formatDate(value: string): string {
             <dd>{{ formatDate(work.created_at) }}</dd>
           </div>
         </dl>
+
+        <div class="rating-block">
+          <p class="rating-block__score">
+            <template v-if="ratingCount">
+              平均分 <strong>{{ avgScore.toFixed(2) }}</strong>
+              <span class="rating-block__count">（{{ ratingCount }} 人评分）</span>
+              <span v-if="hasAuthorRating" class="badge">含作者评分</span>
+            </template>
+            <template v-else>暂无评分</template>
+          </p>
+
+          <div class="rating" role="group" aria-label="我的评分">
+            <button
+              v-for="score in RATING_SCORES"
+              :key="score"
+              class="rating__star"
+              :class="{ 'rating__star--on': score <= myScore }"
+              type="button"
+              :disabled="ratingBusy || !canRateNow"
+              :aria-label="`${score} 星`"
+              :aria-pressed="score === myScore"
+              @click="rate(score)"
+            >
+              ★
+            </button>
+            <span class="rating__mine">{{ myScore ? `我的评分：${myScore} 星` : '尚未评分' }}</span>
+          </div>
+
+          <p v-if="ratingHint" class="rating-block__hint">{{ ratingHint }}</p>
+          <p v-if="ratingError" class="notice notice--error" role="status">{{ ratingError }}</p>
+        </div>
 
         <div v-if="work.status !== 'published'" class="event-hero__status">
           <span class="badge">状态：{{ work.status }}</span>

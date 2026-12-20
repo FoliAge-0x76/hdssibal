@@ -300,6 +300,9 @@ function formatDate(value: string): string {
           </button>
         </template>
 
+        <RouterLink class="btn btn--ghost" :to="`/events/${event.slug}/leaderboard`">
+          查看排行榜
+        </RouterLink>
         <RouterLink class="btn btn--ghost" to="/about">先看投稿须知</RouterLink>
       </div>
     </section>

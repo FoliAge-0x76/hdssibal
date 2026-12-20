@@ -42,6 +42,11 @@ const router = createRouter({
       component: () => import('@/views/SubmitWorkView.vue'),
     },
     {
+      path: '/events/:slug/leaderboard',
+      name: 'event-leaderboard',
+      component: () => import('@/views/LeaderboardView.vue'),
+    },
+    {
       path: '/works/:id',
       name: 'work',
       component: () => import('@/views/WorkView.vue'),
@@ -50,6 +55,11 @@ const router = createRouter({
       path: '/works/:id/edit',
       name: 'work-edit',
       component: () => import('@/views/EditWorkView.vue'),
+    },
+    {
+      path: '/me/ratings',
+      name: 'my-ratings',
+      component: () => import('@/views/MyRatingsView.vue'),
     },
     {
       path: '/admin/reviews',
