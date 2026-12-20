@@ -520,9 +520,15 @@ function formatDate(value: string): string {
           <div class="comment__body">
             <p class="comment__head">
               <span class="comment__name">{{ item.name }}</span>
+              <span class="comment__time">{{ formatDate(item.at) }}</span>
+            </p>
+            <p
+              v-if="item.score"
+              class="comment__score"
+              :class="`comment__score--${starTier(item.score)}`"
+            >
               <span
-                v-if="item.score"
-                class="star-row star-row--sm"
+                class="star-row"
                 :class="`star-row--${starTier(item.score)}`"
                 :aria-label="`${item.score} 分（${formatStars(item.score)} 星）`"
               >
@@ -530,7 +536,7 @@ function formatDate(value: string): string {
                   ><span class="star-fill" :style="{ width: `${starFill(item.score, star) * 100}%` }">✦</span>✦</span
                 >
               </span>
-              <span class="comment__time">{{ formatDate(item.at) }}</span>
+              <span class="comment__score-num">{{ item.score }} 分</span>
             </p>
             <p v-if="item.body" class="comment__text">{{ item.body }}</p>
           </div>

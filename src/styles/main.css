@@ -1441,6 +1441,38 @@ section + section {
   word-break: break-word;
 }
 
+/* 每条评价的分数：单独一行，星级 + 数字分数（位于评价元数据与留言之间） */
+.comment__score {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.5rem;
+  align-items: baseline;
+  margin: 0.15rem 0 0;
+}
+
+.comment__score-num {
+  color: var(--star-low);
+  font-size: 0.88rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.comment__score--low .comment__score-num {
+  color: var(--star-low);
+}
+
+.comment__score--mid .comment__score-num {
+  color: var(--star-mid);
+}
+
+.comment__score--top .comment__score-num {
+  color: var(--star-top);
+}
+
+.comment__score + .comment__text {
+  margin-top: 0.3rem;
+}
+
 .comment-form {
   margin-top: 1rem;
   padding-top: 1rem;
