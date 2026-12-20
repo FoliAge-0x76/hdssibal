@@ -6,7 +6,7 @@ import { zipSync, type Zippable } from 'fflate'
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
 import { useNowClock } from '@/composables/useNowClock'
 import { deriveEventState } from '@/lib/eventStatus'
-import { parseMaidata, type MaidataMeta } from '@/lib/maidata'
+import { parseMaidata, pickDifficultyLevels, type MaidataMeta } from '@/lib/maidata'
 import {
   getEventById,
   getProfile,
@@ -14,6 +14,7 @@ import {
   listWorkComments,
   listWorkRatings,
   saveWorkReview,
+  syncWorkDifficulties,
   type EventRecord,
   type ProfileLite,
   type WorkComment,
@@ -186,13 +187,20 @@ async function loadThumb(current: WorkRecord): Promise<void> {
 }
 
 /** 曲目作者 / 谱面作者 / 难度等元信息来自 maidata.txt，用同一份签名地址取回后解析。 */
-async function loadMeta(chartUrl: string): Promise<void> {
+async function loadMeta(chartUrl: string, current: WorkRecord): Promise<void> {
   meta.value = null
   try {
     const response = await fetch(chartUrl)
     if (!response.ok) return
     const parsed = parseMaidata(await response.text())
     meta.value = parsed.artist || parsed.designers.length || parsed.difficulties.length ? parsed : null
+
+    // 老作品还没把难度落库：解析出来后顺手回填一次（RPC 只在库里为空时生效）
+    const levels = pickDifficultyLevels(parsed)
+    if (levels && !current.difficulties?.length && session.userId) {
+      await syncWorkDifficulties(current.id, levels).catch(() => {})
+      current.difficulties = levels
+    }
   } catch {
     meta.value = null
   }
@@ -234,7 +242,7 @@ async function load(currentId: string): Promise<void> {
       comments.value = []
       ratings.value = []
     }
-    if (urls.value.chart) await loadMeta(urls.value.chart)
+    if (urls.value.chart) await loadMeta(urls.value.chart, found)
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : '读取作品失败'
   } finally {

@@ -1,4 +1,11 @@
-import { createWork, findWorkByTrackSha, updateWork, type WorkRecord, type WorkUpdateInput } from './rdb'
+import {
+  createWork,
+  findWorkByTrackSha,
+  updateWork,
+  type WorkDifficulty,
+  type WorkRecord,
+  type WorkUpdateInput,
+} from './rdb'
 import { removeWorkObjects, replaceWorkObject, uploadWorkObject } from './storage'
 import { sha256Hex, sumBytes } from './workFiles'
 
@@ -8,6 +15,8 @@ export type SubmitWorkInput = {
   title: string
   authorDisplay: string
   description: string | null
+  /** 谱面难度（从 maidata.txt 解析），作品墙卡片要展示 */
+  difficulties: WorkDifficulty[] | null
   termsVersion: string
   track: File
   chart: File
@@ -84,6 +93,7 @@ export async function submitWork(input: SubmitWorkInput): Promise<string> {
       thumbPath: thumb ? paths.thumb : null,
       totalBytes: sumBytes({ track, chart, bg }),
       termsVersion: input.termsVersion,
+      difficulties: input.difficulties,
     })
 
     return workId
@@ -97,6 +107,8 @@ export type UpdateWorkInput = {
   work: WorkRecord
   title: string
   description: string | null
+  /** 换了谱面才传新的难度；undefined 表示不动库里已有的 */
+  difficulties?: WorkDifficulty[] | null
   /** 只传要替换的文件；null 表示保留原文件 */
   track: File | null
   chart: File | null
@@ -119,6 +131,7 @@ export async function updateWorkSubmission(input: UpdateWorkInput): Promise<void
     title: input.title,
     description: input.description,
   }
+  if (input.difficulties !== undefined) patch.difficulties = input.difficulties
   const freshPaths: string[] = []
   let stalePath: string | null = null
   let replaced = false

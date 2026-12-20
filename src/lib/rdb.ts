@@ -26,6 +26,12 @@ export type EventRecord = {
   created_at: string
 }
 
+/** 谱面难度（来自 maidata.txt 的 &lv_N，落在 works.difficulties） */
+export type WorkDifficulty = {
+  index: number
+  level: string
+}
+
 /** 作品墙卡片只需要这些字段。 */
 export type WorkCard = {
   id: string
@@ -33,6 +39,7 @@ export type WorkCard = {
   author_display: string
   thumb_path: string | null
   bg_path: string
+  difficulties: WorkDifficulty[] | null
   created_at: string
 }
 
@@ -54,6 +61,7 @@ export type WorkRecord = {
   thumb_path: string | null
   total_bytes: number
   description: string | null
+  difficulties: WorkDifficulty[] | null
   status: 'published' | 'hidden' | 'removed'
   removed_reason: string | null
   terms_version: string
@@ -233,7 +241,7 @@ export async function getEventById(id: string): Promise<EventRecord | null> {
 export async function listWorks(eventId: string): Promise<WorkCard[]> {
   const { data, error } = (await client()
     .from('works')
-    .select('id,title,author_display,thumb_path,bg_path,created_at')
+    .select('id,title,author_display,thumb_path,bg_path,difficulties,created_at')
     .eq('event_id', eventId)
     .eq('status', 'published')
     .order('created_at', { ascending: false })
@@ -288,6 +296,7 @@ export type NewWorkInput = {
   thumbPath: string | null
   totalBytes: number
   termsVersion: string
+  difficulties: WorkDifficulty[] | null
 }
 
 /**
@@ -316,6 +325,7 @@ export async function createWork(input: NewWorkInput): Promise<void> {
       description: input.description,
       status: 'published',
       terms_version: input.termsVersion,
+      difficulties: input.difficulties,
     })) as Result<unknown>
 
   if (error) {
@@ -343,6 +353,7 @@ export type WorkUpdateInput = {
   bgMime?: string
   thumbPath?: string | null
   totalBytes?: number
+  difficulties?: WorkDifficulty[] | null
 }
 
 /**
@@ -364,6 +375,7 @@ export async function updateWork(id: string, patch: WorkUpdateInput): Promise<vo
     ['bgMime', 'bg_mime'],
     ['thumbPath', 'thumb_path'],
     ['totalBytes', 'total_bytes'],
+    ['difficulties', 'difficulties'],
   ]
   for (const [key, column] of map) {
     if (patch[key] !== undefined) row[column] = patch[key]
@@ -384,6 +396,21 @@ export async function updateWork(id: string, patch: WorkUpdateInput): Promise<vo
     }
     throw toError('修改作品', error)
   }
+}
+
+/**
+ * 老作品的一次性回填：详情页解析完 maidata.txt 后，库里还没有难度就顺手写一次。
+ * RPC 只在 works.difficulties IS NULL 时生效，写完后再调用是空操作。
+ */
+export async function syncWorkDifficulties(
+  workId: string,
+  difficulties: WorkDifficulty[],
+): Promise<void> {
+  const { error } = await client().rpc('sync_work_difficulties', {
+    p_work_id: workId,
+    p_difficulties: difficulties,
+  })
+  if (error) throw toError('同步作品难度', error)
 }
 
 /** 是否已报名某届活动。 */

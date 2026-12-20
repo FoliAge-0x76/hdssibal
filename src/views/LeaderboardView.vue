@@ -145,24 +145,26 @@ watch(slug, (value) => void load(value))
             </p>
           </div>
           <div class="leaderboard__score">
-            <span
-              class="star-row"
-              :class="`star-row--${starTier(item.avg_score)}`"
-              aria-hidden="true"
-            >
-              <span v-for="star in MAX_STARS" :key="star" class="star"
-                ><span
-                  class="star-fill"
-                  :style="{ width: `${starFill(item.avg_score, star) * 100}%` }"
-                  >✦</span
-                >✦</span
+            <div class="leaderboard__score-line">
+              <span
+                class="star-row"
+                :class="`star-row--${starTier(item.avg_score)}`"
+                aria-hidden="true"
               >
-            </span>
-            <strong
-              class="leaderboard__avg"
-              :class="`leaderboard__avg--${starTier(item.avg_score)}`"
-            >{{ item.avg_score.toFixed(2) }}</strong>
-            <span class="leaderboard__unit">/ {{ MAX_POINTS }}</span>
+                <span v-for="star in MAX_STARS" :key="star" class="star"
+                  ><span
+                    class="star-fill"
+                    :style="{ width: `${starFill(item.avg_score, star) * 100}%` }"
+                    >✦</span
+                  >✦</span
+                >
+              </span>
+              <strong
+                class="leaderboard__avg"
+                :class="`leaderboard__avg--${starTier(item.avg_score)}`"
+              >{{ item.avg_score.toFixed(2) }}</strong>
+              <span class="leaderboard__unit">/ {{ MAX_POINTS }}</span>
+            </div>
             <span class="leaderboard__count">{{ item.rating_count }} 人评分</span>
           </div>
         </li>

@@ -5,7 +5,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useNowClock } from '@/composables/useNowClock'
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
 import { deriveEventState } from '@/lib/eventStatus'
-import { parseMaidata, type MaidataMeta } from '@/lib/maidata'
+import { parseMaidata, pickDifficultyLevels, type MaidataMeta } from '@/lib/maidata'
 import {
   getEventBySlug,
   isRegistered,
@@ -49,6 +49,8 @@ const chartMeta = ref<MaidataMeta | null>(null)
 const chartTitle = computed(() => (chartMeta.value?.title ?? '').trim())
 /** works.title 有 2–60 字的库约束，超长曲名截断保存（完整曲名仍在 maidata.txt / 详情页展示） */
 const titleForSubmit = computed(() => chartTitle.value.slice(0, 60))
+/** 谱面难度落库，作品墙卡片要展示 */
+const chartDifficulties = computed(() => pickDifficultyLevels(chartMeta.value))
 
 const files = ref<Record<WorkFileRole, File | null>>({ track: null, chart: null, bg: null })
 const fileErrors = ref<Record<WorkFileRole, string | null>>({ track: null, chart: null, bg: null })
@@ -187,6 +189,7 @@ async function onSubmit(): Promise<void> {
       // 非无名战用 GitHub 用户名；无名战不记作者署名
       authorDisplay: anonymousEvent.value ? '' : session.displayName,
       description: description.value.trim() || null,
+      difficulties: chartDifficulties.value,
       termsVersion: TERMS_VERSION,
       track,
       chart,

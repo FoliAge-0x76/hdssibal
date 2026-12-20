@@ -348,6 +348,16 @@ function formatDate(value: string): string {
             <span v-else>{{ work.title.slice(0, 1) }}</span>
           </RouterLink>
           <div class="work-card__info">
+            <p v-if="work.difficulties?.length" class="work-card__diffs">
+              <span
+                v-for="item in work.difficulties"
+                :key="item.index"
+                class="diff-box diff-box--sm"
+                :class="`diff-box--${item.index}`"
+              >
+                {{ item.level }}
+              </span>
+            </p>
             <h3 class="work-card__title">
               <RouterLink :to="`/works/${work.id}`">{{ work.title }}</RouterLink>
             </h3>

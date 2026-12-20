@@ -5,7 +5,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useNowClock } from '@/composables/useNowClock'
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
 import { deriveEventState } from '@/lib/eventStatus'
-import { parseMaidata, type MaidataMeta } from '@/lib/maidata'
+import { parseMaidata, pickDifficultyLevels, type MaidataMeta } from '@/lib/maidata'
 import { getEventById, getWorkById, type EventRecord, type WorkRecord } from '@/lib/rdb'
 import { updateWorkSubmission } from '@/lib/submission'
 import {
@@ -150,6 +150,8 @@ async function onSubmit(): Promise<void> {
       work: work.value,
       title: titleForSave.value,
       description: description.value.trim() || null,
+      // 换了谱面才更新难度；没换就不动库里已有的
+      difficulties: files.value.chart ? pickDifficultyLevels(chartMeta.value) : undefined,
       track: files.value.track,
       chart: files.value.chart,
       bg: files.value.bg,

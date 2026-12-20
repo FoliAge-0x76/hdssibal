@@ -27,6 +27,18 @@ export type MaidataMeta = {
 
 const DIFFICULTY_NAMES = ['Basic', 'Advanced', 'Expert', 'Master', 'Re:MASTER']
 
+export type ChartDifficultyLevel = { index: number; level: string }
+
+/** 只保留有等级的难度，供 works.difficulties 落库与作品墙卡片展示。 */
+export function pickDifficultyLevels(
+  meta: MaidataMeta | null | undefined,
+): ChartDifficultyLevel[] | null {
+  const items = (meta?.difficulties ?? [])
+    .filter((item) => item.level)
+    .map((item) => ({ index: item.index, level: item.level }))
+  return items.length ? items : null
+}
+
 export function difficultyName(index: number): string {
   return DIFFICULTY_NAMES[index - 1] ?? `难度 ${index}`
 }

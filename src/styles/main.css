@@ -1041,6 +1041,13 @@ section + section {
   color: #fff;
 }
 
+.work-card__diffs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin: 0 0 0.3rem;
+}
+
 .work-card__title {
   margin: 0;
   font-size: 0.95rem;
@@ -1315,6 +1322,15 @@ section + section {
 .diff-box--1 {
   background: #3fcf78;
   color: #052e16;
+}
+
+/* 作品墙卡片上的迷你难度块 */
+.diff-box--sm {
+  min-width: 1.35rem;
+  height: 1.1rem;
+  padding: 0 0.3rem;
+  border-radius: 0.25rem;
+  font-size: 0.66rem;
 }
 
 .diff-box--2 {
@@ -1679,11 +1695,18 @@ section + section {
   font-size: 0.85rem;
 }
 
+/* 分数（星级 + 数值 + /12）与评分人数分两行，整体右对齐 */
 .leaderboard__score {
+  display: grid;
+  gap: 0.1rem;
+  justify-items: end;
+}
+
+.leaderboard__score-line {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.5rem;
-  align-items: center;
+  gap: 0.15rem 0.45rem;
+  align-items: baseline;
   justify-content: flex-end;
 }
 
