@@ -53,6 +53,12 @@ const rulesHtml = computed(() =>
   event.value?.rules_md ? renderMarkdown(event.value.rules_md) : '',
 )
 
+const bannerStyle = computed(() =>
+  event.value?.cover_url
+    ? { backgroundImage: `url("${event.value.cover_url}")` }
+    : undefined,
+)
+
 const isOwner = computed(
   () => Boolean(session.userId) && event.value?.owner_id === session.userId,
 )
@@ -181,49 +187,55 @@ function formatDate(value: string): string {
 
   <template v-else-if="event && state">
     <section class="event-hero">
-      <img
-        v-if="event.cover_url"
-        class="event-hero__cover"
-        :src="event.cover_url"
-        :alt="`${event.title} 封面`"
-      />
-      <p class="hero__eyebrow">Event</p>
-      <h1 class="hero__title">{{ event.title }}</h1>
-      <p v-if="event.subtitle" class="hero__lead">{{ event.subtitle }}</p>
-
-      <div class="event-hero__status">
-        <span class="event-state" :class="`event-state--${state.tone}`">{{ state.badge }}</span>
-        <span class="badge">{{ competitionLabel(event.competition_type) }}</span>
-        <span class="badge">{{ formatLabel(event.format) }}</span>
-        <span v-if="event.is_invitational" class="badge">邀请赛</span>
-        <span v-if="event.review_status !== 'published'" class="badge">
-          审核状态：{{ event.review_status }}
+      <div
+        class="event-hero__banner"
+        :class="{ 'event-hero__banner--empty': !event.cover_url }"
+        :style="bannerStyle"
+      >
+        <span v-if="!event.cover_url" class="event-hero__banner-hint">
+          还没有设置活动封面
         </span>
       </div>
 
-      <div v-if="canManage" class="action-row">
-        <RouterLink class="btn btn--white" :to="`/events/${event.slug}/edit`">
-          <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 20h9" />
-            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-          </svg>
-          申请修改
-        </RouterLink>
-        <button class="btn btn--red" type="button" :disabled="busy" @click="requestDelete">
-          <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 6h18" />
-            <path d="M8 6V4h8v2" />
-            <path d="M19 6l-1 14H6L5 6" />
-            <path d="M10 11v6M14 11v6" />
-          </svg>
-          申请删除
-        </button>
-      </div>
+      <div class="event-hero__body">
+        <p class="hero__eyebrow">Event</p>
+        <h1 class="hero__title">{{ event.title }}</h1>
+        <p v-if="event.subtitle" class="hero__lead">{{ event.subtitle }}</p>
 
-      <p v-if="pendingRequest" class="notice" role="status">
-        你有一条待审核的{{ pendingRequest.kind === 'delete' ? '删除' : '修改' }}申请，站点管理员
-        通过后才会生效。
-      </p>
+        <div class="event-hero__status">
+          <span class="event-state" :class="`event-state--${state.tone}`">{{ state.badge }}</span>
+          <span class="badge">{{ competitionLabel(event.competition_type) }}</span>
+          <span class="badge">{{ formatLabel(event.format) }}</span>
+          <span v-if="event.is_invitational" class="badge">邀请赛</span>
+          <span v-if="event.review_status !== 'published'" class="badge">
+            审核状态：{{ event.review_status }}
+          </span>
+        </div>
+
+        <div v-if="canManage" class="action-row">
+          <RouterLink class="btn btn--white" :to="`/events/${event.slug}/edit`">
+            <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+            申请修改
+          </RouterLink>
+          <button class="btn btn--red" type="button" :disabled="busy" @click="requestDelete">
+            <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 6h18" />
+              <path d="M8 6V4h8v2" />
+              <path d="M19 6l-1 14H6L5 6" />
+              <path d="M10 11v6M14 11v6" />
+            </svg>
+            申请删除
+          </button>
+        </div>
+
+        <p v-if="pendingRequest" class="notice" role="status">
+          你有一条待审核的{{ pendingRequest.kind === 'delete' ? '删除' : '修改' }}申请，站点管理员
+          通过后才会生效。
+        </p>
+      </div>
     </section>
 
     <section v-if="rulesHtml" class="panel" aria-labelledby="rules-title">

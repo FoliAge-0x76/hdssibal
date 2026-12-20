@@ -777,20 +777,17 @@ section + section {
 
 /* ------------------------------------------------------------- 活动会场页 */
 
+/* 封面作为通栏 banner（通栏与背景图样式见「页面顶部通栏 banner」） */
 .event-hero {
-  display: grid;
-  gap: 0.6rem;
-  max-width: 46rem;
   margin-bottom: 1.5rem;
 }
 
-.event-hero__cover {
-  width: 100%;
-  max-height: 20rem;
-  margin-bottom: 0.25rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  object-fit: cover;
+.event-hero__body {
+  display: grid;
+  gap: 0.6rem;
+  max-width: var(--maxw);
+  margin-inline: auto;
+  padding: 1.25rem var(--wrap-pad) 0;
 }
 
 .invite-list {
@@ -1618,12 +1615,13 @@ section + section {
   font-weight: 600;
 }
 
-/* --------------------------------------------------------------- 个人主页 */
+/* --------------------------------------------------- 页面顶部通栏 banner */
 /*
- * 个人信息区不画边框；背景图通栏铺满页面顶部（无圆角、紧贴页头下方），
- * 信息内容仍对齐到页面栅格。
+ * 个人主页（背景图）与活动会场（封面）共用：图像突破内容栏、通栏铺满页面顶部，
+ * 无圆角、上沿紧贴页头，图像下方接各自的内容区。
  */
-.profile-header {
+.profile-header,
+.event-hero {
   margin-top: calc(-1 * var(--page-pad));
   /* 窄屏时 .wrap 已经等于可视宽度，只需抵消它的内边距（用 100vw 会把滚动条算进去导致左右差几像素） */
   margin-inline: calc(-1 * var(--wrap-pad));
@@ -1631,12 +1629,14 @@ section + section {
 
 /* 宽屏时 .wrap 居中且封顶，才需要按视口宽度通栏 */
 @media (min-width: 1140px) {
-  .profile-header {
+  .profile-header,
+  .event-hero {
     margin-inline: calc(50% - 50vw);
   }
 }
 
-.profile-header__banner {
+.profile-header__banner,
+.event-hero__banner {
   display: grid;
   place-items: center;
   height: clamp(11rem, 24vw, 20rem);
@@ -1645,15 +1645,22 @@ section + section {
   background-size: cover;
 }
 
-.profile-header__banner--empty {
+.profile-header__banner--empty,
+.event-hero__banner--empty {
   background: linear-gradient(135deg, var(--accent-soft), var(--surface));
 }
 
-.profile-header__banner-hint {
+.profile-header__banner-hint,
+.event-hero__banner-hint {
   color: var(--text-muted);
   font-size: 0.85rem;
 }
 
+/* --------------------------------------------------------------- 个人主页 */
+/*
+ * 个人信息区不画边框；背景图通栏铺满页面顶部（无圆角、紧贴页头下方），
+ * 信息内容仍对齐到页面栅格。
+ */
 .profile-header__body {
   display: flex;
   flex-wrap: wrap;
