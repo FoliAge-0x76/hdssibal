@@ -215,6 +215,17 @@ export async function listEvents(): Promise<EventRecord[]> {
   return data ?? []
 }
 
+/** 控制台：全部活动（含未上架 / 已下架的），用于作品管理、结果导出等筛选。 */
+export async function listAllEvents(): Promise<EventRecord[]> {
+  const { data, error } = (await client()
+    .from('events')
+    .select(EVENT_COLUMNS)
+    .order('submit_closes_at', { ascending: false })) as Result<EventRecord[]>
+
+  if (error) throw toError('读取活动列表', error)
+  return data ?? []
+}
+
 export async function getEventBySlug(slug: string): Promise<EventRecord | null> {
   const { data, error } = (await client()
     .from('events')
@@ -787,4 +798,154 @@ export async function rejectEventRequest(requestId: string, note: string): Promi
   })
 
   if (error) throw toError('驳回申请', error)
+}
+
+/* ------------------------------------------------------------------ 控制台 */
+
+/** 控制台：作品（管理员 RLS 可读全部状态）。 */
+export type AdminWork = {
+  id: string
+  event_id: string
+  user_id: string
+  title: string
+  author_display: string
+  status: WorkRecord['status']
+  removed_reason: string | null
+  total_bytes: number
+  track_path: string
+  chart_path: string
+  bg_path: string
+  thumb_path: string | null
+  created_at: string
+  profiles: { display_name: string; github_login: string | null } | null
+}
+
+export async function listAdminWorks(eventId?: string | null): Promise<AdminWork[]> {
+  const base = client()
+    .from('works')
+    .select(
+      'id,event_id,user_id,title,author_display,status,removed_reason,total_bytes,track_path,chart_path,bg_path,thumb_path,created_at,profiles(display_name,github_login)',
+    )
+  const scoped = eventId ? base.eq('event_id', eventId) : base
+  const { data, error } = (await scoped
+    .order('created_at', { ascending: false })
+    .limit(200)) as Result<AdminWork[]>
+
+  if (error) throw toError('读取作品列表', error)
+  return data ?? []
+}
+
+/** 控制台：下架 / 恢复上架 / 删除作品（RPC 内校验管理员并写审计日志）。 */
+export async function adminSetWorkStatus(
+  workId: string,
+  status: WorkRecord['status'],
+  reason?: string,
+): Promise<void> {
+  const trimmed = reason?.trim() ?? ''
+  const { error } = await client().rpc('admin_set_work_status', {
+    p_work_id: workId,
+    p_status: status,
+    p_reason: trimmed ? trimmed : null,
+  })
+
+  if (error) throw toError('更新作品状态', error)
+}
+
+/** 控制台：评论（含被隐藏的，管理员 RLS 可见）。 */
+export type AdminComment = {
+  id: string
+  work_id: string
+  user_id: string
+  body: string
+  hidden: boolean
+  created_at: string
+  profiles: { display_name: string; github_login: string | null } | null
+}
+
+export async function listAdminComments(limit = 100): Promise<AdminComment[]> {
+  const { data, error } = (await client()
+    .from('comments')
+    .select('id,work_id,user_id,body,hidden,created_at,profiles(display_name,github_login)')
+    .order('created_at', { ascending: false })
+    .limit(limit)) as Result<AdminComment[]>
+
+  if (error) throw toError('读取评论列表', error)
+  return data ?? []
+}
+
+/** 控制台：隐藏 / 取消隐藏 / 删除评论（RPC 内校验管理员并写审计日志）。 */
+export async function adminModerateComment(
+  commentId: string,
+  action: 'hide' | 'unhide' | 'delete',
+  reason?: string,
+): Promise<void> {
+  const trimmed = reason?.trim() ?? ''
+  const { error } = await client().rpc('admin_moderate_comment', {
+    p_comment_id: commentId,
+    p_action: action,
+    p_reason: trimmed ? trimmed : null,
+  })
+
+  if (error) throw toError('处理评论', error)
+}
+
+/** 控制台：用户档案（含角色）。 */
+export type AdminProfile = {
+  id: string
+  display_name: string
+  github_login: string | null
+  avatar_url: string | null
+  role: 'user' | 'admin'
+  created_at: string
+}
+
+export async function listAdminProfiles(): Promise<AdminProfile[]> {
+  const { data, error } = (await client()
+    .from('profiles')
+    .select('id,display_name,github_login,avatar_url,role,created_at')
+    .order('created_at', { ascending: true })
+    .limit(500)) as Result<AdminProfile[]>
+
+  if (error) throw toError('读取用户列表', error)
+  return data ?? []
+}
+
+/** 控制台：授予 / 撤销管理员（RPC 内校验管理员、禁止改自己并写审计日志）。 */
+export async function adminSetRole(
+  userId: string,
+  role: 'user' | 'admin',
+  reason?: string,
+): Promise<void> {
+  const trimmed = reason?.trim() ?? ''
+  const { error } = await client().rpc('admin_set_role', {
+    p_user_id: userId,
+    p_role: role,
+    p_reason: trimmed ? trimmed : null,
+  })
+
+  if (error) throw toError('修改角色', error)
+}
+
+/** 控制台：审计日志（管理员 RLS 可读）。 */
+export type AuditLogRecord = {
+  id: string
+  actor_id: string | null
+  action: string
+  target_type: string | null
+  target_id: string | null
+  details: unknown
+  reason: string | null
+  created_at: string
+  profiles: { display_name: string; github_login: string | null } | null
+}
+
+export async function listAuditLogs(limit = 60): Promise<AuditLogRecord[]> {
+  const { data, error } = (await client()
+    .from('audit_logs')
+    .select('id,actor_id,action,target_type,target_id,details,reason,created_at,profiles(display_name,github_login)')
+    .order('created_at', { ascending: false })
+    .limit(limit)) as Result<AuditLogRecord[]>
+
+  if (error) throw toError('读取审计日志', error)
+  return data ?? []
 }

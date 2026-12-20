@@ -1347,6 +1347,150 @@ section + section {
   object-fit: cover;
 }
 
+/* 控制台：功能分页 */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs__tab {
+  padding: 0.4rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.tabs__tab:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.tabs__tab--active {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* 控制台：筛选条与统计 */
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.admin-toolbar__field {
+  flex: 0 1 14rem;
+  margin-bottom: 0;
+}
+
+.admin-toolbar__field--grow {
+  flex: 1 1 16rem;
+}
+
+.admin-summary {
+  margin: 0 0 1rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.admin-inline-toggle {
+  margin-bottom: 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.admin-comment-body {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 0.92rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 控制台：用户行 */
+.admin-user {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.admin-user__avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface);
+  object-fit: cover;
+}
+
+.admin-user__avatar--empty {
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.admin-user__name {
+  margin: 0 0 0.15rem;
+}
+
+/* 控制台：导出预览表 */
+.admin-table-wrap {
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.admin-table th {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+
+.admin-export-actions .btn {
+  margin-top: 0.75rem;
+}
+
+.admin-code {
+  padding: 0.05rem 0.35rem;
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 0.78rem;
+  word-break: break-all;
+}
+
+.admin-audit-details {
+  font-size: 0.8rem;
+  word-break: break-word;
+}
+
 .event-hero__status {
   display: flex;
   flex-wrap: wrap;

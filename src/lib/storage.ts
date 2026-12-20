@@ -172,6 +172,18 @@ export async function removeWorkObjects(paths: string[]): Promise<void> {
 }
 
 /**
+ * 控制台删除作品时清理三件套 / 缩略图。
+ * 与 removeWorkObjects 不同，失败会抛出，让控制台明确提示管理员再试一次。
+ */
+export async function purgeWorkObjects(paths: string[]): Promise<void> {
+  const targets = paths.filter(Boolean)
+  if (!targets.length) return
+
+  const { error } = await bucket(WORKS_BUCKET).remove(targets)
+  if (error) throw new Error(`清理作品文件失败：${error.message ?? '未知错误'}`)
+}
+
+/**
  * 三件套下载链接。works 桶是私有的，只对登录用户签发带签名的临时地址，
  * 默认 1 小时过期。
  */

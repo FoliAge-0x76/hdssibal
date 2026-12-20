@@ -9,8 +9,10 @@ import {
   type EventRecord,
   type Registrant,
 } from '@/lib/rdb'
+import { useSessionStore } from '@/stores/session'
 
 const route = useRoute()
+const session = useSessionStore()
 
 const event = ref<EventRecord | null>(null)
 const registrants = ref<Registrant[]>([])
@@ -96,6 +98,9 @@ function formatDate(value: string): string {
           <span v-else class="registrant__avatar registrant__avatar--empty" aria-hidden="true"></span>
           <span class="registrant__name">
             {{ item.profiles?.display_name ?? item.profiles?.github_login ?? '匿名选手' }}
+          </span>
+          <span v-if="session.isAdmin && item.profiles?.github_login" class="registrant__time">
+            @{{ item.profiles.github_login }}
           </span>
           <span class="registrant__time">{{ formatDate(item.created_at) }}</span>
         </li>

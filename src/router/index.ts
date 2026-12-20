@@ -79,7 +79,7 @@ const router = createRouter({
     {
       path: '/admin',
       name: 'admin',
-      component: () => import('@/views/AdminReviewsView.vue'),
+      component: () => import('@/views/AdminConsoleView.vue'),
     },
     {
       path: '/admin/reviews',
