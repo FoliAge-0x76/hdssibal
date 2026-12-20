@@ -1316,6 +1316,7 @@ section + section {
   font-size: 0.92rem;
   font-weight: 800;
   line-height: 1;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 

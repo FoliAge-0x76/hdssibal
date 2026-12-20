@@ -6,7 +6,7 @@ import { zipSync, type Zippable } from 'fflate'
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
 import { useNowClock } from '@/composables/useNowClock'
 import { deriveEventState } from '@/lib/eventStatus'
-import { parseMaidata, pickDifficultyLevels, type MaidataMeta } from '@/lib/maidata'
+import { difficultyLabel, parseMaidata, pickDifficultyLevels, type MaidataMeta } from '@/lib/maidata'
 import {
   getEventById,
   getProfile,
@@ -433,7 +433,11 @@ function formatDate(value: string): string {
                 :class="`diff-box--${item.index}`"
                 :title="`${item.name}${item.level ? ' ' + item.level : ''}`"
               >
-                {{ item.level || item.name.slice(0, 1) }}
+                {{
+                  item.level
+                    ? difficultyLabel(item.index, item.level, meta.difficulties.length)
+                    : item.name.slice(0, 1)
+                }}
               </span>
             </dd>
           </div>

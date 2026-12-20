@@ -29,6 +29,14 @@ const DIFFICULTY_NAMES = ['Basic', 'Advanced', 'Expert', 'Master', 'Re:MASTER']
 
 export type ChartDifficultyLevel = { index: number; level: string }
 
+/**
+ * 难度色块上的文案：难度分类数 ≤ 2 个时带上难度名称（如「Re:MASTER 14」），
+ * 3 个及以上只显示等级数字（省地方，颜色已代表难度）。
+ */
+export function difficultyLabel(index: number, level: string, total: number): string {
+  return total <= 2 ? `${difficultyName(index)} ${level}`.trim() : level
+}
+
 /** 只保留有等级的难度，供 works.difficulties 落库与作品墙卡片展示。 */
 export function pickDifficultyLevels(
   meta: MaidataMeta | null | undefined,

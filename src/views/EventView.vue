@@ -6,6 +6,7 @@ import { useNowClock } from '@/composables/useNowClock'
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
 import { buildTimeline, deriveEventState, formatRemaining } from '@/lib/eventStatus'
 import { competitionLabel, formatLabel } from '@/lib/eventOptions'
+import { difficultyLabel } from '@/lib/maidata'
 import { renderMarkdown } from '@/lib/markdown'
 import {
   getEventBySlug,
@@ -355,7 +356,7 @@ function formatDate(value: string): string {
                 class="diff-box diff-box--sm"
                 :class="`diff-box--${item.index}`"
               >
-                {{ item.level }}
+                {{ difficultyLabel(item.index, item.level, work.difficulties.length) }}
               </span>
             </p>
             <h3 class="work-card__title">
