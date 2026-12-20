@@ -23,13 +23,13 @@
 | 数据 | PostgreSQL + 行级安全（RLS） | **权限最终由数据库判定** |
 | 文档渲染 | markdown-it | 活动规则等富文本 |
 | 托管 | Cloudflare Pages | 推送到 `main` 即自动构建部署 |
-| 邮件 | Resend | 事务性邮件，FR-8 阶段才需要 |
+| 定时任务 | CloudBase 云函数 `works-audit` + 定时触发器 | 每周 Storage 对账与孤儿文件清理（`cloudfunctions/works-audit/`） |
 
 **架构红线（改代码时必须守住）**
 
 1. **前端只持有公开密钥**（`VITE_CLOUDBASE_PUBLISHABLE_KEY`）。CloudBase API Key（service_role 等价物）绝不进入前端产物。
 2. **权限判定写在数据库 RLS 里**，前端隐藏按钮只是体验优化，不构成权限。
-3. **投稿三件套由平台托管**（`track.mp3` + `maidata.txt` + `bg.png`/`bg.jpg`），存于 Storage；路径与权限见 REQUIREMENTS 8.9、17.13。
+3. **投稿三件套由平台托管**（`track.mp3` + `maidata.txt` + `bg.png`/`bg.jpg`），存于 Storage；路径与权限见 REQUIREMENTS 8.8、17.13。
 4. **三件套合计 ≤ 10 MB**，文件名固定；校验必须前端、后端、数据库三层都在，不能只靠前端。
 5. **文件访问必须走 storage 适配层**，不要在组件里直接 import CloudBase 存储 SDK —— 后续要能无痛切到 Cloudflare R2（见 REQUIREMENTS 12.8）。
 
@@ -45,7 +45,6 @@
 | 权限 | 仓库写权限 | ✅ | 找维护人邀请加入 | 推送分支 |
 | 权限 | CloudBase 环境成员 | ⬜ 视分工 | 找维护人在腾讯云 CAM / 云开发控制台邀请 | 改表结构与 RLS |
 | 账号 | Cloudflare | ⬜ 部署相关才需要 | dash.cloudflare.com | 静态托管 |
-| 账号 | Resend | ⬜ FR-8 前无需 | resend.com | 事务性邮件 |
 
 > **不要自行新建 CloudBase 环境**。开发统一共用同一个开发环境；自建环境会导致表结构与 RLS 策略分叉，且没有种子数据。个人可以先用免费体验版练手，但不要接入仓库配置。
 
@@ -313,6 +312,22 @@ npm run format:check # 只检查格式，CI 用这个
 - **没配 `.env.local` 时**：页头登录按钮置灰，正文顶部显示「后端尚未配置」提示；静态页面仍可正常浏览，不会白屏。
 - **SPA 回退**：`public/_redirects` 里写了 `/* /index.html 200`，用于让 Cloudflare Pages 把未知路径回退到 `index.html`。**删掉它会导致所有深层链接失效**（直接访问 `/about` 或在 `/about` 刷新得到 404）；新增路由不需要改它。
 
+### 5.3 云函数 `works-audit`（每周存储巡检）
+
+源码在 [`cloudfunctions/works-audit/`](../cloudfunctions/works-audit/index.js)，**前端构建不涉及它**（`vite build` 只打包 `src/`）。
+
+| 配置 | 值 |
+|---|---|
+| 运行环境 | SCF / Nodejs20.19 / 256 MB / 超时 60 s |
+| 入口 | `index.main` |
+| 触发器 | 定时 `weekly-audit`，7 段 cron `0 0 3 * * 1 *`（每周一 03:00） |
+| 环境变量 | `TCB_ENV_ID`、`AUDIT_API_KEY`、`AUDIT_BUCKET`（默认 `works`）、`ORPHAN_GRACE_HOURS`（默认 24）、`ALERT_TOTAL_BYTES`（默认 10 GiB）、`DRY_RUN`（true 时只报告） |
+
+- **`AUDIT_API_KEY` 是 CloudBase API Key（service_role，绕过 RLS），只放在云函数环境变量里**，绝不进前端或仓库（与红线 1 同一条）。
+- 改完源码怎么上线：把 `cloudfunctions/works-audit/` 打包成 zip → 用 `getFunctionUploadUrl` 拿上传地址 → PUT 上去 → `updateFunctionCode` 带 `code`（或用控制台上传）。用 MCP 时三步都在两个工具里：`queryFunctions(action="getFunctionUploadUrl")` → PUT → `manageFunctions(action="updateFunctionCode")`。
+- 想立刻跑一次：控制台「云函数 → works-audit → 测试」，或 MCP `manageFunctions(action="invokeFunction", functionName="works-audit", params={})`；结果在控制台「存储巡检」页签（数据在 `public.storage_audits`，只有管理员能读）。
+- 只报告不删对象：把 `DRY_RUN` 设为 `true`。
+
 ---
 
 ## 6. 协作规范
@@ -410,13 +425,14 @@ npm run format:check # 只检查格式，CI 用这个
 
 ## 8. 当前进度与待补项（**开工前请先看这节**）
 
-项目处于 **M0–M5 已完成，M6 准备就绪、尚未开工**。脚手架、GitHub 登录、活动列表与会场页、活动申请审核、报名、投稿三件套（含投稿期内的编辑与删除）、评分与排行榜、作品墙分页与排序、控制台管理后台（六页签 + 审计日志）都已跑通，工程侧也有 ESLint / Prettier 与 CI；三身份回归与「申请删除」端到端已用 SQL 事务回滚跑过（矩阵见 REQUIREMENTS 12.4）。剩下的是：
+项目处于 **M0–M6 已完成，M7（打磨）与上线待做**。脚手架、GitHub 登录、活动列表与会场页、活动申请审核、报名、投稿三件套（含投稿期内的编辑与删除）、评分与排行榜、作品墙分页与排序、评论长楼层折叠、往届归档页（`/archive`）、控制台管理后台（七页签，含存储巡检）都已跑通；每周的 Storage 对账与孤儿文件清理由云函数 `works-audit` 跑（部署与验证记录见 REQUIREMENTS 10.6）；工程侧有 ESLint / Prettier 与 CI。邮件通知已按需求方要求从需求列表移除（REQUIREMENTS 6.9）。剩下的是：
 
 | 待补项 | 影响 |
 |---|---|
-| M6 增强 | 邮件通知（投稿成功 / 截止前提醒 / 结果公布，首选 Resend）+ 云函数定时任务（存储对账与孤儿文件巡检，见 REQUIREMENTS 10.6 / 12.8）都还没做 |
 | 真实登录态回归 | 三身份矩阵是 SQL 模拟（`set local role` + `request.jwt.claims`），上线前要在浏览器里用真实 GitHub 登录再走一遍 |
+| M7 打磨 | SEO 元信息、LCP、空/错状态收尾、深浅主题一致性 |
 | 静态站部署与备案 | 尚未部署到线上，也没绑域名（见 REQUIREMENTS 12.9、10.3） |
+| 遗留 schema 清理 | `public.notifications` 表与 `profiles.notify_email` 列（邮件需求移除后不再使用）需在 CloudBase 控制台手工 DROP，见 0016 注释 |
 
 > 本节列的是「**已知的、有意的缺口**」。每补齐一项就删掉对应行。
 > 具体待办与验收标准见仓库根的 [`TODO.md`](../TODO.md)，里程碑见 [`REQUIREMENTS.md`](./REQUIREMENTS.md) 第 13 章。

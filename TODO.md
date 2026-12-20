@@ -95,18 +95,18 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 - [x] 投稿期内删除自己的作品（`deleteWorkSubmission()`：先删 `works` 行再清理三件套与缩略图；入口在 `/me` 我的作品卡片与作品详情页，均走站内确认弹窗）
 - [x] 作品墙分页与排序切换（`event_work_wall` RPC 见 `db/migrations/0014_work_wall.sql`；会场页「最新投稿 / 评分最高」切换 + 「加载更多（还剩 N 件）」+ 卡片平均分角标，每页 24 件）
 - [x] 主页「往届赛果」入口：最近 3 届已结束活动（作品数 + 冠军作品与均分 + 看榜单 / 回会场），与「我要投稿」行动号召一起补上，并去掉过期的「会场正在搭建中」面板
-- [ ] 存储用量与出网监控 + R2 切换预案（阈值见 REQUIREMENTS 12.8）
-- [x] 管理后台（`/admin` 六页签：活动审核 / 作品管理 / 评论管理 / 角色管理 / 结果导出 / 审计日志；下架、删除并清理文件、角色授予、审计留痕，见 `db/migrations/0013_admin_console.sql`）
+- [x] 存储用量与出网监控 + R2 切换预案（阈值见 REQUIREMENTS 12.8）—— 占用侧由云函数 `works-audit` 每周巡检（见下）并写 `storage_audits`；出网量仍在云开发控制台用量页看；R2 仅作极端流量备选（11.3）
+- [x] 管理后台（`/admin` 七页签：活动审核 / 作品管理 / 评论管理 / 角色管理 / 结果导出 / 审计日志 / 存储巡检；下架、删除并清理文件、角色授予、审计留痕，见 `db/migrations/0013_admin_console.sql`；巡检见 `0016_storage_audit.sql`）
 - [x] 删除类操作统一站内确认弹窗（`ConfirmDialog.vue`，见 NFR-A.6）
 - [x] 按 v1.2 更新 Mermaid 图（E-R 图去掉 `link_domains`；投稿时序图与投稿表单图改为三件套）
 - [x] ESLint + Prettier 配置（`eslint.config.js`、`.prettierrc.json`，`npm run lint` / `npm run format:check`）
 - [x] CI：GitHub Actions 自动跑 `lint`、`format:check`、`typecheck` 与 `build`（`.github/workflows/ci.yml`）
+- [x] 云函数 + 定时任务：`works-audit`（SCF / Nodejs20.19，定时触发器 `weekly-audit` 每周一 03:00）—— 对比 `works` 桶与 `works` 表路径、清理超过 24h 宽限期的无主对象、报告缺失对象、统计总占用并在超阈值时告警，结果写 `storage_audits`（REQUIREMENTS 10.6、12.8；源码 `cloudfunctions/works-audit/`）
+- [x] 往届归档页 `/archive`：所有已结束活动按结束时间倒序（举办期间 / 作品数 / 冠军作品与均分 / 看榜单 / 回会场）；主页「往届赛果」与 `/events` 已结束分区都链到它
+- [ ] 邮件通知 —— **已按需求方要求从需求列表移除**（2026-12-20，REQUIREMENTS 6.9）；原 `notifications` 表与 `profiles.notify_email` 列待控制台手工 DROP（见 `db/migrations/0016_storage_audit.sql` 注释）
 
-### 3.1 还没做的（M6 / M7 与上线）
+### 3.1 还没做的（M7 与上线）
 
-- [ ] 邮件通知 3 类（投稿成功 / 截止前提醒 / 结果公布）——需要先定邮件服务（REQUIREMENTS 11.3 首选 Resend）
-- [ ] 云函数 + 定时任务：存储对账与孤儿文件巡检（REQUIREMENTS 10.6、12.8）
-- [ ] 往届归档页（可选增强）：`/events` 的「已结束」分区 + 主页「往届赛果」已经能翻查往届作品与榜单，是否再做一个独立归档页待定
 - [ ] 上线前用**真实 GitHub 登录态**把三身份回归清单在浏览器里再走一遍（当前是 SQL 模拟）
 - [ ] 视觉与可访问性打磨（M7）：SEO 元信息、LCP、深/浅主题一致性
 - [ ] 部署上线：静态托管 + 自定义域名 + ICP 备案（REQUIREMENTS 12.9、10.3）
