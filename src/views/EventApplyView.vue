@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import ImageCropDialog from '@/components/ImageCropDialog.vue'
 import { useSessionStore } from '@/stores/session'
 import { COMPETITION_TYPES, EVENT_FORMATS, fromLocalInput, slugify, toLocalInput } from '@/lib/eventOptions'
 import { renderMarkdown } from '@/lib/markdown'
@@ -13,7 +14,7 @@ import {
   type EventRequestPayload,
   type EventRequestKind,
 } from '@/lib/rdb'
-import { uploadEventCover, validateCover } from '@/lib/storage'
+import { uploadEventCover, validateCover, validateCoverType } from '@/lib/storage'
 
 const route = useRoute()
 const router = useRouter()
@@ -81,6 +82,24 @@ const canSubmit = computed(
     !uploading.value,
 )
 
+/** 选好 / 拖入图片后先进入裁剪对话框，确认 16:9 裁剪结果才真正上传 */
+const cropSrc = ref<string | null>(null)
+const cropFileName = ref('cover.webp')
+
+function openCrop(file: File): void {
+  coverError.value = validateCoverType(file)
+  if (coverError.value) return
+
+  if (cropSrc.value) URL.revokeObjectURL(cropSrc.value)
+  cropSrc.value = URL.createObjectURL(file)
+  cropFileName.value = `${file.name.replace(/\.[^.]+$/, '') || 'cover'}.webp`
+}
+
+function closeCrop(): void {
+  if (cropSrc.value) URL.revokeObjectURL(cropSrc.value)
+  cropSrc.value = null
+}
+
 async function uploadCoverFile(file: File): Promise<void> {
   coverError.value = validateCover(file)
   if (coverError.value) return
@@ -95,21 +114,26 @@ async function uploadCoverFile(file: File): Promise<void> {
   }
 }
 
-async function onCoverChange(event: Event): Promise<void> {
+async function onCropConfirm(file: File): Promise<void> {
+  closeCrop()
+  await uploadCoverFile(file)
+}
+
+function onCoverChange(event: Event): void {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (file) await uploadCoverFile(file)
+  if (file) openCrop(file)
 }
 
-async function onCoverDrop(event: DragEvent): Promise<void> {
+function onCoverDrop(event: DragEvent): void {
   dragActive.value = false
   const file = event.dataTransfer?.files?.[0]
   if (!file) {
     coverError.value = '没有读到拖入的文件，请再试一次'
     return
   }
-  await uploadCoverFile(file)
+  openCrop(file)
 }
 
 function onCoverDragLeave(event: DragEvent): void {
@@ -389,4 +413,12 @@ onMounted(async () => {
       </div>
     </section>
   </form>
+
+  <ImageCropDialog
+    v-if="cropSrc"
+    :src="cropSrc"
+    :file-name="cropFileName"
+    @confirm="onCropConfirm"
+    @cancel="closeCrop"
+  />
 </template>

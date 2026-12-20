@@ -59,10 +59,16 @@ function bucket(name: string): StorageFileApi {
   return app.storage.from(name)
 }
 
-export function validateCover(file: File): string | null {
+export function validateCoverType(file: File): string | null {
   if (!ALLOWED_COVER_TYPES.includes(file.type)) {
     return '封面需为 PNG / JPG / WebP'
   }
+  return null
+}
+
+export function validateCover(file: File): string | null {
+  const typeError = validateCoverType(file)
+  if (typeError) return typeError
   if (file.size > MAX_COVER_BYTES) {
     return `封面 ${(file.size / 1024 / 1024).toFixed(1)} MB，超过 2 MB，请压缩后再上传`
   }
