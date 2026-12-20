@@ -62,6 +62,11 @@ const router = createRouter({
       component: () => import('@/views/EditWorkView.vue'),
     },
     {
+      path: '/me',
+      name: 'me',
+      component: () => import('@/views/MeView.vue'),
+    },
+    {
       path: '/me/ratings',
       name: 'my-ratings',
       component: () => import('@/views/MyRatingsView.vue'),
@@ -75,6 +80,11 @@ const router = createRouter({
       path: '/about',
       name: 'about',
       component: () => import('@/views/AboutView.vue'),
+    },
+    {
+      path: '/docs',
+      name: 'docs',
+      component: () => import('@/views/DocsView.vue'),
     },
     {
       path: '/:pathMatch(.*)*',
