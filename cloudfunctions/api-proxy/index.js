@@ -135,16 +135,35 @@ exports.main = async (event) => {
     }
   }
 
-  const text = await upstream.text()
   const responseHeaders = { ...cors }
   upstream.headers.forEach((value, key) => {
     if (!DROP_RESPONSE_HEADERS.has(key.toLowerCase())) responseHeaders[key] = value
   })
 
+  const contentType = (upstream.headers.get('content-type') || '').toLowerCase()
+  const isText =
+    !contentType ||
+    contentType.startsWith('text/') ||
+    contentType.includes('json') ||
+    contentType.includes('xml') ||
+    contentType.includes('javascript')
+
+  if (isText) {
+    return {
+      isBase64Encoded: false,
+      statusCode: upstream.status,
+      headers: responseHeaders,
+      body: await upstream.text(),
+    }
+  }
+
+  // 二进制（mp3 / png / webp …）：SCF 的返回值必须是字符串，用 base64 传回去。
+  // ⚠️ SCF 事件/返回有约 6 MB 上限，所以单文件超过 4 MB 时走代理会失败（见 DEVELOPMENT 5.4）。
+  const buffer = Buffer.from(await upstream.arrayBuffer())
   return {
-    isBase64Encoded: false,
+    isBase64Encoded: true,
     statusCode: upstream.status,
     headers: responseHeaders,
-    body: text,
+    body: buffer.toString('base64'),
   }
 }

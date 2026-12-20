@@ -184,6 +184,18 @@ export async function purgeWorkObjects(paths: string[]): Promise<void> {
 }
 
 /**
+ * 前端域名不在 CloudBase 安全来源白名单里时（体验版加不了），签名地址被浏览器 fetch 会被 CORS 拦。
+ * 设置了 VITE_API_PROXY 就把签名地址的域名换成代理网关，由云函数 api-proxy 转发（见 DEVELOPMENT 5.4）。
+ * 只用于会被 fetch 的三件套地址；缩略图、封面走 `<img>`，不需要 CORS。
+ */
+function viaProxy(url: string): string {
+  const proxy = import.meta.env.VITE_API_PROXY?.trim()
+  if (!proxy) return url
+  const host = proxy.replace(/^https?:\/\//, '').replace(/\/+$/, '')
+  return url.replace(/^https?:\/\/[^/]+/, `https://${host}`)
+}
+
+/**
  * 三件套下载链接。works 桶是私有的，只对登录用户签发带签名的临时地址，
  * 默认 1 小时过期。
  */
@@ -196,7 +208,7 @@ export async function createWorkDownloadUrl(
     download: filename,
   })
   if (error || !data) throw new Error(error?.message ?? '生成下载链接失败')
-  return data.fullSignedURL
+  return viaProxy(data.fullSignedURL)
 }
 
 /** 缩略图签名有效期：7 天。缩略图是展示用的小图，长有效期换来可缓存、少签名。 */
