@@ -146,11 +146,6 @@ watch(() => session.userId, () => void load())
 </script>
 
 <template>
-  <section class="hero">
-    <p class="hero__eyebrow">Profile</p>
-    <h1 class="hero__title">我的主页</h1>
-  </section>
-
   <p v-if="error" class="notice notice--error" role="status">{{ error }}</p>
   <p v-else-if="session.initializing" class="notice" role="status">正在确认登录状态…</p>
 

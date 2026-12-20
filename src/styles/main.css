@@ -362,8 +362,11 @@ a {
 /* ------------------------------------------------------------------- 主体 */
 
 .site-main {
+  --page-pad: clamp(2rem, 6vw, 4rem);
   flex: 1;
-  padding-block: clamp(2rem, 6vw, 4rem);
+  padding-block: var(--page-pad);
+  /* 让页面里的通栏元素（如个人主页背景图）可以突破 .wrap 而不出现横向滚动条 */
+  overflow-x: clip;
 }
 
 /* 顶部提示条：登录失败或后端未配置时说明原因，避免「点了没反应」 */
@@ -1613,18 +1616,19 @@ section + section {
 }
 
 /* --------------------------------------------------------------- 个人主页 */
-/* 个人信息区不画边框：只有背景图本身是一个圆角图块，其余内容直接放在页面底色上 */
+/*
+ * 个人信息区不画边框；背景图通栏铺满页面顶部（无圆角、紧贴页头下方），
+ * 信息内容仍对齐到页面栅格。
+ */
 .profile-header {
-  overflow: visible;
+  margin-top: calc(-1 * var(--page-pad));
+  margin-inline: calc(50% - 50vw);
 }
 
 .profile-header__banner {
   display: grid;
   place-items: center;
-  height: clamp(7.5rem, 16vw, 12.5rem);
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  height: clamp(11rem, 24vw, 20rem);
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
@@ -1644,7 +1648,9 @@ section + section {
   flex-wrap: wrap;
   gap: 0.75rem 1rem;
   align-items: center;
-  padding: 1rem clamp(1.1rem, 3vw, 1.75rem) clamp(1.1rem, 3vw, 1.75rem);
+  max-width: var(--maxw);
+  margin-inline: auto;
+  padding: 1rem clamp(1rem, 4vw, 2rem) 0;
 }
 
 .profile-header__avatar {
