@@ -52,9 +52,10 @@ const countdownLabel = computed(
 
       <p v-if="event.subtitle" class="event-card__summary">{{ event.subtitle }}</p>
 
-      <p v-if="remaining" class="event-card__countdown">{{ countdownLabel }} {{ remaining }}</p>
-
-      <RouterLink class="event-card__cta" :to="`/events/${event.slug}`">进入会场</RouterLink>
+      <p v-if="remaining" class="event-card__countdown">
+        <span class="event-card__countdown-label">{{ countdownLabel }}</span>
+        <span class="event-card__countdown-value">{{ remaining }}</span>
+      </p>
     </div>
   </article>
 </template>

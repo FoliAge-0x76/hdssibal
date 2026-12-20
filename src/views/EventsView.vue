@@ -52,7 +52,6 @@ onMounted(async () => {
   <section class="hero">
     <p class="hero__eyebrow">Events</p>
     <h1 class="hero__title">活动列表</h1>
-    <p class="hero__lead">进行中的比赛在最上方，已结束的活动归档在下方，可随时翻查。</p>
 
     <div class="action-row">
       <RouterLink v-if="session.user" class="btn" to="/events/new">申请创建活动</RouterLink>
@@ -69,8 +68,6 @@ onMounted(async () => {
         活动审核
       </RouterLink>
     </div>
-
-    <p class="hero__note">申请提交后由站点管理员审核，通过后才会出现在列表。</p>
   </section>
 
   <p v-if="error" class="notice notice--error" role="status">{{ error }}</p>
