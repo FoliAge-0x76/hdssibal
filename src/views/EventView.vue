@@ -373,13 +373,13 @@ function formatDate(value: string): string {
     </div>
 
     <section v-if="event.is_invitational" class="panel" aria-labelledby="invite-title">
-      <h2 id="invite-title" class="panel__title">受邀账号</h2>
+      <h2 id="invite-title" class="panel__title">受邀选手 UID</h2>
       <p v-if="event.invite_accounts.length" class="invite-list">
         <span v-for="account in event.invite_accounts" :key="account" class="badge">
           {{ account }}
         </span>
       </p>
-      <p v-else class="panel__text">尚未填写受邀账号。</p>
+      <p v-else class="panel__text">尚未填写受邀选手 UID。</p>
     </section>
 
     <section aria-labelledby="wall-title">

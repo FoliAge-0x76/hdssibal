@@ -48,6 +48,8 @@ const form = ref({
 const showPreview = ref(false)
 const previewHtml = computed(() => (form.value.rulesMd ? renderMarkdown(form.value.rulesMd) : ''))
 
+const dragActive = ref(false)
+
 const inviteAccounts = computed(() =>
   form.value.inviteText
     .split(/[\n,，;；]/)
@@ -79,28 +81,9 @@ const canSubmit = computed(
     !uploading.value,
 )
 
-function missingHints(): string[] {
-  const hints: string[] = []
-  const title = form.value.title.trim()
-  if (title.length < 2 || title.length > 60) hints.push('活动标题需为 2–60 字')
-  if (!form.value.coverUrl) hints.push('请上传活动封面')
-  if (!timeOrderValid.value) hints.push('五个时间点必须按顺序填写')
-  if (form.value.isInvitational && inviteAccounts.value.length === 0) {
-    hints.push('邀请赛需填写至少一个受邀账号')
-  }
-  return hints
-}
-
-async function onCoverChange(event: Event): Promise<void> {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
-
+async function uploadCoverFile(file: File): Promise<void> {
   coverError.value = validateCover(file)
-  if (coverError.value) {
-    input.value = ''
-    return
-  }
+  if (coverError.value) return
 
   uploading.value = true
   try {
@@ -110,6 +93,29 @@ async function onCoverChange(event: Event): Promise<void> {
   } finally {
     uploading.value = false
   }
+}
+
+async function onCoverChange(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (file) await uploadCoverFile(file)
+}
+
+async function onCoverDrop(event: DragEvent): Promise<void> {
+  dragActive.value = false
+  const file = event.dataTransfer?.files?.[0]
+  if (!file) {
+    coverError.value = '没有读到拖入的文件，请再试一次'
+    return
+  }
+  await uploadCoverFile(file)
+}
+
+function onCoverDragLeave(event: DragEvent): void {
+  const next = event.relatedTarget as Node | null
+  if (next && (event.currentTarget as HTMLElement).contains(next)) return
+  dragActive.value = false
 }
 
 async function onSubmit(): Promise<void> {
@@ -200,9 +206,6 @@ onMounted(async () => {
   <section class="hero">
     <p class="hero__eyebrow">{{ isEdit ? 'Edit Request' : 'New Event' }}</p>
     <h1 class="hero__title">{{ isEdit ? '申请修改活动' : '申请创建活动' }}</h1>
-    <p class="hero__lead">
-      提交后由站点管理员审核，<strong>通过后才会出现在活动列表</strong>。审核期间的改动不会影响线上内容。
-    </p>
   </section>
 
   <p v-if="error" class="notice notice--error" role="status">{{ error }}</p>
@@ -227,19 +230,30 @@ onMounted(async () => {
 
       <div class="field">
         <span class="field__label">活动封面 <em>*</em></span>
-        <div class="cover-upload">
-          <img v-if="form.coverUrl" class="cover-upload__preview" :src="form.coverUrl" alt="活动封面预览" />
-          <div v-else class="cover-upload__placeholder">建议 16:9 · PNG / JPG / WebP · ≤ 2 MB</div>
-        </div>
-        <input type="file" accept="image/png,image/jpeg,image/webp" @change="onCoverChange" />
-        <label class="field">
-          <span class="field__label">或直接填写图片地址</span>
+        <label
+          class="cover-drop"
+          :class="{ 'cover-drop--active': dragActive }"
+          @dragenter.prevent="dragActive = true"
+          @dragover.prevent="dragActive = true"
+          @dragleave="onCoverDragLeave"
+          @drop.prevent="onCoverDrop"
+        >
           <input
-            v-model.trim="form.coverUrl"
-            class="field__input"
-            type="url"
-            placeholder="https://…/cover.png"
+            class="cover-drop__input"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            aria-label="上传活动封面"
+            @change="onCoverChange"
           />
+          <img
+            v-if="form.coverUrl"
+            class="cover-drop__preview"
+            :src="form.coverUrl"
+            alt="活动封面预览"
+          />
+          <span v-else class="cover-drop__placeholder">
+            点击选择图片，或把图片拖进这个框（16:9 · PNG / JPG / WebP · ≤ 2 MB）
+          </span>
         </label>
         <span v-if="uploading" class="field__hint">正在上传…</span>
         <span v-if="coverError" class="field__error">{{ coverError }}</span>
@@ -305,8 +319,8 @@ onMounted(async () => {
         </select>
       </label>
 
-      <fieldset class="field">
-        <legend class="field__label">赛制形式</legend>
+      <div class="field" role="radiogroup" aria-labelledby="format-label">
+        <span id="format-label" class="field__label">赛制形式</span>
         <div class="radio-list">
           <label v-for="item in EVENT_FORMATS" :key="item.value" class="radio-list__item">
             <input v-model="form.format" type="radio" :value="item.value" />
@@ -316,7 +330,7 @@ onMounted(async () => {
             </span>
           </label>
         </div>
-      </fieldset>
+      </div>
 
       <label class="field field--inline">
         <input v-model="form.isInvitational" type="checkbox" />
@@ -324,26 +338,20 @@ onMounted(async () => {
       </label>
 
       <label v-if="form.isInvitational" class="field">
-        <span class="field__label">受邀账号名单 <em>*</em></span>
+        <span class="field__label">受邀选手 UID <em>*</em></span>
         <textarea
           v-model="form.inviteText"
           class="field__input field__input--area"
           rows="5"
-          placeholder="每行一个 GitHub 用户名，也可以用逗号分隔"
+          placeholder="每行一个本站用户 UID，也可以用逗号分隔"
         ></textarea>
-        <span class="field__hint">已识别 {{ inviteAccounts.length }} 个账号</span>
+        <span class="field__hint">已识别 {{ inviteAccounts.length }} 个 UID</span>
       </label>
     </section>
 
     <section class="panel">
       <h2 class="panel__title">提交</h2>
       <p class="panel__text">提交后状态为「待审核」，站点管理员通过后才会出现在活动列表。</p>
-      <ul v-if="missingHints().length" class="state-list">
-        <li v-for="hint in missingHints()" :key="hint">
-          <span class="badge">待补</span>
-          <span>{{ hint }}</span>
-        </li>
-      </ul>
       <div class="action-row">
         <button class="btn" type="submit" :disabled="!canSubmit">
           {{ submitting ? '提交中…' : isEdit ? '提交修改申请' : '提交创建申请' }}

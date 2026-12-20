@@ -147,7 +147,7 @@ watch(
         </dl>
 
         <p v-if="request.payload.is_invitational" class="panel__text">
-          受邀账号：{{ (request.payload.invite_accounts ?? []).join('、') || '（未填写）' }}
+          受邀选手 UID：{{ (request.payload.invite_accounts ?? []).join('、') || '（未填写）' }}
         </p>
 
         <img

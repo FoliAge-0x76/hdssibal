@@ -917,6 +917,10 @@ section + section {
   align-items: center;
 }
 
+.field--inline input {
+  margin: 0;
+}
+
 .field-grid {
   display: grid;
   gap: 0.75rem 1rem;
@@ -939,37 +943,69 @@ section + section {
   cursor: pointer;
 }
 
+/* 单选圆点与首行文字对齐，而不是被浏览器默认外边距推歪 */
+.radio-list__item input {
+  flex: none;
+  margin: 0.2rem 0 0;
+}
+
 .radio-list__item small {
   display: block;
   color: var(--text-muted);
   font-size: 0.8rem;
 }
 
-.cover-upload {
-  margin-bottom: 0.4rem;
-}
-
-.cover-upload__preview {
+/* 活动封面：整个框就是投放区，点击选图 / 把图片拖进框都能上传 */
+.cover-drop {
+  position: relative;
   display: block;
   width: 100%;
   max-width: 24rem;
-  aspect-ratio: 16 / 9;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  object-fit: cover;
-}
-
-.cover-upload__placeholder {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  max-width: 24rem;
+  overflow: hidden;
   aspect-ratio: 16 / 9;
   border: 1px dashed var(--border);
   border-radius: var(--radius);
   background: var(--surface);
+  cursor: pointer;
+}
+
+.cover-drop:hover,
+.cover-drop:focus-within {
+  border-color: var(--accent);
+}
+
+.cover-drop--active {
+  border-color: var(--accent);
+  border-style: solid;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* 输入框铺满整个框并隐藏，点击框即触发选图；键盘仍可 Tab 聚焦 */
+.cover-drop__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.cover-drop__preview {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.cover-drop__placeholder {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 0.75rem;
   color: var(--text-muted);
   font-size: 0.85rem;
+  text-align: center;
 }
 
 /* 审核队列 */
