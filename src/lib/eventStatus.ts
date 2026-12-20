@@ -46,6 +46,29 @@ export function formatRemaining(endsAt: string | null, now: number): string {
   return `${minutes} 分 ${seconds} 秒`
 }
 
+/**
+ * 分钟级「剩余」时长：`3 天 4 小时 12 分` / `2 小时 5 分`（不带秒，为 0 的中间级省略）。
+ * 已到点或没有截止时间返回空串（调用方显示「已结束」）。
+ */
+export function formatRemainingToMinute(endsAt: string | null, now: number): string {
+  if (!endsAt) return ''
+
+  const diff = toTime(endsAt) - now
+  if (diff <= 0) return ''
+
+  const totalMinutes = Math.ceil(diff / (60 * 1000))
+  const days = Math.floor(totalMinutes / (24 * 60))
+  const hours = Math.floor((totalMinutes % (24 * 60)) / 60)
+  const minutes = totalMinutes % 60
+  const parts: string[] = []
+
+  if (days > 0) parts.push(`${days} 天`)
+  if (hours > 0) parts.push(`${hours} 小时`)
+  if (minutes > 0 || parts.length === 0) parts.push(`${minutes} 分`)
+
+  return parts.join(' ')
+}
+
 export function deriveEventState(event: EventTimestamps, now = Date.now()): EventState {
   const signupOpens = toTime(event.signup_opens_at)
   const submitOpens = toTime(event.submit_opens_at)

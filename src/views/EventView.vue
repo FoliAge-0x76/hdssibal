@@ -4,7 +4,7 @@ import { RouterLink, useRoute } from 'vue-router'
 
 import { useNowClock } from '@/composables/useNowClock'
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
-import { buildTimeline, deriveEventState, formatRemaining } from '@/lib/eventStatus'
+import { buildTimeline, deriveEventState, formatRemainingToMinute } from '@/lib/eventStatus'
 import { competitionLabel, formatLabel } from '@/lib/eventOptions'
 import { difficultyLabel } from '@/lib/maidata'
 import { renderMarkdown } from '@/lib/markdown'
@@ -41,7 +41,7 @@ const slug = computed(() => String(route.params.slug ?? ''))
 
 const state = computed(() => (event.value ? deriveEventState(event.value, now.value) : null))
 const remaining = computed(() =>
-  state.value ? formatRemaining(state.value.endsAt, now.value) : '',
+  state.value ? formatRemainingToMinute(state.value.endsAt, now.value) : '',
 )
 const timeline = computed(() => (event.value ? buildTimeline(event.value, now.value) : []))
 const rulesHtml = computed(() =>
@@ -209,39 +209,46 @@ function formatDate(value: string): string {
       </p>
     </section>
 
-    <section class="panel event-schedule" aria-labelledby="countdown-title">
-      <div class="event-schedule__grid">
-        <div class="event-schedule__main">
-          <h2 id="countdown-title" class="panel__title">当前阶段倒计时</h2>
-          <p class="countdown" :class="`countdown--${state.tone}`">{{ remaining || '—' }}</p>
+    <div class="event-overview">
+      <section class="panel event-stage" aria-label="当前阶段">
+        <p class="event-stage__count">
+          <template v-if="remaining">
+            <span class="event-stage__prefix">{{ state.badge }} · 剩余</span>
+            <span class="countdown" :class="`countdown--${state.tone}`">{{ remaining }}</span>
+          </template>
+          <template v-else>
+            <span class="event-stage__prefix">当前阶段</span>
+            <span class="countdown countdown--done">{{ state.badge }}</span>
+          </template>
+        </p>
 
-          <h3 class="event-schedule__subtitle">时间轴</h3>
-          <ol class="timeline">
-            <li
-              v-for="step in timeline"
-              :key="step.label"
-              class="timeline__item"
-              :class="`timeline__item--${step.state}`"
-            >
-              <span class="timeline__dot" aria-hidden="true"></span>
-              <div class="timeline__body">
-                <p class="timeline__label">{{ step.label }}</p>
-                <p class="timeline__time">{{ formatDate(step.at) }}</p>
-              </div>
-            </li>
-          </ol>
-        </div>
+        <ol class="timeline">
+          <li
+            v-for="step in timeline"
+            :key="step.label"
+            class="timeline__item"
+            :class="`timeline__item--${step.state}`"
+          >
+            <span class="timeline__dot" aria-hidden="true"></span>
+            <div class="timeline__body">
+              <p class="timeline__label">{{ step.label }}</p>
+              <p class="timeline__time">{{ formatDate(step.at) }}</p>
+            </div>
+          </li>
+        </ol>
+      </section>
 
-        <aside class="event-schedule__registrants" aria-labelledby="registrants-preview-title">
+      <aside class="panel event-registrants" aria-labelledby="registrants-preview-title">
+        <div class="event-registrants__inner">
           <RouterLink
             id="registrants-preview-title"
-            class="event-schedule__registrants-title"
+            class="event-registrants__title"
             :to="`/events/${event.slug}/registrants`"
           >
             已报名（{{ registrants.length }}）<span aria-hidden="true"> ›</span>
           </RouterLink>
 
-          <div class="event-schedule__registrants-body">
+          <div class="event-registrants__body">
             <ul v-if="registrants.length" class="registrant-preview">
               <li v-for="item in registrants" :key="item.user_id" class="registrant">
                 <img
@@ -263,9 +270,9 @@ function formatDate(value: string): string {
             </ul>
             <p v-else class="panel__text">还没有人报名。</p>
           </div>
-        </aside>
-      </div>
-    </section>
+        </div>
+      </aside>
+    </div>
 
     <section v-if="event.is_invitational" class="panel" aria-labelledby="invite-title">
       <h2 id="invite-title" class="panel__title">受邀账号</h2>
