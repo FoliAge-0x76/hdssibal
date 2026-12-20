@@ -110,10 +110,11 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 - [x] 上线前用**真实 GitHub 登录态**把三身份回归清单在浏览器里再走一遍（2026-12-20 用 KuroLeaf 账号实测，记录见 REQUIREMENTS 12.4）
 - [x] 主催直接编辑活动（`/events/:slug/edit` 保存即生效，`db/migrations/0017_event_direct_edit.sql`：`events_update_owner` + `trg_events_guard_owner_update`）；**该届有第一件投稿后 `competition_type` / `format` 锁定**（`trg_events_format_lock` + `event_work_count`），编辑页赛制卡片只读并提示。见 REQUIREMENTS FR-6.1.2、FR-6.1.2.1、17.17
 - [x] M7 打磨：SEO 元信息（`src/lib/seo.ts`：每路由独立 title / description / OpenGraph / Twitter Card / canonical + `public/robots.txt`）、LCP（活动封面与主页背景预加载 `preloadImage`、作品封面 `fetchpriority="high"`）、深浅主题逐页核对、`AbortSignal.timeout(3000)` 让 GitHub 头像兜底查询不再卡住登录初始化
-- [x] 部署上线（GitHub Pages，免 ICP 备案）：`.github/workflows/deploy.yml` 在 push `main` 时构建并发布到 `https://foliage-0x76.github.io/hdssibal/`（`base: /hdssibal/` + 构建期复制 `404.html` 做深链回退，见 DEVELOPMENT 5.4）
+- [x] 部署上线（GitHub Pages，免 ICP 备案）：`.github/workflows/deploy.yml` 在 push `main` 时构建并发布；`base: /` + 构建期复制 `404.html` 做深链回退（见 DEVELOPMENT 5.4）
+- [ ] 绑自有域名 `hdssibal.top`（免备案）：仓库 `public/CNAME` 已写、workflow `VITE_BASE=/`、api-proxy `ALLOWED_ORIGINS` 已加 `https://hdssibal.top`；待人工：① 阿里云 DNS 加 apex 4 条 A（185.199.108–111.153）+ `www` CNAME → `foliage-0x76.github.io` ② GitHub Settings → Pages → Custom domain 填 `hdssibal.top` 并勾 Enforce HTTPS ③ 线上 GitHub OAuth App 的两个 URL 改成 `https://hdssibal.top/`
 - [x] CORS 过渡方案：体验版加不了安全域名 → 新增云函数 `api-proxy`（`cloudfunctions/api-proxy/`）+ HTTP 网关路由（`…-1306999884.ap-shanghai.app.tcloudbase.com` 的 `/` → SCF api-proxy），前端构建注入 `VITE_API_PROXY`，`cloudbase.ts` 用 `registerEndPointWithKey` 改端点；本地预览已验通 rdb / storage / GitHub 登录全链路（2026-12-20）
 - [x] 线上登录：GitHub OAuth App 回调改为 `https://foliage-0x76.github.io/hdssibal/`（用默认 `github` 身份源）；2026-12-20 实测线上用 KuroLeaf 走完 GitHub 授权 → 会话建立 → `/admin` 七页签（存储巡检 3 条真实记录）→ `/me`（站点管理员 + 5 件作品带修改/删除）→ 作品详情（曲目作者/难度/BPM 元信息、三件套经代理下载 200）
 - [x] 本地 dev 登录：dev OAuth App（回调 `http://localhost:5173/`）的凭据已配进 CloudBase 额外身份源 `github-dev`（控制台加不了第二个 GitHub，走 `manageAppAuth addProvider`），`.env.local` 设了 `VITE_AUTH_PROVIDER=github-dev`；本地点登录已能跳到 GitHub 授权页（client_id 为 dev App、回调 localhost）
 - [ ] （可选）本地首次用 `github-dev` 登录后核对 `profiles` 是否新建了一条（provider 不同 → 可能是新 uid、role=user），不是管理员的话在控制台把它设回 admin；另 `github-dev` 的 `AutoSignUpWithProviderUser` / `ReuseUserId` 是 API 默认值，按需在控制台调
 - [ ] ⚠️ api-proxy 的单文件上限约 4 MB（SCF 6 MB 事件/返回 + base64）：等出现 4 MB 以上的 mp3 时要升级个人版加安全域名，退役代理
-- [ ] 环境升到个人版后可退役 api-proxy（把 `foliage-0x76.github.io` 加进安全来源、删 workflow 的 `VITE_API_PROXY`、删路由与云函数）
+- [ ] 环境升到个人版后可退役 api-proxy（把 `hdssibal.top` 加进安全来源、删 workflow 的 `VITE_API_PROXY`、删路由与云函数）

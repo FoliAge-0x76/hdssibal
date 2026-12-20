@@ -37,11 +37,11 @@ jobs:
           VITE_CLOUDBASE_PUBLISHABLE_KEY: eyJhbGciOiJSUzI1NiIsImtpZCI6IjQyOTQwM2E1LTVlNzctNGEzZC1iODUyLTMwNGQ4Nzk1MDE2NyJ9.eyJpc3MiOiJodHRwczovL2hkdXNzaWJhbC1odWItZDRneHVuNm9yZDg4NTE3ZTguYXAtc2hhbmdoYWkudGNiLWFwaS50ZW5jZW50Y2xvdWRhcGkuY29tIiwic3ViIjoiYW5vbiIsImF1ZCI6ImhkdXNzaWJhbC1odWItZDRneHVuNm9yZDg4NTE3ZTgiLCJleHAiOjQwOTg0MDAyMDcsImlhdCI6MTc5NDcxNzAwNywibm9uY2UiOiIyeGgtM003OFRVMlhXa29SRTV4TVVBIiwiYXRfaGFzaCI6IjJ4aC0zTTc4VFUyWFdrb1JFNXhNVUEiLCJuYW1lIjoiQW5vbnltb3VzIiwic2NvcGUiOiJhbm9ueW1vdXMiLCJwcm9qZWN0X2lkIjoiaGR1c3NpYmFsLWh1Yi1kNGd4dW42b3JkODg1MTdlOCIsIm1ldGEiOnsicGxhdGZvcm0iOiJQdWJsaXNoYWJsZUtleSJ9LCJyb2xlIjoiYW5vbiIsImlzX2Fub255bW91cyI6dHJ1ZSwiYXBwX21ldGFkYXRhIjp7InByb3ZpZGVyIjoiYW5vbnltb3VzIiwicHJvdmlkZXJzIjpbImFub255bW91cyJdfSwidXNlcl9tZXRhZGF0YSI6eyJuYW1lIjoiQW5vbnltb3VzIn0sInVzZXJfdHlwZSI6IiIsImNsaWVudF90eXBlIjoiY2xpZW50X3VzZXIiLCJpc19zeXN0ZW1fYWRtaW4iOmZhbHNlfQ.eZjZQFaEjA10ZIcQHAZM5yZXXvskVGB1-aLgrCzhpDQVWhj4zsOlZ3dYEXLtb-m5ccsHLVodFbPyoIKJM3UGbOzyEjvt9IjKtYu3WtdooOqMheBlv6gfX5vYaFwJstOMYIUlz-Tlx4qb74KuqTnaOf2CccZkbOGDAH68B_-h-BEjfmna9Fj6SrxVpDBmmqUxvSbOb7JQlDwRfJwCzaEK702BfpQd8iVVqxBaUXFSpdYYM17PbgKNSu5QCrO1CGfYrI1WIOv8XADSY8ndQzmCT-zl1X4TUlpGV9-4agOcJ6xZwpvuPgy18EAoMrjdcH8UpNlwDFajO2tC4F0MlgSl7A
           VITE_CLOUDBASE_COVERS_BUCKET: covers
           VITE_CLOUDBASE_WORKS_BUCKET: works
-          # 身份源用默认的 github（GitHub OAuth App 的回调地址已改成 pages 域名）；
+          # 身份源用默认的 github（GitHub OAuth App 的回调地址已改成 https://hdssibal.top/）；
           # 本地开发若也要登录，另建一个 dev OAuth App + CloudBase 身份源 github-dev，
           # 在 .env.local 里设 VITE_AUTH_PROVIDER=github-dev 即可
-          # 站点在 GitHub Pages 项目页的子路径下
-          VITE_BASE: /hdssibal/
+          # 自有域名根路径（https://hdssibal.top/）；若回到 GitHub Pages 项目页子路径就改成 /hdssibal/
+          VITE_BASE: /
           # 体验版套餐加不了安全域名 → 所有请求经云函数 api-proxy 转发（见 docs/DEVELOPMENT.md 5.4）
           VITE_API_PROXY: https://hdussibal-hub-d4gxun6ord88517e8-1306999884.ap-shanghai.app.tcloudbase.com
 

@@ -6,7 +6,7 @@ import { defineConfig, type Plugin } from 'vite'
 
 /**
  * GitHub Pages 没有「重写 / 回退」能力：把首页复制成 404.html，
- * 这样直接访问或刷新 /hdssibal/events/2026-test 时仍由前端路由接管（HTTP 状态码是 404，页面正常）。
+ * 这样直接访问或刷新 /events/2026-test 时仍由前端路由接管（HTTP 状态码是 404，页面正常）。
  */
 function spaFallback404(): Plugin {
   return {
@@ -19,10 +19,10 @@ function spaFallback404(): Plugin {
   }
 }
 
-export default defineConfig(({ mode }) => ({
-  // GitHub Pages 项目页在子路径 /hdssibal/ 下；本地开发用根路径。
-  // 部署脚本或切换到自有域名时可用 VITE_BASE 覆盖（例如 VITE_BASE=/）。
-  base: process.env.VITE_BASE ?? (mode === 'production' ? '/hdssibal/' : '/'),
+export default defineConfig(() => ({
+  // 站点服务在自有域名根路径（https://hdssibal.top/）。
+  // 如果要回到 GitHub Pages 项目页的子路径（https://<user>.github.io/hdssibal/），用 VITE_BASE=/hdssibal/ 覆盖。
+  base: process.env.VITE_BASE ?? '/',
 
   plugins: [vue(), spaFallback404()],
 
