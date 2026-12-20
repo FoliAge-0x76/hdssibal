@@ -14,13 +14,14 @@ import {
   getEventBySlug,
   listMyRequests,
   listRegistrants,
-  listWorks,
+  listWorkWall,
   registerForEvent,
   submitEventRequest,
   type EventRecord,
   type EventRequest,
   type Registrant,
-  type WorkCard,
+  type WorkWallItem,
+  type WorkWallSort,
 } from '@/lib/rdb'
 import { createWorkThumbUrls } from '@/lib/storage'
 import { useSessionStore } from '@/stores/session'
@@ -30,7 +31,11 @@ const session = useSessionStore()
 const { now } = useNowClock()
 
 const event = ref<EventRecord | null>(null)
-const works = ref<WorkCard[]>([])
+const works = ref<WorkWallItem[]>([])
+const wallSort = ref<WorkWallSort>('new')
+const wallTotal = ref(0)
+const wallBusy = ref(false)
+const wallError = ref<string | null>(null)
 const thumbUrls = ref<Record<string, string>>({})
 const registrants = ref<Registrant[]>([])
 const myRequests = ref<EventRequest[]>([])
@@ -40,6 +45,7 @@ const error = ref<string | null>(cloudbaseConfigError?.message ?? null)
 const busy = ref(false)
 
 const slug = computed(() => String(route.params.slug ?? ''))
+const hasMoreWorks = computed(() => works.value.length < wallTotal.value)
 
 const state = computed(() => (event.value ? deriveEventState(event.value, now.value) : null))
 const remaining = computed(() =>
@@ -89,12 +95,53 @@ const pendingRequest = computed(() =>
   ),
 )
 
+/** 拉一页作品墙并合并缩略图地址（首屏、切换排序、加载更多共用） */
+async function fetchWall(eventId: string, offset = 0): Promise<WorkWallItem[]> {
+  const page = await listWorkWall(eventId, { sort: wallSort.value, offset })
+  wallTotal.value = page.total || wallTotal.value
+  const urls = await createWorkThumbUrls(page.items.map((item) => item.thumb_path ?? ''))
+  thumbUrls.value = { ...thumbUrls.value, ...urls }
+  return page.items
+}
+
+async function loadMoreWorks(): Promise<void> {
+  if (!event.value || wallBusy.value) return
+  wallBusy.value = true
+  wallError.value = null
+  try {
+    const more = await fetchWall(event.value.id, works.value.length)
+    works.value = [...works.value, ...more]
+  } catch (caught) {
+    wallError.value = caught instanceof Error ? caught.message : '加载更多作品失败'
+  } finally {
+    wallBusy.value = false
+  }
+}
+
+async function changeSort(next: WorkWallSort): Promise<void> {
+  if (!event.value || next === wallSort.value || wallBusy.value) return
+  wallSort.value = next
+  wallBusy.value = true
+  wallError.value = null
+  try {
+    works.value = await fetchWall(event.value.id)
+  } catch (caught) {
+    wallError.value = caught instanceof Error ? caught.message : '读取作品墙失败'
+  } finally {
+    wallBusy.value = false
+  }
+}
+
 async function load(currentSlug: string): Promise<void> {
   if (!currentSlug) return
 
   loading.value = true
   notFound.value = false
   error.value = null
+  wallSort.value = 'new'
+  wallTotal.value = 0
+  wallError.value = null
+  thumbUrls.value = {}
 
   if (!isCloudBaseConfigured()) {
     loading.value = false
@@ -112,13 +159,12 @@ async function load(currentSlug: string): Promise<void> {
     }
 
     event.value = found
-    const [workList, registrantList] = await Promise.all([
-      listWorks(found.id),
+    const [wallItems, registrantList] = await Promise.all([
+      fetchWall(found.id),
       listRegistrants(found.id),
     ])
-    works.value = workList
+    works.value = wallItems
     registrants.value = registrantList
-    thumbUrls.value = await createWorkThumbUrls(workList.map((item) => item.thumb_path ?? ''))
 
     if (session.userId) {
       myRequests.value = await listMyRequests(session.userId)
@@ -411,46 +457,86 @@ function formatDate(value: string): string {
     </section>
 
     <section aria-labelledby="wall-title">
-      <h2 id="wall-title" class="section-title">作品墙</h2>
+      <div class="section-head">
+        <h2 id="wall-title" class="section-title">作品墙（{{ wallTotal }}）</h2>
 
-      <div v-if="works.length" class="work-grid">
-        <article v-for="work in works" :key="work.id" class="work-card">
-          <RouterLink
-            class="work-card__cover"
-            :to="`/works/${work.id}`"
-            :aria-label="`${work.title} 详情`"
+        <div v-if="works.length" class="work-wall__sort" role="group" aria-label="作品墙排序">
+          <button
+            class="tabs__tab"
+            :class="{ 'tabs__tab--active': wallSort === 'new' }"
+            type="button"
+            :aria-pressed="wallSort === 'new'"
+            :disabled="wallBusy"
+            @click="changeSort('new')"
           >
-            <img
-              v-if="work.thumb_path && thumbUrls[work.thumb_path]"
-              :src="thumbUrls[work.thumb_path]"
-              :alt="`${work.title} 封面`"
-              loading="lazy"
-            />
-            <span v-else>{{ work.title.slice(0, 1) }}</span>
-          </RouterLink>
-          <div class="work-card__info">
-            <p v-if="work.difficulties?.length" class="work-card__diffs">
-              <span
-                v-for="item in work.difficulties"
-                :key="item.index"
-                class="diff-box diff-box--sm"
-                :class="`diff-box--${item.index}`"
-              >
-                {{ difficultyLabel(item.index, item.level, work.difficulties.length) }}
-              </span>
-            </p>
-            <h3 class="work-card__title">
-              <RouterLink :to="`/works/${work.id}`">{{ work.title }}</RouterLink>
-            </h3>
-            <p
-              v-if="event.format !== 'solo_no_name' && work.author_display"
-              class="work-card__author"
-            >
-              {{ work.author_display }}
-            </p>
-          </div>
-        </article>
+            最新投稿
+          </button>
+          <button
+            class="tabs__tab"
+            :class="{ 'tabs__tab--active': wallSort === 'score' }"
+            type="button"
+            :aria-pressed="wallSort === 'score'"
+            :disabled="wallBusy"
+            @click="changeSort('score')"
+          >
+            评分最高
+          </button>
+        </div>
       </div>
+
+      <p v-if="wallError" class="notice notice--error" role="status">{{ wallError }}</p>
+
+      <template v-if="works.length">
+        <div class="work-grid">
+          <article v-for="work in works" :key="work.id" class="work-card">
+            <RouterLink
+              class="work-card__cover"
+              :to="`/works/${work.id}`"
+              :aria-label="`${work.title} 详情`"
+            >
+              <img
+                v-if="work.thumb_path && thumbUrls[work.thumb_path]"
+                :src="thumbUrls[work.thumb_path]"
+                :alt="`${work.title} 封面`"
+                loading="lazy"
+              />
+              <span v-else>{{ work.title.slice(0, 1) }}</span>
+            </RouterLink>
+
+            <span v-if="work.rating_count > 0" class="work-card__score">
+              ✦ {{ work.avg_score?.toFixed(2) }} · {{ work.rating_count }} 人
+            </span>
+
+            <div class="work-card__info">
+              <p v-if="work.difficulties?.length" class="work-card__diffs">
+                <span
+                  v-for="item in work.difficulties"
+                  :key="item.index"
+                  class="diff-box diff-box--sm"
+                  :class="`diff-box--${item.index}`"
+                >
+                  {{ difficultyLabel(item.index, item.level, work.difficulties.length) }}
+                </span>
+              </p>
+              <h3 class="work-card__title">
+                <RouterLink :to="`/works/${work.id}`">{{ work.title }}</RouterLink>
+              </h3>
+              <p
+                v-if="event.format !== 'solo_no_name' && work.author_display"
+                class="work-card__author"
+              >
+                {{ work.author_display }}
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <div v-if="hasMoreWorks" class="work-wall__more">
+          <button class="btn btn--ghost" type="button" :disabled="wallBusy" @click="loadMoreWorks">
+            {{ wallBusy ? '加载中…' : `加载更多（还剩 ${wallTotal - works.length} 件）` }}
+          </button>
+        </div>
+      </template>
 
       <p v-else class="panel panel--muted panel__text">本届还没有作品，第一个投稿吧。</p>
     </section>

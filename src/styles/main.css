@@ -615,6 +615,71 @@ section + section {
 
 /* ----------------------------------------------------------------- 活动卡 */
 
+/* 主页「往届赛果」：一届一张小卡（届名 + 作品数 + 冠军 + 两个入口） */
+.archive-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.archive {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.archive__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.archive__title a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.archive__title a:hover {
+  color: var(--accent);
+}
+
+.archive__meta {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.archive__champion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.5rem;
+  align-items: baseline;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.archive__champion a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.archive__champion a:hover {
+  text-decoration: underline;
+}
+
+.archive__score {
+  color: var(--star-top);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.archive .action-row {
+  margin-top: auto;
+}
+
 .event-grid {
   display: grid;
   gap: 1rem;
@@ -1883,6 +1948,37 @@ section + section {
   font-weight: 600;
 }
 
+/* 作品墙：卡片右上角的平均分角标（有人评分才显示） */
+.work-card__score {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: rgb(4 8 20 / 78%);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 作品墙：排序切换（复用控制台分页签的 .tabs__tab 外观）与「加载更多」 */
+.work-wall__sort {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.work-wall__sort .tabs__tab:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.work-wall__more {
+  display: flex;
+  justify-content: center;
+}
+
 /* 我的作品：投稿期内卡片下方多出一行「修改 / 删除」，卡片本身仍是 1:1 */
 .work-card-shell {
   display: flex;
@@ -2528,6 +2624,28 @@ section + section {
 
 .comment__score + .comment__text {
   margin-top: 0.3rem;
+}
+
+/* 长楼层折叠（FR-7.3）：留言里的「展开全文 / 收起」与列表底部的「展开其余 N 条」 */
+.comment__more {
+  margin-left: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.comment__more:hover {
+  text-decoration: underline;
+}
+
+.comment-list__more {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 1rem;
 }
 
 .comment-form {

@@ -43,6 +43,21 @@ export type WorkCard = {
   created_at: string
 }
 
+/** 作品墙排序：new = 投稿时间倒序（默认），score = 平均分降序（未评分的排最后） */
+export type WorkWallSort = 'new' | 'score'
+
+/** 作品墙一张卡：卡片字段 + 评分聚合（见 db/migrations/0014_work_wall.sql）。 */
+export type WorkWallItem = WorkCard & {
+  rating_count: number
+  avg_score: number | null
+}
+
+export type WorkWallPage = {
+  items: WorkWallItem[]
+  /** 该届已上架作品总数（翻过最后一页后为空集时回退成 0，调用方保留上一次的值） */
+  total: number
+}
+
 /** 作品完整记录（详情页 / 下载区用）。 */
 export type WorkRecord = {
   id: string
@@ -248,18 +263,41 @@ export async function getEventById(id: string): Promise<EventRecord | null> {
   return data?.[0] ?? null
 }
 
-/** 某届的作品墙（访客可读，RLS 只放行 published）。 */
-export async function listWorks(eventId: string): Promise<WorkCard[]> {
-  const { data, error } = (await client()
-    .from('works')
-    .select('id,title,author_display,thumb_path,bg_path,difficulties,created_at')
-    .eq('event_id', eventId)
-    .eq('status', 'published')
-    .order('created_at', { ascending: false })
-    .limit(48)) as Result<WorkCard[]>
+/** 作品墙一页默认 24 件（REQUIREMENTS 5.3）。 */
+export const WORK_WALL_PAGE_SIZE = 24
 
+/**
+ * 某届的作品墙（分页 + 排序，匿名可读）。
+ * 走 SECURITY DEFINER 的 event_work_wall：评分表只对登录用户开放，
+ * 按平均分排序只能由数据库聚合，函数只吐评分数 / 平均分两个聚合值。
+ */
+export async function listWorkWall(
+  eventId: string,
+  options: { sort?: WorkWallSort; limit?: number; offset?: number } = {},
+): Promise<WorkWallPage> {
+  const { data, error } = await client().rpc('event_work_wall', {
+    p_event_id: eventId,
+    p_sort: options.sort ?? 'new',
+    p_limit: options.limit ?? WORK_WALL_PAGE_SIZE,
+    p_offset: options.offset ?? 0,
+  })
   if (error) throw toError('读取作品墙', error)
-  return data ?? []
+
+  const rows = (data as (WorkWallItem & { total_count: number })[] | null) ?? []
+  return {
+    items: rows.map((row) => ({
+      ...row,
+      rating_count: Number(row.rating_count),
+      avg_score: row.avg_score === null ? null : Number(row.avg_score),
+    })),
+    total: rows.length ? Number(rows[0].total_count) : 0,
+  }
+}
+
+/** 不分页的作品墙（排行榜页要把榜单行映射回作品卡片，一届几十件一次取完）。 */
+export async function listWorks(eventId: string): Promise<WorkWallItem[]> {
+  const page = await listWorkWall(eventId, { limit: 200 })
+  return page.items
 }
 
 /** 作品完整记录（详情页、下载区）。匿名只能读到 published，作者能读到自己的全部状态。 */

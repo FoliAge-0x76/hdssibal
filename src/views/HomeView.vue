@@ -6,11 +6,21 @@ import EventCard from '@/components/EventCard.vue'
 import { useNowClock } from '@/composables/useNowClock'
 import { cloudbaseConfigError, isCloudBaseConfigured } from '@/lib/cloudbase'
 import { deriveEventState } from '@/lib/eventStatus'
-import { listEvents, type EventRecord } from '@/lib/rdb'
+import { listEvents, listWorkWall, type EventRecord, type WorkWallItem } from '@/lib/rdb'
+import { useSessionStore } from '@/stores/session'
 
+/** 往届赛果：一届已结束活动 + 作品数 + 冠军作品（无人评分为 null） */
+type ArchiveEntry = {
+  event: EventRecord
+  workCount: number
+  champion: (WorkWallItem & { avg_score: number }) | null
+}
+
+const session = useSessionStore()
 const { now } = useNowClock()
 
 const events = ref<EventRecord[]>([])
+const archive = ref<ArchiveEntry[]>([])
 const loading = ref(true)
 const error = ref<string | null>(cloudbaseConfigError?.message ?? null)
 
@@ -26,12 +36,26 @@ const recent = computed(() => {
     .slice(0, 3)
 })
 
-const roadmap = [
-  { state: '已就绪', text: '站点骨架、路由、深浅色主题与静态托管回退规则' },
-  { state: '已就绪', text: 'GitHub 登录、活动列表与会场页、活动申请审核' },
-  { state: '已就绪', text: '报名与投稿三件套上传（track.mp3 / maidata.txt / bg.*）' },
-  { state: '进行中', text: '评分、排行榜、管理后台与往届归档' },
-]
+/** 正在收稿的那一届，「我要投稿」直接跳到它的投稿页；没有就回活动列表 */
+const submitTarget = computed(() =>
+  events.value.find((event) => deriveEventState(event, now.value).canSubmit),
+)
+
+/** 最近 3 届已结束活动（5.2 往届赛果）：顺带取作品数与冠军作品 */
+async function loadArchive(ended: EventRecord[]): Promise<void> {
+  const entries = await Promise.all(
+    ended.slice(0, 3).map(async (event) => {
+      const page = await listWorkWall(event.id, { sort: 'score', limit: 1 }).catch(() => null)
+      const top = page?.items[0]
+      return {
+        event,
+        workCount: page?.total ?? 0,
+        champion: top && top.avg_score !== null ? { ...top, avg_score: top.avg_score } : null,
+      }
+    }),
+  )
+  archive.value = entries
+}
 
 onMounted(async () => {
   if (!isCloudBaseConfigured()) {
@@ -41,6 +65,12 @@ onMounted(async () => {
 
   try {
     events.value = await listEvents()
+    const ended = events.value
+      .filter((event) => deriveEventState(event, now.value).key === 'ended')
+      .sort(
+        (a, b) => new Date(b.rating_closes_at).getTime() - new Date(a.rating_closes_at).getTime(),
+      )
+    if (ended.length) await loadArchive(ended)
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : '读取活动失败'
   } finally {
@@ -79,14 +109,59 @@ onMounted(async () => {
     </p>
   </section>
 
-  <section class="panel" aria-labelledby="status-title">
-    <h2 id="status-title" class="panel__title">会场正在搭建中</h2>
-    <p class="panel__text">活动浏览、报名与投稿三件套已开放；评分与排行榜将陆续上线。</p>
-    <ul class="state-list">
-      <li v-for="item in roadmap" :key="item.text">
-        <span class="badge">{{ item.state }}</span>
-        <span>{{ item.text }}</span>
+  <section v-if="archive.length" aria-labelledby="archive-title">
+    <div class="section-head">
+      <h2 id="archive-title" class="section-title">往届赛果</h2>
+      <RouterLink class="section-head__link" to="/events">全部活动 →</RouterLink>
+    </div>
+
+    <ol class="archive-grid">
+      <li v-for="item in archive" :key="item.event.id" class="panel archive">
+        <p class="archive__title">
+          <RouterLink :to="`/events/${item.event.slug}`">{{ item.event.title }}</RouterLink>
+        </p>
+        <p class="archive__meta">共 {{ item.workCount }} 件作品</p>
+        <p v-if="item.champion" class="archive__champion">
+          <span class="badge">冠军</span>
+          <RouterLink :to="`/works/${item.champion.id}`">{{ item.champion.title }}</RouterLink>
+          <span class="archive__score">{{ item.champion.avg_score.toFixed(2) }} 分</span>
+        </p>
+        <p v-else class="archive__meta">该届还没有评分</p>
+        <div class="action-row">
+          <RouterLink class="btn btn--ghost" :to="`/events/${item.event.slug}/leaderboard`">
+            看榜单
+          </RouterLink>
+          <RouterLink class="btn btn--ghost" :to="`/events/${item.event.slug}`">
+            回会场
+          </RouterLink>
+        </div>
       </li>
-    </ul>
+    </ol>
+  </section>
+
+  <section class="panel panel--center" aria-labelledby="submit-title">
+    <h2 id="submit-title" class="panel__title">我要投稿</h2>
+    <p class="panel__text">
+      投稿包由三个文件组成：track.mp3、maidata.txt、bg.png / bg.jpg，合计不超过 10 MB。
+    </p>
+    <RouterLink
+      v-if="session.user && submitTarget"
+      class="btn"
+      :to="`/events/${submitTarget.slug}/submit`"
+    >
+      投稿到「{{ submitTarget.title }}」
+    </RouterLink>
+    <RouterLink v-else-if="session.user" class="btn btn--ghost" to="/events">
+      当前没有开放投稿的活动
+    </RouterLink>
+    <button
+      v-else
+      class="btn"
+      type="button"
+      :disabled="!session.configured || session.initializing || session.pending"
+      @click="session.signInWithGitHub()"
+    >
+      使用 GitHub 登录后投稿
+    </button>
   </section>
 </template>

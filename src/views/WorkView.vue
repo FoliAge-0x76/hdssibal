@@ -151,6 +151,34 @@ const reviews = computed<ReviewEntry[]>(() => {
 
   return entries.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
 })
+
+/** 长楼层折叠（FR-7.3）：超长留言截断、评价列表默认只显示前几条 */
+const REVIEW_PREVIEW_COUNT = 5
+const REVIEW_BODY_LIMIT = 120
+
+const showAllReviews = ref(false)
+const expandedBodies = ref<Record<string, true>>({})
+
+const visibleReviews = computed(() =>
+  showAllReviews.value ? reviews.value : reviews.value.slice(0, REVIEW_PREVIEW_COUNT),
+)
+
+const hiddenReviewCount = computed(() => Math.max(reviews.value.length - REVIEW_PREVIEW_COUNT, 0))
+
+function isLongBody(body: string): boolean {
+  return body.length > REVIEW_BODY_LIMIT
+}
+
+function bodyPreview(body: string): string {
+  return `${body.slice(0, REVIEW_BODY_LIMIT)}…`
+}
+
+function toggleBody(key: string): void {
+  const next = { ...expandedBodies.value }
+  if (next[key]) delete next[key]
+  else next[key] = true
+  expandedBodies.value = next
+}
 /** 标题以 maidata 的 &title（曲名）为准，拿不到才退回库里的 title */
 const displayTitle = computed(() => meta.value?.title.trim() || work.value?.title || '')
 const coverSrc = computed(() => urls.value.bg ?? thumbUrl.value)
@@ -589,7 +617,7 @@ async function confirmDelete(): Promise<void> {
       </div>
 
       <ul v-if="reviews.length" class="comment-list">
-        <li v-for="item in reviews" :key="item.key" class="comment">
+        <li v-for="item in visibleReviews" :key="item.key" class="comment">
           <img
             v-if="item.avatarUrl"
             class="comment__avatar"
@@ -623,11 +651,31 @@ async function confirmDelete(): Promise<void> {
               </span>
               <span class="comment__score-num">{{ item.score }} 分</span>
             </p>
-            <p v-if="item.body" class="comment__text">{{ item.body }}</p>
+            <p v-if="item.body" class="comment__text">
+              <template v-if="isLongBody(item.body) && !expandedBodies[item.key]">
+                {{ bodyPreview(item.body) }}
+              </template>
+              <template v-else>{{ item.body }}</template>
+              <button
+                v-if="isLongBody(item.body)"
+                class="comment__more"
+                type="button"
+                :aria-expanded="Boolean(expandedBodies[item.key])"
+                @click="toggleBody(item.key)"
+              >
+                {{ expandedBodies[item.key] ? '收起' : '展开全文' }}
+              </button>
+            </p>
           </div>
         </li>
       </ul>
       <p v-else class="panel__text">还没有评价。</p>
+
+      <div v-if="hiddenReviewCount > 0" class="comment-list__more">
+        <button class="btn btn--ghost" type="button" @click="showAllReviews = !showAllReviews">
+          {{ showAllReviews ? '收起' : `展开其余 ${hiddenReviewCount} 条评价` }}
+        </button>
+      </div>
 
       <form class="comment-form" @submit.prevent="submitReview">
         <p class="comment-form__title">我的评价</p>
