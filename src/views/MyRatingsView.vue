@@ -12,10 +12,8 @@ import {
   type EventRecord,
   type MyRating,
 } from '@/lib/rdb'
-import { starTier } from '@/lib/stars'
+import { formatStars, MAX_STARS, starFill, starTier } from '@/lib/stars'
 import { useSessionStore } from '@/stores/session'
-
-const SCORES = [1, 2, 3, 4, 5]
 
 type MyRatingRow = MyRating & { workTitle: string; event: EventRecord | null }
 
@@ -98,6 +96,13 @@ async function setScore(row: MyRatingRow, score: number): Promise<void> {
   }
 }
 
+/** 点第 star 颗星（1–6）：右半边 = 整颗，左半边 = 半颗；键盘触发算整颗 */
+function pickScore(picked: MouseEvent, star: number): number {
+  if (picked.detail === 0) return star * 2
+  const rect = (picked.currentTarget as HTMLElement).getBoundingClientRect()
+  return picked.clientX - rect.left < rect.width / 2 ? star * 2 - 1 : star * 2
+}
+
 function formatDate(value: string): string {
   return new Date(value).toLocaleString('zh-CN', {
     year: 'numeric',
@@ -156,20 +161,19 @@ watch(() => session.userId, () => void load())
           :aria-label="`${row.workTitle} 我的评分`"
         >
           <button
-            v-for="score in SCORES"
-            :key="score"
+            v-for="star in MAX_STARS"
+            :key="star"
             class="rating__star"
-            :class="{ 'rating__star--on': score <= row.score }"
             type="button"
             :disabled="busyId === row.id || !canEdit(row)"
-            :aria-label="`${score} 星`"
-            :aria-pressed="score === row.score"
-            @click="setScore(row, score)"
+            :aria-label="`${star} 星（${star * 2} 分）`"
+            :aria-pressed="Number(row.score) === star * 2"
+            @click="setScore(row, pickScore($event, star))"
           >
-            ✦
+            <span class="star-fill" :style="{ width: `${starFill(row.score, star) * 100}%` }">✦</span>✦
           </button>
           <span class="rating__mine">
-            {{ row.score }} 星{{ canEdit(row) ? '' : '（已锁定）' }}
+            {{ row.score }} 分 · {{ formatStars(row.score) }} 星{{ canEdit(row) ? '' : '（已锁定）' }}
           </span>
         </div>
       </li>

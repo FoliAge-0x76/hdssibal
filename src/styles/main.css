@@ -25,10 +25,21 @@
   --danger: light-dark(#b91c1c, #fca5a5);
   --danger-soft: light-dark(#fee2e2, #3f1d24);
 
-  /* 评分星级配色：1–2 星青绿 / 3–4 星橙 / 5 星金 */
+  /* 评分星级配色：6 分（3 星）以下青绿 / 6–9 分橙 / 10 分（5 星）及以上金 */
   --star-low: light-dark(#0d9488, #2dd4bf);
   --star-mid: light-dark(#ea580c, #fb923c);
   --star-top: light-dark(#ca8a04, #facc15);
+
+  /* 排行榜前三名底色：金 / 银 / 铜 */
+  --medal-gold-bg: light-dark(#fdf5cf, #2e2712);
+  --medal-gold-line: light-dark(#dcb63c, #c79a2b);
+  --medal-gold-text: light-dark(#9a6b04, #facc15);
+  --medal-silver-bg: light-dark(#eef1f6, #23272f);
+  --medal-silver-line: light-dark(#b8c0cd, #7f8b9c);
+  --medal-silver-text: light-dark(#556070, #cbd5e1);
+  --medal-bronze-bg: light-dark(#f9e9d9, #2c2118);
+  --medal-bronze-line: light-dark(#d09765, #a06b40);
+  --medal-bronze-text: light-dark(#95603a, #e0a377);
 
   --radius: 10px;
   --radius-lg: 20px;
@@ -1440,52 +1451,49 @@ section + section {
   font-variant-numeric: tabular-nums;
 }
 
-.rating-stars {
-  color: var(--star-low);
+/* 四芒星：6 颗星，支持半星（按宽度百分比裁切填充），颜色随分值档位变化 */
+.star-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12em;
   font-size: 0.95rem;
-  letter-spacing: 0.12em;
-}
-
-.rating-stars--low {
-  color: var(--star-low);
-}
-
-.rating-stars--mid {
-  color: var(--star-mid);
-}
-
-.rating-stars--top {
-  color: var(--star-top);
-}
-
-.rating-stars__off {
-  color: var(--text-muted);
-  opacity: 0.45;
-}
-
-/* 评价条目里的星级 */
-.comment__stars {
-  color: var(--star-low);
-  font-size: 0.85rem;
-  letter-spacing: 0.12em;
   line-height: 1;
+  --star-color: var(--star-low);
 }
 
-.comment__stars--low {
-  color: var(--star-low);
+.star-row--low {
+  --star-color: var(--star-low);
 }
 
-.comment__stars--mid {
-  color: var(--star-mid);
+.star-row--mid {
+  --star-color: var(--star-mid);
 }
 
-.comment__stars--top {
-  color: var(--star-top);
+.star-row--top {
+  --star-color: var(--star-top);
 }
 
-.comment__stars-off {
+.star-row--sm {
+  font-size: 0.85rem;
+}
+
+.star {
+  position: relative;
+  display: inline-block;
   color: var(--text-muted);
-  opacity: 0.45;
+}
+
+/* 已填充部分：叠在灰星上，按 width 百分比裁切（50% = 半星，平均分可带小数） */
+.star-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  line-height: inherit;
+  color: var(--star-color, var(--star-low));
+  pointer-events: none;
 }
 
 .rating {
@@ -1493,15 +1501,29 @@ section + section {
   flex-wrap: wrap;
   gap: 0.15rem 0.2rem;
   align-items: center;
+  --star-color: var(--star-low);
+}
+
+.rating--low {
+  --star-color: var(--star-low);
+}
+
+.rating--mid {
+  --star-color: var(--star-mid);
+}
+
+.rating--top {
+  --star-color: var(--star-top);
 }
 
 .rating__star {
+  position: relative;
   display: inline-block;
   padding: 0 0.1rem;
   border: 0;
   background: none;
   color: var(--text-muted);
-  font-size: 1.5rem;
+  font-size: 1.6rem;
   line-height: 1;
   cursor: pointer;
   transform-origin: center;
@@ -1511,22 +1533,6 @@ section + section {
 /* 悬停只把这一颗放大，不改颜色（transform 对 inline 元素无效，所以上面设了 inline-block） */
 .rating__star:hover:not(:disabled) {
   transform: scale(1.3);
-}
-
-.rating__star--on {
-  color: var(--star-low);
-}
-
-.rating--low .rating__star--on {
-  color: var(--star-low);
-}
-
-.rating--mid .rating__star--on {
-  color: var(--star-mid);
-}
-
-.rating--top .rating__star--on {
-  color: var(--star-top);
 }
 
 .rating__star:disabled {
@@ -1587,6 +1593,34 @@ section + section {
   font-variant-numeric: tabular-nums;
 }
 
+/* 前三名底色：金 / 银 / 铜 */
+.leaderboard__row--rank-1 {
+  border-color: var(--medal-gold-line);
+  background: var(--medal-gold-bg);
+}
+
+.leaderboard__row--rank-1 .leaderboard__rank {
+  color: var(--medal-gold-text);
+}
+
+.leaderboard__row--rank-2 {
+  border-color: var(--medal-silver-line);
+  background: var(--medal-silver-bg);
+}
+
+.leaderboard__row--rank-2 .leaderboard__rank {
+  color: var(--medal-silver-text);
+}
+
+.leaderboard__row--rank-3 {
+  border-color: var(--medal-bronze-line);
+  background: var(--medal-bronze-bg);
+}
+
+.leaderboard__row--rank-3 .leaderboard__rank {
+  color: var(--medal-bronze-text);
+}
+
 .leaderboard__cover {
   display: grid;
   place-items: center;
@@ -1636,9 +1670,26 @@ section + section {
 }
 
 .leaderboard__avg {
-  color: var(--accent);
+  color: var(--star-low);
   font-size: 1.25rem;
   font-variant-numeric: tabular-nums;
+}
+
+.leaderboard__avg--low {
+  color: var(--star-low);
+}
+
+.leaderboard__avg--mid {
+  color: var(--star-mid);
+}
+
+.leaderboard__avg--top {
+  color: var(--star-top);
+}
+
+.leaderboard__unit {
+  color: var(--text-muted);
+  font-size: 0.78rem;
 }
 
 .leaderboard__count {

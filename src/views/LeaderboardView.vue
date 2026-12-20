@@ -14,6 +14,7 @@ import {
   type WorkCard,
 } from '@/lib/rdb'
 import { createWorkThumbUrls } from '@/lib/storage'
+import { MAX_POINTS, MAX_STARS, starFill, starTier } from '@/lib/stars'
 
 type RankedWork = LeaderboardRow & { work: WorkCard }
 
@@ -115,7 +116,12 @@ watch(slug, (value) => void load(value))
       <h2 id="board-title" class="section-title">排行</h2>
 
       <ol v-if="ranked.length" class="leaderboard">
-        <li v-for="item in ranked" :key="item.work_id" class="leaderboard__row">
+        <li
+          v-for="item in ranked"
+          :key="item.work_id"
+          class="leaderboard__row"
+          :class="item.rank_no <= 3 ? `leaderboard__row--rank-${item.rank_no}` : ''"
+        >
           <span class="leaderboard__rank">{{ item.rank_no }}</span>
           <RouterLink
             class="leaderboard__cover"
@@ -139,7 +145,24 @@ watch(slug, (value) => void load(value))
             </p>
           </div>
           <div class="leaderboard__score">
-            <strong class="leaderboard__avg">{{ item.avg_score.toFixed(2) }}</strong>
+            <span
+              class="star-row"
+              :class="`star-row--${starTier(item.avg_score)}`"
+              aria-hidden="true"
+            >
+              <span v-for="star in MAX_STARS" :key="star" class="star"
+                ><span
+                  class="star-fill"
+                  :style="{ width: `${starFill(item.avg_score, star) * 100}%` }"
+                  >✦</span
+                >✦</span
+              >
+            </span>
+            <strong
+              class="leaderboard__avg"
+              :class="`leaderboard__avg--${starTier(item.avg_score)}`"
+            >{{ item.avg_score.toFixed(2) }}</strong>
+            <span class="leaderboard__unit">/ {{ MAX_POINTS }}</span>
             <span class="leaderboard__count">{{ item.rating_count }} 人评分</span>
             <span v-if="item.has_author" class="badge">含作者评分</span>
           </div>

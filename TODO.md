@@ -84,7 +84,7 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 - [x] 详情页从 `maidata.txt` 解析元信息（曲目作者 / 谱面作者 / 难度 / BPM）—— `src/lib/maidata.ts`
 - [x] 投稿不再手填标题，改用 maidata `&title`；详情页难度改为彩色数字框（majdata 风格），eyebrow 改为 Chart
 - [x] 作品墙封面改 1:1、缩略图生成改 1:1（400×400 WebP）
-- [x] 评价区：四芒星评分 + 可选留言，一次提交一处显示（`save_work_review` RPC + comments 一人一条），评分期外锁定，「含作者评分」标注
+- [x] 评价区：12 分制 6 颗星（可半星）四芒星 + 可选留言，一次提交一处显示（`save_work_review` RPC + comments 一人一条），评分期外锁定，「含作者评分」标注；分数按档位变色、榜单前三名金银铜底色
 - [x] 排行榜页 `/events/:slug/leaderboard`：数据库聚合函数 `event_leaderboard`（匿名可读）、平均分/评分数/并列规则、无评分分组
 - [x] 我的评分页 `/me/ratings`（查看与修改自己给出的评分）
 - [x] 投稿页 `/events/:slug/submit`：三件套选择、文件名/类型/UTF-8/总容量校验、缩略图生成、SHA-256 查重、失败回滚

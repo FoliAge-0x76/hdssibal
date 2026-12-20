@@ -20,7 +20,7 @@ import {
   type WorkRating,
   type WorkRecord,
 } from '@/lib/rdb'
-import { starTier } from '@/lib/stars'
+import { formatStars, MAX_POINTS, MAX_STARS, starFill, starTier } from '@/lib/stars'
 import { createWorkDownloadUrl, createWorkThumbUrls } from '@/lib/storage'
 import { formatBytes } from '@/lib/workFiles'
 import { useSessionStore } from '@/stores/session'
@@ -51,8 +51,7 @@ const comments = ref<WorkComment[]>([])
 const ratings = ref<WorkRating[]>([])
 const extraProfiles = ref<Record<string, ProfileLite>>({})
 
-const RATING_SCORES = [1, 2, 3, 4, 5]
-/** 评价编辑草稿：星级（点星星改）+ 留言（可选） */
+/** 评价编辑草稿：分值 1–12（6 颗星、半星 = 1 分，点星星改）+ 留言（可选） */
 const draftScore = ref(0)
 const commentBody = ref('')
 const reviewBusy = ref(false)
@@ -84,7 +83,7 @@ const ratingHint = computed(() => {
   return now.value < new Date(event.value.submit_opens_at).getTime() ? '评分尚未开始' : '评分已截止'
 })
 const myScore = computed(
-  () => ratings.value.find((item) => item.user_id === session.userId)?.score ?? 0,
+  () => Number(ratings.value.find((item) => item.user_id === session.userId)?.score ?? 0),
 )
 const ratingCount = computed(() => ratings.value.length)
 const avgScore = computed(() =>
@@ -95,7 +94,6 @@ const avgScore = computed(() =>
 const hasAuthorRating = computed(
   () => Boolean(work.value && ratings.value.some((item) => item.user_id === work.value!.user_id)),
 )
-const avgStars = computed(() => Math.round(avgScore.value))
 const myComment = computed(
   () => comments.value.find((item) => item.user_id === session.userId) ?? null,
 )
@@ -316,6 +314,20 @@ async function loadRaterProfiles(
   )
 }
 
+/** 点第 index 颗星（1–6）：点到右半边 = 整颗（2×index 分），左半边 = 半颗（2×index−1 分）；键盘触发算整颗 */
+function onStarClick(picked: MouseEvent, index: number): void {
+  if (!canRateNow.value || reviewBusy.value) return
+
+  if (picked.detail === 0) {
+    draftScore.value = index * 2
+    return
+  }
+
+  const rect = (picked.currentTarget as HTMLElement).getBoundingClientRect()
+  const leftHalf = picked.clientX - rect.left < rect.width / 2
+  draftScore.value = leftHalf ? index * 2 - 1 : index * 2
+}
+
 async function submitReview(): Promise<void> {
   if (!work.value || !session.userId || !canSubmitReview.value) return
 
@@ -468,14 +480,16 @@ function formatDate(value: string): string {
         <h2 id="reviews-title" class="panel__title">评价（{{ reviews.length }}）</h2>
         <p v-if="ratingCount" class="reviews-head__avg">
           <span
-            class="rating-stars"
-            :class="`rating-stars--${starTier(avgStars)}`"
+            class="star-row"
+            :class="`star-row--${starTier(avgScore)}`"
             aria-hidden="true"
           >
-            <span>{{ '✦'.repeat(avgStars) }}</span>
-            <span class="rating-stars__off">{{ '✦'.repeat(5 - avgStars) }}</span>
+            <span v-for="star in MAX_STARS" :key="star" class="star"
+              ><span class="star-fill" :style="{ width: `${starFill(avgScore, star) * 100}%` }">✦</span>✦</span
+            >
           </span>
           <strong>{{ avgScore.toFixed(2) }}</strong>
+          <span>/ {{ MAX_POINTS }} 分</span>
           <span>{{ ratingCount }} 人评分</span>
           <span v-if="hasAuthorRating" class="badge">含作者评分</span>
         </p>
@@ -496,10 +510,14 @@ function formatDate(value: string): string {
               <span class="comment__name">{{ item.name }}</span>
               <span
                 v-if="item.score"
-                class="comment__stars"
-                :class="`comment__stars--${starTier(item.score)}`"
-                :aria-label="`${item.score} 星`"
-              >{{ '✦'.repeat(item.score) }}<span class="comment__stars-off">{{ '✦'.repeat(5 - item.score) }}</span></span>
+                class="star-row star-row--sm"
+                :class="`star-row--${starTier(item.score)}`"
+                :aria-label="`${item.score} 分（${formatStars(item.score)} 星）`"
+              >
+                <span v-for="star in MAX_STARS" :key="star" class="star"
+                  ><span class="star-fill" :style="{ width: `${starFill(item.score, star) * 100}%` }">✦</span>✦</span
+                >
+              </span>
               <span class="comment__time">{{ formatDate(item.at) }}</span>
             </p>
             <p v-if="item.body" class="comment__text">{{ item.body }}</p>
@@ -511,21 +529,27 @@ function formatDate(value: string): string {
       <form class="comment-form" @submit.prevent="submitReview">
         <p class="comment-form__title">我的评价</p>
 
-        <div class="rating" :class="`rating--${starTier(draftScore)}`" role="group" aria-label="我的评分">
+        <div
+          class="rating"
+          :class="`rating--${starTier(draftScore)}`"
+          role="group"
+          aria-label="我的评分"
+        >
           <button
-            v-for="score in RATING_SCORES"
-            :key="score"
+            v-for="star in MAX_STARS"
+            :key="star"
             class="rating__star"
-            :class="{ 'rating__star--on': score <= draftScore }"
             type="button"
             :disabled="reviewBusy || !canRateNow"
-            :aria-label="`${score} 星`"
-            :aria-pressed="draftScore === score"
-            @click="draftScore = score"
+            :aria-label="`${star} 星（${star * 2} 分）`"
+            :aria-pressed="draftScore === star * 2"
+            @click="onStarClick($event, star)"
           >
-            ✦
+            <span class="star-fill" :style="{ width: `${starFill(draftScore, star) * 100}%` }">✦</span>✦
           </button>
-          <span class="rating__mine">{{ draftScore ? `${draftScore} 星` : '点击选择星级' }}</span>
+          <span class="rating__mine">
+            {{ draftScore ? `${draftScore} 分 · ${formatStars(draftScore)} 星` : '点击星星选择评分（左半为半星）' }}
+          </span>
         </div>
 
         <textarea
