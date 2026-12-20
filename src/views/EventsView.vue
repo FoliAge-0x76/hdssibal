@@ -85,7 +85,10 @@ onMounted(async () => {
     </section>
 
     <section aria-labelledby="ended-title">
-      <h2 id="ended-title" class="section-title">已结束</h2>
+      <div class="section-head">
+        <h2 id="ended-title" class="section-title">已结束</h2>
+        <RouterLink class="section-head__link" to="/archive">往届归档 →</RouterLink>
+      </div>
 
       <div v-if="ended.length" class="event-grid">
         <EventCard v-for="event in ended" :key="event.id" :event="event" :now="now" />
