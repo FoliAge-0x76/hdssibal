@@ -419,6 +419,23 @@ a {
   font-size: 1.05rem;
 }
 
+/* 不限宽的 hero（活动列表）与「标题在左、按钮右对齐」的一行 */
+.hero--wide {
+  max-width: none;
+}
+
+.hero__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hero__head .btn {
+  margin-top: 0;
+}
+
 /* --------------------------------------------------------------- 卡片区块 */
 
 .panel {
@@ -1590,11 +1607,6 @@ section + section {
 .site-footer__todo {
   color: var(--text-muted);
   opacity: 0.75;
-}
-
-.site-footer__disclaimer {
-  margin: 0.75rem 0 0;
-  opacity: 0.8;
 }
 
 /* ------------------------------------------------------------------- 动效 */

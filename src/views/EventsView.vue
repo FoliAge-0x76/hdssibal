@@ -49,11 +49,11 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="hero">
+  <section class="hero hero--wide">
     <p class="hero__eyebrow">Events</p>
-    <h1 class="hero__title">活动列表</h1>
+    <div class="hero__head">
+      <h1 class="hero__title">活动列表</h1>
 
-    <div class="action-row">
       <RouterLink v-if="session.user" class="btn" to="/events/new">申请创建活动</RouterLink>
       <button
         v-else
@@ -64,9 +64,6 @@ onMounted(async () => {
       >
         登录后申请创建活动
       </button>
-      <RouterLink v-if="session.isAdmin" class="btn btn--ghost" to="/admin">
-        活动审核
-      </RouterLink>
     </div>
   </section>
 
