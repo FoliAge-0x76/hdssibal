@@ -146,6 +146,11 @@ watch(() => session.userId, () => void load())
 </script>
 
 <template>
+  <section class="hero">
+    <p class="hero__eyebrow">Profile</p>
+    <h1 class="hero__title">我的主页</h1>
+  </section>
+
   <p v-if="error" class="notice notice--error" role="status">{{ error }}</p>
   <p v-else-if="session.initializing" class="notice" role="status">正在确认登录状态…</p>
 
@@ -165,15 +170,17 @@ watch(() => session.userId, () => void load())
   <p v-else-if="loading" class="notice" role="status">正在加载我的主页…</p>
 
   <template v-else-if="profile">
-    <!-- 主页背景图铺满整页，作为这一页的大背景 -->
-    <div
-      v-if="profile.banner_url"
-      class="profile-bg"
-      :style="bannerStyle"
-      aria-hidden="true"
-    ></div>
-
     <section class="profile-header" aria-label="个人资料">
+      <div
+        class="profile-header__banner"
+        :class="{ 'profile-header__banner--empty': !profile.banner_url }"
+        :style="bannerStyle"
+      >
+        <span v-if="!profile.banner_url" class="profile-header__banner-hint">
+          还没有设置主页背景图
+        </span>
+      </div>
+
       <div class="profile-header__body">
         <img
           v-if="avatarSrc"
