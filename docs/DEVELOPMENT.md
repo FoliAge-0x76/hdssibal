@@ -361,7 +361,9 @@ npm run format:check # 只检查格式，CI 用这个
 | 类型 / 运行时 | Event 式 SCF 云函数 / Nodejs20.19 / 256 MB / 超时 20 s / 入口 `index.main` |
 | 环境变量 | `UPSTREAM=https://<envId>.api.tcloudbasegateway.com`、`ALLOWED_ORIGINS=https://foliage-0x76.github.io,http://localhost:5173,http://localhost:4173` |
 | 网关路由 | `hdussibal-hub-d4gxun6ord88517e8-1306999884.ap-shanghai.app.tcloudbase.com` 的 `/` → 上游 SCF `api-proxy`；**启用路径透传**、关闭跨域校验（`enableSafeDomain=false`，CORS 头改由函数自己回）、关闭访问鉴权 |
-| 行为 | 剥掉 `Origin / Referer / Cookie` 再转发（免得网关当浏览器请求）；只处理 JSON / 文本，响应去掉 `content-encoding` / `content-disposition`（默认域名会给非导航请求加 `Content-Disposition: attachment`） |
+| 行为 | 剥掉 `Origin / Referer / Cookie` 再转发（免得网关当浏览器请求）；文本/JSON 直接回，二进制（mp3 / png / webp）用 base64 回；响应去掉 `content-encoding` / `content-disposition`（默认域名会给非导航请求加 `Content-Disposition: attachment`） |
+| 签名地址 | `storage.ts` 的 `viaProxy()` 会把 `createWorkDownloadUrl()` 返回的签名地址域名换成代理，作品详情页取 maidata.txt、下载打包三件套都要经它（缩略图 / 封面走 `<img>`，不需要 CORS，仍直连） |
+| ⚠️ 尺寸上限 | SCF 的事件与返回值各约 6 MB，而二进制要 base64（×1.33）→ **单个文件约 4 MB 以内才走得通代理**（上传与下载都算）。现在库里文件都 < 1 MB；等有 4 MB 以上的 mp3 时得升级到个人版把安全域名加上 |
 | 权限 | 代理不做任何鉴权，权限仍由 CloudBase 的 JWT + RLS 决定 |
 
 - 改代理代码后的上线方式与 `works-audit` 一样（5.3：`getFunctionUploadUrl` → PUT zip → `updateFunctionCode` 带 `code`），zip 根目录就是 `index.js` + `package.json`。
