@@ -1613,19 +1613,18 @@ section + section {
 }
 
 /* --------------------------------------------------------------- 个人主页 */
+/* 个人信息区不画边框：只有背景图本身是一个圆角图块，其余内容直接放在页面底色上 */
 .profile-header {
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--bg-elevated);
-  box-shadow: 0 0 32px var(--glow-color);
+  overflow: visible;
 }
 
 .profile-header__banner {
   display: grid;
   place-items: center;
   height: clamp(7.5rem, 16vw, 12.5rem);
-  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
@@ -1653,7 +1652,7 @@ section + section {
   width: 84px;
   height: 84px;
   margin-top: -3.2rem;
-  border: 3px solid var(--bg-elevated);
+  border: 3px solid var(--bg);
   border-radius: 50%;
   background: var(--surface);
   object-fit: cover;
