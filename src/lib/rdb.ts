@@ -573,16 +573,18 @@ export async function getProfileRecord(id: string): Promise<ProfileRecord | null
 export type ProfileUpdateInput = {
   displayName: string
   bio: string | null
+  avatarUrl: string | null
   bannerUrl: string | null
 }
 
-/** 修改自己的昵称 / 个人介绍 / 主页背景图（RLS 限本人）。 */
+/** 修改自己的昵称 / 个人介绍 / 头像 / 主页背景图（RLS 限本人）。 */
 export async function updateProfile(id: string, patch: ProfileUpdateInput): Promise<void> {
   const { error } = (await client()
     .from('profiles')
     .update({
       display_name: patch.displayName,
       bio: patch.bio,
+      avatar_url: patch.avatarUrl,
       banner_url: patch.bannerUrl,
       updated_at: new Date().toISOString(),
     })
@@ -660,7 +662,7 @@ export async function listRegistrants(eventId: string): Promise<Registrant[]> {
 
 /**
  * 登录后把 GitHub 资料写进 profiles。
- * 已有档案只同步 GitHub 登录名与头像，保留用户在个人资料里改过的展示名。
+ * 已有档案只同步 GitHub 登录名；展示名与头像以用户自己改过的为准，只在原先为空时补上 GitHub 资料。
  */
 export async function syncProfile(input: {
   id: string
@@ -670,18 +672,21 @@ export async function syncProfile(input: {
 }): Promise<void> {
   const existing = (await client()
     .from('profiles')
-    .select('id')
+    .select('id,avatar_url')
     .eq('id', input.id)
-    .limit(1)) as Result<{ id: string }[]>
+    .limit(1)) as Result<{ id: string; avatar_url: string | null }[]>
 
   if (existing.data && existing.data.length > 0) {
+    const row: Record<string, unknown> = {
+      github_login: input.githubLogin,
+      updated_at: new Date().toISOString(),
+    }
+    // 头像只在还没有时补 GitHub 头像，避免覆盖用户上传的头像
+    if (!existing.data[0].avatar_url && input.avatarUrl) row.avatar_url = input.avatarUrl
+
     const { error } = (await client()
       .from('profiles')
-      .update({
-        github_login: input.githubLogin,
-        avatar_url: input.avatarUrl,
-        updated_at: new Date().toISOString(),
-      })
+      .update(row)
       .eq('id', input.id)) as Result<unknown>
 
     if (error) throw toError('同步用户档案', error)
@@ -703,7 +708,6 @@ export async function syncProfile(input: {
       .from('profiles')
       .update({
         github_login: input.githubLogin,
-        avatar_url: input.avatarUrl,
       })
       .eq('id', input.id)) as Result<unknown>
     if (retryError) throw toError('同步用户档案', error)

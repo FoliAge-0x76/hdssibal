@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import { cloudbaseConfigError, getCloudBase, isCloudBaseConfigured } from '@/lib/cloudbase'
+import { fetchGitHubAvatar } from '@/lib/github'
 import { getProfileRecord, getRole, syncProfile } from '@/lib/rdb'
 
 /** CloudBase 的 OAuth 用户把资料放在 user_metadata 里，字段名与 GitHub 的略有差异。 */
@@ -112,11 +113,15 @@ export const useSessionStore = defineStore('session', () => {
     }
 
     try {
+      const githubLogin = metadata.value.user_name ?? metadata.value.username ?? null
+      // OAuth 没带头像时，再尝试用 GitHub 账号查一次，作为首次建档的初始头像
+      const avatar = githubAvatar.value ?? (await fetchGitHubAvatar(githubLogin))
+
       await syncProfile({
         id: userId,
-        githubLogin: metadata.value.user_name ?? metadata.value.username ?? null,
+        githubLogin,
         displayName: githubName.value,
-        avatarUrl: githubAvatar.value,
+        avatarUrl: avatar,
       })
       role.value = await getRole(userId)
       await refreshProfile()

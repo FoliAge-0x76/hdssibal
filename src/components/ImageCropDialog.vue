@@ -7,6 +7,8 @@ const props = defineProps<{
   aspect?: number
   heading?: string
   fileName?: string
+  /** 导出图片的最大宽度，默认 1600 */
+  maxOutputWidth?: number
 }>()
 
 const emit = defineEmits<{
@@ -16,7 +18,7 @@ const emit = defineEmits<{
 
 const aspect = props.aspect && props.aspect > 0 ? props.aspect : 16 / 9
 const heading = props.heading ?? '裁剪图片'
-const MAX_OUTPUT_WIDTH = 1600
+const maxOutputWidth = props.maxOutputWidth && props.maxOutputWidth > 0 ? props.maxOutputWidth : 1600
 const MIN_SIZE = 48
 
 type Rect = { x: number; y: number; w: number; h: number }
@@ -150,7 +152,7 @@ async function confirm(): Promise<void> {
     const sourceW = crop.w * scale
     const sourceH = crop.h * scale
 
-    const outWidth = Math.max(aspect * 90, Math.round(Math.min(MAX_OUTPUT_WIDTH, sourceW)))
+    const outWidth = Math.max(aspect * 90, Math.round(Math.min(maxOutputWidth, sourceW)))
     const outHeight = Math.round(outWidth / aspect)
 
     const canvas = document.createElement('canvas')
