@@ -44,6 +44,11 @@ const remaining = computed(() =>
   state.value ? formatRemainingToMinute(state.value.endsAt, now.value) : '',
 )
 const timeline = computed(() => (event.value ? buildTimeline(event.value, now.value) : []))
+/** 报名按钮禁用时的说明：区分「还没开始」和「已经结束」 */
+const signupBlockedTitle = computed(() => {
+  if (!state.value || state.value.canSignup) return undefined
+  return state.value.key === 'upcoming' ? '报名尚未开始' : '报名期已结束'
+})
 const rulesHtml = computed(() =>
   event.value?.rules_md ? renderMarkdown(event.value.rules_md) : '',
 )
@@ -298,7 +303,8 @@ function formatDate(value: string): string {
           v-if="!session.user"
           class="btn event-side__cta"
           type="button"
-          :disabled="session.pending || session.initializing"
+          :disabled="session.pending || session.initializing || !state.canSignup"
+          :title="signupBlockedTitle"
           @click="session.signInWithGitHub()"
         >
           <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -339,7 +345,7 @@ function formatDate(value: string): string {
           class="btn event-side__cta"
           type="button"
           :disabled="signupBusy || !state.canSignup"
-          :title="state.canSignup ? undefined : '报名期已结束'"
+          :title="signupBlockedTitle"
           @click="signUp"
         >
           <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">

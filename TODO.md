@@ -67,6 +67,7 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 
 - [x] 数据表结构与 RLS 策略（含 `works` 的文件字段与 `total_bytes` 约束）—— `db/migrations/0001_init.sql` 已在 CloudBase 应用（migration 20261117000002）
 - [x] 测试活动种子数据 —— `db/seed/0002_test_event.sql` 已执行（slug `2026-test`）
+- [x] 时间点 / 归档回归测试活动 —— `db/seed/0003_test_stage_events.sql` 已执行（7 届 `test-*`：即将开始 / 报名中（投稿未开始）/ 投稿中 / 评分中 / 已结束×2 / 12 分钟自动走完全程；清理用 `delete from public.events where slug like 'test-%';`）
 - [x] 活动申请与审核流（`event_requests` 表、审核 RPC、`/events/new`、`/admin/reviews`，见 REQUIREMENTS 8.10）
 - [x] 云存储 `covers` bucket + RLS（`db/migrations/0004_event_cover_storage.sql`）；活动封面上传与卡片展示已实测
 - [ ] 把 migration `0003_event_requests` 的 SQL 补进 `db/migrations/`（目前只存在于远端迁移历史，可用 MCP `managePgDatabase action=fetchMigration` 取回）
