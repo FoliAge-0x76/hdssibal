@@ -118,3 +118,7 @@ Git / Node / VS Code 的安装命令与验证步骤见 [`docs/DEVELOPMENT.md`](d
 - [ ] （可选）本地首次用 `github-dev` 登录后核对 `profiles` 是否新建了一条（provider 不同 → 可能是新 uid、role=user），不是管理员的话在控制台把它设回 admin；另 `github-dev` 的 `AutoSignUpWithProviderUser` / `ReuseUserId` 是 API 默认值，按需在控制台调
 - [ ] ⚠️ api-proxy 的单文件上限约 4 MB（SCF 6 MB 事件/返回 + base64）：等出现 4 MB 以上的 mp3 时要升级个人版加安全域名，退役代理
 - [ ] 环境升到个人版后可退役 api-proxy（把 `hdssibal.top` 加进安全来源、删 workflow 的 `VITE_API_PROXY`、删路由与云函数）
+
+- [x] M8 试运行（2026-12-27）：60 件作品 / 400 用户 / 2,400 请求 0 失败，p95 181 ms；记录见 `docs/final-report/M8试运行记录.md`（测试数据已清理，基线复核一致）
+- [x] 修复 DEF-01（`events` 开放读策略覆盖限定读策略）：`db/migrations/0018_events_read_policy.sql`（migration 20261227000002），匿名读 events 只剩 published
+- [ ] 后续：写路径（投稿 / 评分写入）并发压测、压测脚本入库、`ratings (event_id, work_id)` 复合索引或榜单缓存、12-27 账单增量次日到控制台核对
