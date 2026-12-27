@@ -1,0 +1,39 @@
+sequenceDiagram
+    autonumber
+    actor U as 访客 / 登录用户
+    participant R as 路由
+    participant V as EventView
+    participant C as useNowClock
+    participant D as rdb.ts
+    participant DB as PostgreSQL
+    participant S as session store
+    participant E as eventStatus.ts
+
+    U->>R: 访问 /events/:slug
+    R->>V: 渲染（懒加载 chunk）
+    V->>C: useNowClock() 取得共享 now
+    V->>D: getEventBySlug(slug)
+    D->>DB: select ... from events where slug = $1 limit 1
+    Note over DB: RLS: review_status = 'published'<br/>或 owner_id = auth.uid() 或 is_admin()
+    DB-->>V: EventRecord | null
+    alt 未找到
+        V-->>U: 展示「找不到这届活动」+ 返回列表
+    else 找到
+        par 并行加载
+            V->>D: listWorks(eventId)
+            D->>DB: select ... where event_id = $1 and status = 'published' order by created_at desc limit 48
+        and
+            V->>D: listRegistrants(eventId)
+            D->>DB: select ... from registrations join profiles
+        end
+        DB-->>V: works[] / registrants[]
+        opt 已登录
+            V->>D: listMyRequests(userId)
+            DB-->>V: 我的申请（用于提示待审核）
+        end
+        V->>E: deriveEventState(event, now)
+        E-->>V: badge / hint / tone / canSignup / canSubmit / canRate
+        V->>E: buildTimeline(event, now)
+        E-->>V: 5 个节点的 done / current / pending
+        V-->>U: 渲染状态徽章、倒计时、时间轴、作品墙与详情
+    end

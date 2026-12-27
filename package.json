@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "高清西八杯在线比赛会场：GitHub 登录、作品投稿与展示、公开评分与排行榜、活动管理",
+  "description": "高清兔子杯在线比赛会场：GitHub 登录、作品投稿与展示、公开评分与排行榜、活动管理",
   "engines": {
     "node": ">=24"
   },

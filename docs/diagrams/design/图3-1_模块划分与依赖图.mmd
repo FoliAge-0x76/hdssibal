@@ -1,0 +1,62 @@
+flowchart TB
+    subgraph M1["应用骨架"]
+        direction LR
+        M11["main.ts<br/>应用装配"]
+        M12["router<br/>路由表"]
+        M13["App.vue<br/>页头 / 主体 / 页脚"]
+    end
+
+    subgraph M2["安全与身份"]
+        direction LR
+        M21["cloudbase.ts<br/>SDK 入口"]
+        M22["session store<br/>会话 · 角色"]
+    end
+
+    subgraph M3["数据访问"]
+        direction LR
+        M31["rdb.ts<br/>查询 / 写入 / RPC"]
+    end
+
+    subgraph M4["文件与内容"]
+        direction LR
+        M41["storage.ts<br/>上传与地址"]
+        M42["markdown.ts<br/>净化渲染"]
+    end
+
+    subgraph M5["领域计算"]
+        direction LR
+        M51["eventStatus.ts<br/>状态 · 时间轴"]
+        M52["eventOptions.ts<br/>枚举 · 时间"]
+        M53["useNowClock.ts<br/>共享时钟"]
+    end
+
+    subgraph M6["页面与组件"]
+        direction LR
+        M61["HomeView"]
+        M62["EventsView"]
+        M63["EventView"]
+        M64["EventApplyView"]
+        M65["AdminReviewsView"]
+        M66["AboutView / NotFoundView"]
+        M67["EventCard"]
+    end
+
+    subgraph M7["表现层基础"]
+        direction LR
+        M71["useTheme.ts"]
+        M72["main.css<br/>设计令牌"]
+    end
+
+    M11 --> M12 --> M6
+    M11 --> M22
+    M22 --> M21
+    M22 --> M31
+    M6 --> M31
+    M6 --> M41
+    M6 --> M42
+    M6 --> M51
+    M6 --> M52
+    M6 --> M53
+    M6 --> M22
+    M71 --> M72
+    M12 -.-> M71

@@ -1,0 +1,17 @@
+flowchart TD
+    S([开始 deriveEventState]) --> A["signupOpens = toTime(signup_opens_at)<br/>submitOpens = toTime(submit_opens_at)<br/>signupCloses = toTime(signup_closes_at)<br/>submitCloses = toTime(submit_closes_at)<br/>ratingCloses = toTime(rating_closes_at)"]
+    A --> B["canSignup = now >= signupOpens && now < signupCloses<br/>canSubmit = now >= submitOpens && now < submitCloses<br/>canRate = now >= submitOpens && now < ratingCloses"]
+    B --> C1{"now < signupOpens ?"}
+    C1 -->|是| R1["返回 upcoming<br/>badge=即将开始 tone=soon<br/>canSignup/Submit/Rate=false<br/>endsAt=signup_opens_at"]
+    C1 -->|否| C2{"now < signupCloses ?"}
+    C2 -->|是| R2["返回 signup<br/>badge=报名中 tone=live<br/>canSignup/canSubmit/canRate 透传<br/>endsAt=signup_closes_at"]
+    C2 -->|否| C3{"now < submitCloses ?"}
+    C3 -->|是| R3["返回 submit<br/>badge=投稿中 tone=live<br/>canSignup=false canSubmit/canRate 透传<br/>endsAt=submit_closes_at"]
+    C3 -->|否| C4{"now < ratingCloses ?"}
+    C4 -->|是| R4["返回 rating<br/>badge=评分中 tone=live<br/>canSignup=false canSubmit=false canRate 透传<br/>endsAt=rating_closes_at"]
+    C4 -->|否| R5["返回 ended<br/>badge=已结束 tone=done<br/>能力全 false endsAt=null"]
+    R1 --> E([结束])
+    R2 --> E
+    R3 --> E
+    R4 --> E
+    R5 --> E

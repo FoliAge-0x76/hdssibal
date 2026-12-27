@@ -1,0 +1,22 @@
+stateDiagram-v2
+    direction LR
+    state "待审核 pending" as Pending
+    state "已通过 approved" as Approved
+    state "已驳回 rejected" as Rejected
+
+    [*] --> Pending: 主催提交 kind = create / update / delete
+    Pending --> Approved: approve_event_request
+    Pending --> Rejected: reject_event_request
+    Approved --> [*]: 同一事务内写 events 与 audit_logs
+    Rejected --> [*]: 写入 review_note，申请人可见
+
+    note right of Pending
+        部分唯一索引 uq_event_requests_pending
+        禁止同一人对同一目标重复提交待审申请
+    end note
+
+    note right of Approved
+        create 插入 events（published）
+        update 按字段 coalesce 更新
+        delete 置 review_status = removed
+    end note

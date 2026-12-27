@@ -1,0 +1,21 @@
+flowchart TB
+    Start([进入站点]) --> Home["/ 主页<br/>最近活动 · 全部活动入口"]
+    Home --> Events["/events 活动列表<br/>进行中 / 已结束"]
+    Home --> About["/about 投稿须知"]
+    Events --> Apply["/events/new 申请创建活动"]
+    Events --> Event["/events/:slug 活动会场<br/>状态 · 倒计时 · 时间轴 · 作品墙"]
+    Event --> Edit["/events/:slug/edit 申请修改"]
+    Event --> About
+    Events --> Reviews["/admin/reviews 活动审核<br/>仅站点管理员"]
+    Home --> NotFound["404 未找到"]
+    Events --> NotFound
+
+    Apply -->|"未登录"| Login["触发 GitHub 授权"]
+    Edit -->|"未登录或非主催"| Login
+    Reviews -->|"未登录或非管理员"| Login
+    Login -->|"授权成功回到原地址"| Back["返回原页面"]
+    Back --> Apply
+    Back --> Edit
+    Back --> Reviews
+
+    Event -->|"报名 / 投稿 / 作品详情 / 排行榜<br/>（M3–M4 规划）"| Planned["后续里程碑页面"]

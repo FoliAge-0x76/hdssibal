@@ -1,0 +1,37 @@
+sequenceDiagram
+    autonumber
+    actor U as 用户
+    participant V as App.vue / 页头
+    participant S as stores/session.ts
+    participant A as CloudBase Auth
+    participant G as GitHub OAuth
+    participant R as lib/rdb.ts
+    participant D as PostgreSQL（profiles）
+
+    Note over S: main.ts 调用 useSessionStore(pinia).init()（不 await）
+    S->>A: auth.getSession()
+    alt 已存在会话
+        A-->>S: data.session
+        S->>S: resolveUserId(uid / id / user_id / sub)
+        S->>R: syncProfile({ id, githubLogin, displayName, avatarUrl })
+        R->>D: upsert profiles（onConflict: id）
+        S->>R: getRole(userId)
+        R->>D: select role from profiles
+        D-->>S: 'user' | 'admin'
+    else 无会话
+        A-->>S: data.session = null
+    end
+    S->>A: auth.onAuthStateChange(callback)
+    A-->>S: { subscription }
+    S-->>V: user / displayName / avatarUrl / isAdmin / error
+
+    U->>V: 点击「使用 GitHub 登录」
+    V->>S: signInWithGitHub()
+    S->>A: signInWithOAuth({ provider: 'github', redirectTo })
+    A-->>S: data.url
+    S->>G: window.location.assign(url)
+    U->>G: 授权确认
+    G-->>A: 回调（Authorization callback URL = 本站地址）
+    A-->>S: 重定向回站点，detectSessionInUrl 还原会话
+    S->>S: syncAfterSignIn() → 同步档案并刷新角色
+    S-->>V: 显示头像 / 昵称 / 退出按钮

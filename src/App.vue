@@ -52,7 +52,7 @@ watch(() => session.user, closeMenu)
     <header class="site-header">
       <div class="wrap site-header__inner">
         <RouterLink class="brand" to="/">
-          <svg class="brand__mark" viewBox="0 0 64 64" role="img" aria-label="高清西八杯">
+          <svg class="brand__mark" viewBox="0 0 64 64" role="img" aria-label="高清兔子杯">
             <defs>
               <linearGradient id="brand-grad" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0" style="stop-color: var(--accent)" />
@@ -72,7 +72,7 @@ watch(() => session.user, closeMenu)
             </defs>
             <rect width="64" height="64" fill="url(#brand-grad)" mask="url(#brand-rabbit)" />
           </svg>
-          <span class="brand__name">高清西八杯</span>
+          <span class="brand__name">高清兔子杯</span>
         </RouterLink>
 
         <nav class="site-nav" aria-label="主导航">
@@ -189,7 +189,7 @@ watch(() => session.user, closeMenu)
 
     <footer class="site-footer">
       <div class="wrap site-footer__inner">
-        <p class="site-footer__copyright">© {{ year }} 高清西八杯 HD Ssibal Cup</p>
+        <p class="site-footer__copyright">© {{ year }} 高清兔子杯 HD Ssibal Cup</p>
 
         <nav class="site-footer__links" aria-label="页脚导航">
           <RouterLink to="/about">关于我们</RouterLink>

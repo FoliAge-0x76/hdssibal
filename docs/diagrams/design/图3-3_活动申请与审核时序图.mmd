@@ -1,0 +1,46 @@
+sequenceDiagram
+    autonumber
+    actor O as 活动主催
+    actor M as 站点管理员
+    participant F as EventApplyView
+    participant ST as storage.ts
+    participant S3 as 云存储 covers
+    participant R as rdb.ts
+    participant DB as PostgreSQL
+    participant A as AdminReviewsView
+    participant FN as approve_event_request
+
+    O->>F: 填写标题 / 副标题 / 详情 / 5 个时间点 / 赛制
+    O->>F: 选择封面文件
+    F->>ST: validateCover(file)
+    ST-->>F: null 或错误文案（类型 / ≤ 2 MB）
+    F->>ST: uploadEventCover(file)
+    ST->>S3: upload(event-covers/{ts}-{rand}.{ext})
+    S3-->>ST: ok
+    ST->>S3: getPublicUrl(path)
+    S3-->>F: cover_url
+    F->>F: timeOrderValid 校验 ① ≤ ② ≤ ③ ≤ ④ ≤ ⑤
+    F->>R: submitEventRequest({kind:'create', payload})
+    R->>DB: insert event_requests（status 默认 pending）
+    Note over DB: RLS: requester_id = auth.uid()<br/>且 status = 'pending'<br/>部分唯一索引禁止重复待审申请
+    DB-->>F: ok，跳转 /events
+
+    M->>A: 打开「活动审核」
+    A->>R: listPendingRequests()
+    R->>DB: select * from event_requests where status = 'pending'
+    DB-->>A: 待审列表
+    M->>A: 填写备注并点击「通过」
+    A->>R: approveEventRequest(id, note)
+    R->>FN: rpc('approve_event_request', {p_request_id, p_note})
+    FN->>FN: is_admin() 校验 → select ... for update
+    alt kind = create
+        FN->>DB: next_event_slug() → insert events（review_status = 'published'）
+    else kind = update
+        FN->>DB: update events（字段级 coalesce）
+    else kind = delete
+        FN->>DB: update events set review_status = 'removed'
+    end
+    FN->>DB: update event_requests set status = 'approved'
+    FN->>DB: insert audit_logs
+    DB-->>A: 返回 void（避免标量 JSON 解析报错）
+    A->>A: 重新加载待审列表

@@ -1,0 +1,39 @@
+flowchart TB
+    subgraph DEV["开发环境"]
+        direction LR
+        D1["开发者浏览器<br/>localhost:5173"]
+        D2["Vite Dev Server<br/>strictPort · HMR"]
+        D3["GitHub OAuth App<br/>hdssibal-dev"]
+        D1 --> D2
+        D2 -.->|"redirectTo = origin + BASE_URL"| D3
+    end
+
+    subgraph CI["持续集成 / 持续交付"]
+        direction LR
+        C1["GitHub 仓库<br/>FoliAge-0x76/hdssibal"]
+        C2["Cloudflare Pages<br/>Node 24 · npm run build"]
+        C3["静态产物 dist/<br/>index.html + assets + _redirects"]
+        C1 -->|"push main"| C2 --> C3
+    end
+
+    subgraph PROD["生产环境"]
+        direction TB
+        P1["访客浏览器<br/>*.pages.dev"]
+        P2["Cloudflare CDN<br/>全球边缘节点"]
+        P3["CloudBase 网关<br/>*.api.tcloudbasegateway.com"]
+        P4["身份认证服务"]
+        P5["CloudBase PostgreSQL<br/>上海 ap-shanghai"]
+        P6["云存储 covers<br/>公开读 · ≤ 2 MB"]
+        P7["GitHub OAuth App<br/>hdssibal-prod"]
+        P8["Resend<br/>事务性邮件"]
+
+        P1 --> P2 -->|"静态资源"| P1
+        P1 -->|"HTTPS + Publishable Key"| P3
+        P3 --> P4
+        P3 --> P5
+        P3 --> P6
+        P4 <-->|"OAuth 回调"| P7
+        P3 -.->|"云函数（规划）"| P8
+    end
+
+    C3 -->|"原子发布 · 可回滚"| P2

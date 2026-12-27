@@ -1,0 +1,15 @@
+flowchart TD
+    S([开始 buildTimeline]) --> A["临时数组 steps = [报名开始, 投稿开始, 报名结束, 投稿截止, 评分截止]"]
+    A --> B["currentMarked = false"]
+    B --> C["遍历 steps（5 次循环）"]
+    C --> D{"now >= toTime(step.at) ?"}
+    D -->|是| E1["标记该节点 state = 'done'"]
+    D -->|否| E2{"currentMarked == false ?"}
+    E2 -->|是| E3["标记 state = 'current'<br/>currentMarked = true"]
+    E2 -->|否| E4["标记 state = 'pending'"]
+    E1 --> F{"还有下一个节点 ?"}
+    E3 --> F
+    E4 --> F
+    F -->|是| C
+    F -->|否| G["返回 steps"]
+    G --> Z([结束])

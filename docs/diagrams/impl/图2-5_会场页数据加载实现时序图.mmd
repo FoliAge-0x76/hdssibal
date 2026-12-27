@@ -1,0 +1,39 @@
+sequenceDiagram
+    autonumber
+    actor U as 访客 / 登录用户
+    participant R as vue-router
+    participant V as views/EventView.vue
+    participant C as composables/useNowClock.ts
+    participant L as lib/eventStatus.ts
+    participant D as lib/rdb.ts
+    participant DB as PostgreSQL（events / works / registrations）
+    participant S as stores/session.ts
+
+    U->>R: 访问 /events/:slug
+    R->>V: 懒加载 EventView.vue 并渲染
+    V->>C: useNowClock() 取得共享时钟 now
+    V->>D: getEventBySlug(slug)
+    D->>DB: select ... from events where slug = $1 limit 1
+    Note over DB: RLS: published 或 owner_id = auth.uid() 或 is_admin()
+    DB-->>V: EventRecord | null
+    alt 未找到
+        V-->>U: 渲染「找不到这届活动」+ 返回活动列表
+    else 找到
+        par 并行加载
+            V->>D: listWorks(eventId)
+            D->>DB: select ... from works where event_id = $1 and status = 'published'
+        and
+            V->>D: listRegistrants(eventId)
+            D->>DB: select ... from registrations join profiles
+        end
+        DB-->>V: works[] / registrants[]
+        opt 当前会话存在
+            V->>D: listMyRequests(userId)
+            DB-->>V: 我提交过的申请
+        end
+        V->>L: deriveEventState(event, now)
+        L-->>V: key / badge / hint / tone / canSignup / canSubmit / canRate / endsAt
+        V->>L: buildTimeline(event, now)
+        L-->>V: 5 个节点（done / current / pending）
+        V-->>U: 渲染状态徽章、倒计时、时间轴、作品墙与详情
+    end

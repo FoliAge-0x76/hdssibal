@@ -49,7 +49,7 @@ onMounted(async () => {
 
 <template>
   <section class="hero">
-    <h1 class="hero__title">HD Ssibal Cup <em>高清西八杯</em></h1>
+    <h1 class="hero__title">HD Ssibal Cup <em>高清兔子杯</em></h1>
     <p class="hero__lead">由个人维护的校内在线舞萌 DX 谱面创作赛活动会场</p>
   </section>
 

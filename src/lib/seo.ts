@@ -5,9 +5,9 @@
  * 有动态数据（活动标题、作品标题 / 封面）的页面加载完再由视图覆盖。
  * 与 index.html 里的静态默认值保持一致。
  */
-export const SITE_NAME = '高清西八杯 HD Ssibal Cup'
+export const SITE_NAME = '高清兔子杯 HD Ssibal Cup'
 export const SITE_DESCRIPTION =
-  '高清西八杯（HD Ssibal Cup）在线比赛会场：提交音游谱面作品、公开评分、实时排行榜。'
+  '高清兔子杯（HD Ssibal Cup）在线比赛会场：提交音游谱面作品、公开评分、实时排行榜。'
 
 export type PageMeta = {
   /** 页面标题（不含站点名）；省略时用站点默认标题 */

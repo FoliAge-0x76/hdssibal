@@ -1,0 +1,67 @@
+flowchart LR
+    subgraph FE["前端调用方"]
+        direction TB
+        F1["EventView"]
+        F2["EventsView / HomeView"]
+        F3["EventApplyView"]
+        F4["AdminReviewsView"]
+        F5["App.vue"]
+        F6["EventCard"]
+    end
+
+    subgraph AD["适配层接口"]
+        direction TB
+        A1["rdb.listEvents()"]
+        A2["rdb.getEventBySlug()"]
+        A3["rdb.listWorks()"]
+        A4["rdb.listRegistrants()"]
+        A5["rdb.syncProfile() / getRole()"]
+        A6["rdb.submitEventRequest()"]
+        A7["rdb.listMyRequests() / listPendingRequests()"]
+        A8["rdb.approveEventRequest() / rejectEventRequest()"]
+        A9["storage.uploadEventCover()"]
+        A10["eventStatus.deriveEventState()"]
+    end
+
+    subgraph API["后端接口"]
+        direction TB
+        B1["CloudBase Auth<br/>getSession / onAuthStateChange / signInWithOAuth / signOut"]
+        B2["RDB 链式查询<br/>from(table).select/eq/order/limit/insert/upsert/update"]
+        B3["RDB RPC<br/>approve_event_request / reject_event_request"]
+        B4["云存储<br/>storage.from(bucket).upload / getPublicUrl"]
+    end
+
+    subgraph DATA["数据与对象"]
+        direction TB
+        C1[("events")]
+        C2[("works")]
+        C3[("registrations / profiles")]
+        C4[("event_requests")]
+        C5[("audit_logs")]
+        C6[["covers bucket"]]
+    end
+
+    F2 --> A1
+    F1 --> A2
+    F1 --> A3
+    F1 --> A4
+    F3 --> A6
+    F3 --> A9
+    F4 --> A7
+    F4 --> A8
+    F5 --> A5
+    F6 --> A10
+    F1 --> A10
+
+    A1 --> B2 --> C1
+    A2 --> B2
+    A3 --> B2 --> C2
+    A4 --> B2 --> C3
+    A5 --> B1
+    A5 --> B2
+    A6 --> B2 --> C4
+    A7 --> B2
+    A8 --> B3 --> C4
+    B3 --> C5
+    B3 --> C1
+    A9 --> B4 --> C6

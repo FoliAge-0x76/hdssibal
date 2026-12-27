@@ -1,0 +1,49 @@
+flowchart TB
+    subgraph L1["展示层（浏览器 / Vue 3 SPA）"]
+        direction LR
+        V1["视图 Views<br/>Home / Events / Event / EventApply<br/>AdminReviews / About / NotFound"]
+        V2["组件 Components<br/>EventCard"]
+        V3["组合式函数<br/>useTheme · useNowClock"]
+        V4["路由 Vue Router<br/>createWebHistory + 懒加载"]
+        V5["状态 Pinia<br/>session store"]
+        V6["样式 Tokens<br/>CSS 变量 + light-dark()"]
+        V4 --> V1 --> V2
+        V5 --> V1
+        V3 --> V2
+        V6 --> V1
+    end
+
+    subgraph L2["适配层（src/lib，唯一后端入口）"]
+        direction LR
+        A1["cloudbase.ts<br/>SDK 初始化 · 配置校验 · 单例"]
+        A2["rdb.ts<br/>数据访问 · 类型定义"]
+        A3["storage.ts<br/>封面上传 · 访问地址"]
+        A4["eventStatus.ts<br/>状态派生 · 时间轴"]
+        A5["eventOptions.ts<br/>枚举文案 · 时间转换"]
+        A6["markdown.ts<br/>净化渲染"]
+    end
+
+    subgraph L3["平台服务层（腾讯云 CloudBase · 上海 · PG 模式）"]
+        direction LR
+        S1["身份认证<br/>GitHub OAuth 身份源 · JWT"]
+        S2["PostgreSQL<br/>9 张业务表 + RLS"]
+        S3["云存储<br/>covers bucket"]
+        S4["云函数（规划）<br/>定时通知 · 对账"]
+    end
+
+    subgraph L4["静态托管"]
+        H1["Cloudflare Pages<br/>全球 CDN · SPA 回退"]
+    end
+
+    subgraph L5["外部服务"]
+        E1["GitHub OAuth"]
+        E2["Resend（规划）"]
+    end
+
+    L1 -->|"调用适配层，不直接 import SDK"| L2
+    A1 --> S1
+    A2 --> S2
+    A3 --> S3
+    S1 <-->|"授权跳转 / 回调"| E1
+    S4 -.->|"事务性邮件"| E2
+    L4 -.->|"构建产物 dist/ 发布"| L1

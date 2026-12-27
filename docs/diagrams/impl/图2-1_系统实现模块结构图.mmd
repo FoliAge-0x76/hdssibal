@@ -1,0 +1,83 @@
+flowchart TB
+    subgraph ENTRY["应用入口"]
+        direction LR
+        M["main.ts<br/>createApp · Pinia · Router · session.init()"]
+        A["App.vue<br/>页头 / 主体 / 页脚"]
+    end
+
+    subgraph ROUTER["路由层 src/router/index.ts"]
+        R["createWebHistory + 页面级懒加载<br/>9 条路由（含 404 通配）"]
+    end
+
+    subgraph VIEWS["视图层 src/views"]
+        direction LR
+        V1["HomeView"]
+        V2["EventsView"]
+        V3["EventView"]
+        V4["EventApplyView"]
+        V5["AdminReviewsView"]
+        V6["AboutView / NotFoundView"]
+    end
+
+    subgraph SHARED["组件与组合式函数"]
+        direction LR
+        C1["EventCard.vue"]
+        C2["useNowClock.ts"]
+        C3["useTheme.ts"]
+    end
+
+    subgraph STORE["状态层"]
+        S["stores/session.ts<br/>session · role · isAdmin"]
+    end
+
+    subgraph LIB["适配层 src/lib"]
+        direction LR
+        L1["cloudbase.ts<br/>SDK 装配 · 配置校验 · 单例"]
+        L2["rdb.ts<br/>11 个数据访问函数 + 类型"]
+        L3["storage.ts<br/>封面校验与上传"]
+        L4["eventStatus.ts<br/>状态派生 · 时间轴"]
+        L5["eventOptions.ts<br/>枚举文案 · 时间转换 · slugify"]
+        L6["markdown.ts<br/>Markdown 净化渲染"]
+    end
+
+    subgraph BACKEND["腾讯云 CloudBase（PG 模式 / ap-shanghai）"]
+        direction LR
+        B1["身份认证<br/>GitHub OAuth + JWT"]
+        B2["PostgreSQL<br/>9 表 + 28 索引 + RLS"]
+        B3["云存储 covers<br/>活动封面"]
+    end
+
+    M --> R
+    M --> A
+    M --> S
+    R --> VIEWS
+    A --> VIEWS
+    V1 --> C1
+    V2 --> C1
+    V1 --> L2
+    V2 --> L2
+    V3 --> L2
+    V3 --> L4
+    V3 --> L5
+    V3 --> L6
+    V3 --> S
+    V4 --> L2
+    V4 --> L3
+    V4 --> L5
+    V4 --> L6
+    V4 --> S
+    V5 --> L2
+    V5 --> S
+    V6 --> L6
+    C1 --> L4
+    C1 --> L5
+    C2 --> V1
+    C2 --> V2
+    C3 --> A
+    S --> L1
+    S --> L2
+    L1 --> B1
+    L2 --> B2
+    L1 --> B2
+    L3 --> B3
+    L1 --> B3

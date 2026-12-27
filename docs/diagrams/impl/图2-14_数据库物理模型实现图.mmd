@@ -1,0 +1,137 @@
+erDiagram
+    profiles ||--o{ events : "owner_id / created_by"
+    profiles ||--o{ registrations : "报名"
+    profiles ||--o{ works : "投稿"
+    profiles ||--o{ ratings : "评分"
+    profiles ||--o{ comments : "评论"
+    profiles ||--o{ notifications : "接收"
+    profiles ||--o{ audit_logs : "操作"
+    profiles ||--o{ event_requests : "申请 / 审核"
+    events ||--o{ registrations : "开放报名"
+    events ||--o{ works : "收录"
+    events ||--o{ ratings : "归属"
+    events ||--o{ event_requests : "target_event_id"
+    works ||--o{ ratings : "被评"
+    works ||--o{ comments : "拥有"
+    works ||--o{ notifications : "关联"
+
+    profiles {
+        varchar id PK
+        text github_login UK
+        text display_name
+        text avatar_url
+        text role "user | admin"
+        boolean notify_email
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    events {
+        uuid id PK
+        text slug UK
+        text title
+        text subtitle
+        text summary
+        text cover_path
+        text cover_url
+        text rules_md
+        timestamptz signup_opens_at
+        timestamptz submit_opens_at
+        timestamptz signup_closes_at
+        timestamptz submit_closes_at
+        timestamptz rating_closes_at
+        text competition_type
+        text format
+        boolean is_invitational
+        text_arr invite_accounts
+        varchar owner_id FK
+        varchar created_by FK
+        text review_status
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    registrations {
+        uuid event_id PK
+        varchar user_id PK
+        timestamptz created_at
+    }
+
+    works {
+        uuid id PK
+        uuid event_id FK
+        varchar user_id FK
+        text title
+        text author_display
+        text track_path
+        int track_bytes
+        text track_sha256
+        text chart_path
+        int chart_bytes
+        text bg_path
+        int bg_bytes
+        text bg_mime
+        text thumb_path
+        int total_bytes
+        text description
+        text status
+        text removed_reason
+        text terms_version
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    ratings {
+        uuid id PK
+        uuid event_id FK
+        uuid work_id FK
+        varchar user_id FK
+        smallint score
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    comments {
+        uuid id PK
+        uuid work_id FK
+        varchar user_id FK
+        text body
+        boolean hidden
+        timestamptz created_at
+    }
+
+    notifications {
+        uuid id PK
+        varchar user_id FK
+        text type
+        uuid event_id FK
+        uuid work_id FK
+        text status
+        text provider_message_id
+        timestamptz created_at
+        timestamptz sent_at
+    }
+
+    audit_logs {
+        uuid id PK
+        varchar actor_id FK
+        text action
+        text target_type
+        text target_id
+        jsonb details
+        text reason
+        timestamptz created_at
+    }
+
+    event_requests {
+        uuid id PK
+        text kind "create | update | delete"
+        uuid target_event_id FK
+        varchar requester_id FK
+        jsonb payload
+        text status "pending | approved | rejected"
+        varchar reviewed_by FK
+        timestamptz reviewed_at
+        text review_note
+        timestamptz created_at
+    }

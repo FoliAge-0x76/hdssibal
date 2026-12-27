@@ -1,0 +1,30 @@
+stateDiagram-v2
+    direction LR
+    state "预告：即将开始" as Upcoming
+    state "报名中：canSignup" as Signup
+    state "投稿中：canSubmit" as Submit
+    state "评分中：canRate" as Rating
+    state "已结束：结果锁定" as Ended
+
+    [*] --> Upcoming: 活动记录创建且 review_status = published
+    Upcoming --> Signup: now ≥ ① signup_opens_at
+    Signup --> Submit: now ≥ ③ signup_closes_at
+    Submit --> Rating: now ≥ ④ submit_closes_at
+    Rating --> Ended: now ≥ ⑤ rating_closes_at
+    Ended --> [*]: 归档，不再接受任何写操作
+
+    note right of Signup
+        canSubmit 自 ② submit_opens_at 起
+        与报名期并行，故本状态可能
+        同时可以投稿与评分
+    end note
+
+    note right of Rating
+        评分截止后所有评分锁定
+        任何增删改均被 RLS 拒绝
+    end note
+
+    note left of Ended
+        状态不落库，由 5 个时间戳
+        在每次读取时实时派生
+    end note
