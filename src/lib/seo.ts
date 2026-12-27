@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 页面级 SEO / 社交卡片元信息。
  *
  * 站点是 SPA，每个路由切换后由路由守卫先写一份默认值（见 router/index.ts），
@@ -7,7 +7,7 @@
  */
 export const SITE_NAME = '高清兔子杯 HD Ssibal Cup'
 export const SITE_DESCRIPTION =
-  '高清兔子杯（HD Ssibal Cup）在线比赛会场：提交音游谱面作品、公开评分、实时排行榜。'
+  '高清兔子杯（HD Ssibal Cup）在线谱面创作赛会场：提交音游谱面作品、公开评分、实时排行榜。'
 
 export type PageMeta = {
   /** 页面标题（不含站点名）；省略时用站点默认标题 */

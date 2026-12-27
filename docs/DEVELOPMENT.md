@@ -22,8 +22,9 @@
 | 后端 | 腾讯云 CloudBase（PG 模式，上海） | Auth + PostgreSQL + RLS + 云存储 + 云函数 |
 | 数据 | PostgreSQL + 行级安全（RLS） | **权限最终由数据库判定** |
 | 文档渲染 | markdown-it | 活动规则等富文本 |
-| 托管 | Cloudflare Pages | 推送到 `main` 即自动构建部署 |
-| 定时任务 | CloudBase 云函数 `works-audit` + 定时触发器 | 每周 Storage 对账与孤儿文件清理（`cloudfunctions/works-audit/`） |
+| 托管 | GitHub Pages | 推送到 `main` 即自动构建部署（`https://hdssibal.top/`，免 ICP 备案，见 5.4） |
+| 云函数 | `api-proxy` + `works-audit` | `api-proxy` 做 CORS 反向代理（体验版套餐的过渡方案）；`works-audit` 每周 Storage 对账与孤儿文件清理（`cloudfunctions/works-audit/`） |
+| 定时任务 | `works-audit` 的 SCF 定时触发器 | 7 段 cron `0 0 3 * * 1 *`，每周一 03:00 |
 
 **架构红线（改代码时必须守住）**
 
@@ -44,7 +45,8 @@
 | 环境 | CloudBase | ✅ | tcb.cloud.tencent.com | 数据库 / 认证 / 存储 |
 | 权限 | 仓库写权限 | ✅ | 找维护人邀请加入 | 推送分支 |
 | 权限 | CloudBase 环境成员 | ⬜ 视分工 | 找维护人在腾讯云 CAM / 云开发控制台邀请 | 改表结构与 RLS |
-| 账号 | Cloudflare | ⬜ 部署相关才需要 | dash.cloudflare.com | 静态托管 |
+
+> 静态托管用的是 **GitHub Pages**（仓库公开 + GitHub Free），不需要额外账号；域名 `hdssibal.top` 的 DNS 在阿里云，只有改解析时才需要阿里云账号。
 
 > **不要自行新建 CloudBase 环境**。开发统一共用同一个开发环境；自建环境会导致表结构与 RLS 策略分叉，且没有种子数据。个人可以先用免费体验版练手，但不要接入仓库配置。
 
@@ -124,7 +126,7 @@ winget install --id OpenJS.NodeJS.LTS --exact --accept-source-agreements --accep
 
 > **为什么是 24 LTS**：`.nvmrc` = `24`，`package.json` 的 `engines` = `>=24`。注意 Vite 自身只要求 20.19+ 或 22.12+，**24 LTS 是本团队统一的版本**，不是 Vite 的下限。要再升版本请同时改这两处。
 > 用了方式一的话，此后在仓库目录里执行 `nvm use` 就会自动切到 `.nvmrc` 指定的版本。
-> **改版本时别忘了线上**：Cloudflare Pages 的构建环境也要用同一个 Node 版本（见 `REQUIREMENTS.md` 10.3 第 2 步），否则会出现「本地能构建、CI 却失败」。
+> **改版本时别忘了线上**：两个 workflow（`ci.yml`、`deploy.yml`）都用 `node-version-file: .nvmrc` 取 Node 版本，改 `.nvmrc` 后线上会同步生效；若在别处（如本地）还留着旧版本，就会出现「本地能构建、CI 却失败」。
 
 ### 3.3 两个常见的坑（可选处理）
 
@@ -301,13 +303,13 @@ npm run format:check # 只检查格式，CI 用这个
 - [ ] `npm run typecheck` 无报错
 - [ ] `npm run lint` 与 `npm run format:check` 无报错
 - [ ] `npm run build` 成功产出 `dist/`（现在会先跑类型检查，类型错误会挡住构建）
-- [ ] ⏳ GitHub 登录 —— **代码已就绪，需先填 `.env.local` 并完成 CloudBase / GitHub 侧配置，见 5.2 与第 8 节**
+- [x] GitHub 登录 —— 代码与平台配置均已就绪：本地 `http://localhost:5173/`（dev OAuth App + 身份源 `github-dev`，2026-11-17 通过）、线上 `https://hdssibal.top/`（默认身份源 `github`，2026-12-20 通过）。新环境要登录仍须自备 `.env.local`，见 5.2 与第 8 节
 
 ### 5.2 登录与 SPA 回退（涉及外部平台配置）
 
 - **安全来源**：在 **云开发控制台 → 环境 → 安全来源**（`https://tcb.cloud.tencent.com/dev#/env/safety-source`）加入 `localhost:5173`（**不带协议**，与端口一起写）。换了端口就要同步改，否则登录请求会被 CORS 拦截。
 - **GitHub 回调地址填哪里**（实测结论，容易配错）：CloudBase 会把 `signInWithOAuth` 的 `redirectTo` **原样透传**给 GitHub 作为 `redirect_uri`（可以用 `curl "https://<envId>.api.tcloudbasegateway.com/auth/v1/provider/uri?provider_id=github&state=t&client_id=<envId>&redirect_uri=http://localhost:5173/"` 自行核对返回的 `uri`）。因此 GitHub OAuth App 的 **Authorization callback URL 要填本站地址**（`http://localhost:5173/`），而不是 CloudBase 的 `/auth/v1/callback`；填错会看到 GitHub 的 `Invalid Redirect URI` 页面。
-- **回跳地址从哪来**：`src/stores/session.ts` 用 `window.location.origin + BASE_URL` 生成 `redirectTo`，所以换端口、换域名（含 Cloudflare 预览域名）都必须同步改 GitHub 回调与安全来源。
+- **回跳地址从哪来**：`src/stores/session.ts` 用 `window.location.origin + BASE_URL` 生成 `redirectTo`，所以换端口、换域名（含 GitHub Pages 项目页域名与自有域名 `hdssibal.top`）都必须同步改 GitHub 回调与安全来源。
 - **开发与生产要分开**：GitHub OAuth App 只能登记一个回调地址，本地 `localhost:5173` 与生产域名不能共用一个 App。建议建两个 App（`hdssibal-dev` / `hdssibal-prod`），只切换 Client ID / Secret。
 - **没配 `.env.local` 时**：页头登录按钮置灰，正文顶部显示「后端尚未配置」提示；静态页面仍可正常浏览，不会白屏。
 - **SPA 回退**：线上托管是 **GitHub Pages**，它不支持重写/回退，所以构建时把 `index.html` 复制成 `404.html`（`vite.config.ts` 的 `spaFallback404`），深链刷新仍由前端路由接管（HTTP 状态码是 404，页面正常）。`public/_redirects` 只对 Cloudflare Pages 有意义，现在用不到但留着；换托管时按目标平台的规则来（见 5.4）。
@@ -398,7 +400,7 @@ npm run format:check # 只检查格式，CI 用这个
 2. 本地跑通第 5.1 节验收清单；
 3. 推送并开 PR，说明**改了什么、为什么改、怎么验证**；
 4. 至少 1 名协作者 review 后合入 `main`；
-5. 合入 `main` 会自动触发 Cloudflare Pages 构建部署。
+5. 合入 `main` 会自动触发 CI 与 GitHub Pages 部署（`.github/workflows/deploy.yml`）。
 
 **PR 自查项**
 
@@ -466,24 +468,31 @@ npm run format:check # 只检查格式，CI 用这个
 | 改了 `.env.local` 不生效 | 环境变量是构建时注入 | 重启 dev server |
 | 主题切换后刷新又变回去 | `localStorage` 不可用（隐私模式等） | 属预期降级，会回落到跟随系统 |
 | 改了 CSS / TS 但页面还是旧样式 | Vite dev server 的文件监听漏了这次外部写入（用编辑器/Git 之外的脚本改文件时偶发） | 重启 `npm run dev`，或触碰一下文件（改 mtime）后刷新页面 |
-| 直接访问 `/about` 或在该页刷新得到 404 | SPA 回退规则缺失 | 确认 `public/_redirects` 存在，内容为 `/* /index.html 200` |
-| 构建通过但线上白屏 | 路由模式与托管平台回退规则不匹配 | 同上 |
-| 本地构建正常，Cloudflare 构建失败 | 线上 Node 版本与本地不一致 | 把 Pages 构建环境的 Node 版本设为 `.nvmrc` 的值（24），见 `REQUIREMENTS.md` 10.3 |
+| 本地直接访问 `/about` 或在该页刷新得到 404 | 本地没走 SPA 回退（`public/_redirects` 只对 Cloudflare Pages 有意义） | 本地直接用 `npm run dev` / `npm run preview`；线上靠构建产出的 `404.html`，见 5.2、5.4 |
+| 构建通过但线上白屏 | 路由模式与托管平台回退规则不匹配 | 线上是 GitHub Pages：确认 `dist/` 里有 `404.html`（`vite.config.ts` 的 `spaFallback404`），路径与 `VITE_BASE` 一致 |
+| 本地构建正常，GitHub Actions 构建失败 | 线上 Node 版本与本地不一致，或 `npm ci` 过不了锁文件校验 | workflow 用 `node-version-file: .nvmrc`（24）；本地先跑一次 `npm ci && npm run build` 复现 |
 | 权限校验在本地「没生效」 | 本地连的是开发项目，或改动未写成迁移脚本 | 核对项目地址与迁移状态 |
 | PowerShell 里命令输出中文乱码 | 控制台编码不是 UTF-8 | 在 `$PROFILE` 里加 `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8` |
 
 ---
 
-## 8. 当前进度与待补项（**开工前请先看这节**）
+## 8. 当前进度与遗留项（**开工前请先看这节**）
 
-项目处于 **M0–M7 已完成，只剩把 `dist/` 传上去上线**。脚手架、GitHub 登录、活动列表与会场页、活动申请审核（主催改活动已改为直接生效 + 有投稿后锁赛制，见 0017）、报名、投稿三件套（含投稿期内的编辑与删除）、评分与排行榜、作品墙分页与排序、评论长楼层折叠、往届归档页（`/archive`）、控制台管理后台（七页签，含存储巡检）都已跑通；每周的 Storage 对账与孤儿文件清理由云函数 `works-audit` 跑（部署与验证记录见 REQUIREMENTS 10.6）；工程侧有 ESLint / Prettier 与 CI；M7 做完了 SEO 元信息（每路由 title / description / OG / canonical + `robots.txt`）、LCP（封面预加载、封面图 `fetchpriority`）与深浅主题逐页核对。邮件通知已按需求方要求从需求列表移除（REQUIREMENTS 6.9），遗留的 `public.notifications` 表与 `profiles.notify_email` 列已从控制台手工 DROP（2026-12-20）。三身份回归清单与真实登录态实测记录见 REQUIREMENTS 12.4。剩下的是：
+**M0–M8 全部完成并已上线**（2026-12-27 定稿）：站点 <https://hdssibal.top/> 由 GitHub Pages 托管（5.4），后端在腾讯云 CloudBase（上海 / PG 模式）。
 
-| 待补项 | 影响 |
+已完成的范围（详见 REQUIREMENTS 第 13 章与仓库根 [`TODO.md`](../TODO.md)）：脚手架与 GitHub 登录；活动申请与审核（主催改活动直接生效 + 有投稿后锁赛制，见迁移 `0017`）；报名；投稿三件套（含投稿期内的编辑与删除）；作品墙分页与排序；12 分制评分与排行榜；评论长楼层折叠；往届归档页（`/archive`）；控制台管理后台（七页签，含存储巡检）；每周 Storage 对账云函数 `works-audit`；工程侧 ESLint / Prettier / CI 四关、SEO 元信息与 LCP 优化；三身份越权回归与真实登录态实测记录见 REQUIREMENTS 12.4；M8 试运行见 [`final-report/M8试运行记录.md`](./final-report/M8试运行记录.md)。邮件通知已按需求方要求从需求列表移除（REQUIREMENTS 6.9），遗留的 `public.notifications` 表与 `profiles.notify_email` 列已从控制台手工 DROP（2026-12-20）。
+
+**已知遗留（都不阻断上线）**：
+
+| 遗留项 | 影响 / 处理时机 |
 |---|---|
-| 静态站部署与备案 | 静态托管、默认域名与安全来源都已就绪，只差上传 `dist/`；自定义域名需 ICP 备案（见 5.4、REQUIREMENTS 12.9） |
+| 单元测试套件未入库 | 目前只有 `eventStatus` 纯函数的 15 条用例（本地跑，覆盖率 100%）；后续补 vitest 并入库 |
+| 写路径并发压测未做 | M8 只压了读路径（400 用户 / 2,400 请求 0 失败）；投稿与评分写入的并发没压 |
+| `api-proxy` 单文件约 4 MB 上限 | 现有作品都 < 1 MB；出现 4 MB 以上的 mp3 时升级个人版、把 `hdssibal.top` 加进安全来源，然后退役代理（见 5.4） |
+| 环境仍是免费体验版 | 有 6 个月到期限制；正式对外运营前升个人版（见 REQUIREMENTS 12.2） |
+| 阶段报告 1–4 号未回填终期口径 | 平台选型、数据表数量按当时口径写成；终期口径以 5–7 号与 REQUIREMENTS 为准 |
 
-> 本节列的是「**已知的、有意的缺口**」。每补齐一项就删掉对应行。
-> 具体待办与验收标准见仓库根的 [`TODO.md`](../TODO.md)，里程碑见 [`REQUIREMENTS.md`](./REQUIREMENTS.md) 第 13 章。
+> 具体待办与验收标准的执行记录见仓库根的 [`TODO.md`](../TODO.md)，里程碑见 [`REQUIREMENTS.md`](./REQUIREMENTS.md) 第 13 章。
 
 ---
 

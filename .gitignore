@@ -22,3 +22,9 @@ pnpm-debug.log*
 
 # Office 临时锁文件
 ~$*
+
+# 本地参考 / 课程提供的模板（不随仓库分发）
+site_docs/
+docs/5 项目执行记录.doc
+docs/6 团队沟通记录.doc
+docs/7 项目大报告 .doc
